@@ -1,5 +1,6 @@
+import Game from "@/components/layout/users/Game";
+import Lobby from "@/components/layout/users/Lobby";
 import Login from "@/pages/auth/Login";
-import GamePlay from "@/pages/users/GamePlay";
 import Home from "@/pages/users/Home";
 import { createBrowserRouter } from "react-router";
 
@@ -9,8 +10,12 @@ const router = createBrowserRouter([
     Component: Home,
   },
   {
+    path: "/lobby",
+    Component: Lobby,
+  },
+  {
     path: "/game",
-    Component: GamePlay,
+    Component: Game,
   },
   {
     path: "/login",
