@@ -133,7 +133,7 @@ const Game = () => {
 
             <button
               type="button"
-              className="cursor-pointer rounded-md bg-[#2589e8] px-4 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-[1px] active:shadow-[0_2px_0_#1467b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
+              className="cursor-pointer rounded-md bg-[#2589e8] px-4 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-px active:shadow-[0_2px_0_#1467b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
             >
               ข้าม
             </button>
@@ -151,7 +151,7 @@ const Game = () => {
 
           {/* Center Media / Question Visual Banner */}
           <div className="flex w-full items-center justify-center">
-            <div className="relative flex aspect-16/9 w-full max-w-[560px] items-center justify-center overflow-hidden rounded-lg bg-[#0d7f84] shadow-[0_12px_30px_rgba(16,24,40,0.16)]">
+            <div className="relative flex aspect-video w-full max-w-140 items-center justify-center overflow-hidden rounded-lg bg-[#0d7f84] shadow-[0_12px_30px_rgba(16,24,40,0.16)]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 right-0 w-[10%] bg-[#14a3a8]"
@@ -198,7 +198,7 @@ const Game = () => {
           <div className="relative hidden h-full flex-col items-center justify-center md:flex">
             <button
               type="button"
-              className="absolute top-0 right-0 cursor-pointer rounded-md bg-[#2589e8] px-5 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-[1px] active:shadow-[0_2px_0_#1467b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
+              className="absolute top-0 right-0 cursor-pointer rounded-md bg-[#2589e8] px-5 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-px active:shadow-[0_2px_0_#1467b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
             >
               ข้าม
             </button>
@@ -222,7 +222,7 @@ const Game = () => {
               <button
                 key={choice.id}
                 type="button"
-                className={`flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-md px-5 py-4 text-left text-white transition-all active:translate-y-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1f24] sm:min-h-24 sm:px-6 ${choice.bgClass} ${choice.shadowClass}`}
+                className={`flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-md px-5 py-4 text-left text-white transition-all active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1f24] sm:min-h-24 sm:px-6 ${choice.bgClass} ${choice.shadowClass}`}
               >
                 {renderShape(choice.shape)}
                 <span className="text-lg font-bold tracking-wide drop-shadow-[0_1px_1px_rgba(0,0,0,0.22)] sm:text-2xl">
