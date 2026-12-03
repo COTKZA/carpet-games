@@ -8,33 +8,47 @@ import Score from "@/pages/users/Scorename";
 import { createBrowserRouter } from "react-router";
 
 const router = createBrowserRouter([
-  {
-    path: "/",
-    Component: Home,
-  },
-  {
-    path: "/admin",
-    Component: AdminDashboard,
-  },
+  // Routes Auth
   {
     path: "/login",
     Component: Login,
   },
+
+  // Routes Admin
   {
-    path: "/lobby",
-    Component: LobbyPlay,
+    children: [
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+      },
+    ],
   },
+
+  // Routes User
   {
-    path: "/game",
-    Component: Game,
-  },
-  {
-    path: "/score",
-    Component: Score,
-  },
-  {
-    path: "/result",
-    Component: Result,
+    children: [
+      {
+        path: "/",
+        Component: Home,
+      },
+
+      {
+        path: "/lobby",
+        Component: LobbyPlay,
+      },
+      {
+        path: "/game",
+        Component: Game,
+      },
+      {
+        path: "/score",
+        Component: Score,
+      },
+      {
+        path: "/result",
+        Component: Result,
+      },
+    ],
   },
 ]);
 
