@@ -55,7 +55,7 @@ const Employees = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-180 text-left text-sm">
             <thead className="border-b border-[#e2e6f0] bg-[#f4f6fb] text-xs font-bold text-[#475375]">
               <tr>
                 <th className="px-5 py-3.5">รหัสพนักงาน</th>

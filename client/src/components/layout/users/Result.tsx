@@ -12,7 +12,7 @@ const Result = () => {
       <div className="flex w-full justify-end sm:absolute sm:top-6 sm:right-6 sm:w-auto">
         <button
           type="button"
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-white px-4 text-xs font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-[2px] active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm"
+          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-white px-4 text-xs font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm"
         >
           <Home aria-hidden="true" className="h-4 w-4" />
           <span>หน้าหลัก</span>

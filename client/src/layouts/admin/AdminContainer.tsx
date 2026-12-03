@@ -114,7 +114,6 @@ function AdminContainer() {
         <Topbar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onOpenCreateRoom={() => openCreateModal()}
           onOpenMobileMenu={() => setMobileOpen(true)}
         />
 

@@ -15,7 +15,7 @@ function ScoreContaniner({ children }: ScoreContainerProps) {
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
         <div className="absolute inset-0 bg-[#323b55] [clip-path:polygon(0_0,30%_0,54%_100%,0_100%)] opacity-90" />
-        <div className="absolute -top-[20%] -right-[14%] h-[74vw] max-h-[820px] min-h-[400px] w-[74vw] max-w-[820px] min-w-[400px] rounded-full bg-[#414c6d]/85 shadow-[0_24px_80px_rgba(14,18,30,0.38)]" />
+        <div className="absolute top-[-20%] right-[-14%] h-[74vw] max-h-205 min-h-100 w-[74vw] max-w-205 min-w-100 rounded-full bg-[#414c6d]/85 shadow-[0_24px_80px_rgba(14,18,30,0.38)]" />
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
           <defs>
             <pattern

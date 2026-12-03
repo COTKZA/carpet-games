@@ -246,15 +246,6 @@ export const EMPLOYEES: EmployeeRecord[] = [
   },
 ];
 
-export const WEEKLY_STATS: WeeklyActivityPoint[] = [
-  { label: "สัปดาห์ 1", participants: 112, accuracy: 68 },
-  { label: "สัปดาห์ 2", participants: 148, accuracy: 72 },
-  { label: "สัปดาห์ 3", participants: 136, accuracy: 75 },
-  { label: "สัปดาห์ 4", participants: 184, accuracy: 79 },
-  { label: "สัปดาห์ 5", participants: 215, accuracy: 82 },
-  { label: "สัปดาห์ 6", participants: 248, accuracy: 85 },
-];
-
 export const DEPARTMENT_SCORES: DepartmentScore[] = [
   { name: "ออกแบบลายพรม", members: 34, avgScore: 6180, rate: 92 },
   { name: "ออกแบบและผลิตพรม", members: 68, avgScore: 5840, rate: 86 },

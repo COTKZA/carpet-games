@@ -86,7 +86,7 @@ const Rooms = () => {
       {/* Rooms Table */}
       <section className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[740px] text-left text-sm">
+          <table className="w-full min-w-185 text-left text-sm">
             <thead className="border-b border-[#e2e6f0] bg-[#f4f6fb] text-xs font-bold text-[#475375]">
               <tr>
                 <th className="px-5 py-3.5">รหัสห้อง</th>

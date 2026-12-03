@@ -32,7 +32,7 @@ function ResultContaniner({ children }: ResultContainerProps) {
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
         <div className="absolute inset-0 bg-[#323b55] [clip-path:polygon(0_0,30%_0,54%_100%,0_100%)] opacity-90" />
-        <div className="absolute -top-[18%] -right-[12%] h-[72vw] max-h-[800px] min-h-[380px] w-[72vw] max-w-[800px] min-w-[380px] rounded-full bg-[#414c6d]/85 shadow-[0_24px_80px_rgba(14,18,30,0.38)]" />
+        <div className="absolute top-[-18%] right-[-12%] h-[72vw] max-h-200 min-h-95 w-[72vw] max-w-200 min-w-95 rounded-full bg-[#414c6d]/85 shadow-[0_24px_80px_rgba(14,18,30,0.38)]" />
 
         {/* Subtle woven-carpet background pattern */}
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full">

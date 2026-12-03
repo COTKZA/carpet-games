@@ -1,5 +1,5 @@
 import type { AdminOutletContext } from "@/types/admin";
-import { EMPLOYEES, STATUS_BADGE, WEEKLY_STATS } from "@/utils/adminData";
+import { EMPLOYEES, STATUS_BADGE } from "@/utils/adminData";
 import {
   BarChart3,
   BookOpenCheck,
@@ -18,36 +18,6 @@ const Dashboard = () => {
   const { rooms, quizSets, openRoomsCount, openCreateModal } =
     useOutletContext<AdminOutletContext>();
 
-  // SVG chart coordinates (560x200)
-  const chartWidth = 560;
-  const chartHeight = 200;
-  const padLeft = 42;
-  const padRight = 20;
-  const padTop = 18;
-  const padBottom = 30;
-  const plotW = chartWidth - padLeft - padRight;
-  const plotH = chartHeight - padTop - padBottom;
-
-  const participantPoints = WEEKLY_STATS.map((point, index) => {
-    const x = padLeft + (index / (WEEKLY_STATS.length - 1)) * plotW;
-    const y = padTop + plotH - (point.participants / 280) * plotH;
-    return { x, y, ...point };
-  });
-
-  const accuracyPoints = WEEKLY_STATS.map((point, index) => {
-    const x = padLeft + (index / (WEEKLY_STATS.length - 1)) * plotW;
-    const y = padTop + plotH - (point.accuracy / 100) * plotH;
-    return { x, y, ...point };
-  });
-
-  const participantPath = participantPoints
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
-    .join(" ");
-
-  const accuracyPath = accuracyPoints
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
-    .join(" ");
-
   return (
     <div className="space-y-6">
       {/* Page Title & Breadcrumb */}
@@ -57,8 +27,7 @@ const Dashboard = () => {
             ภาพรวมผู้ดูแลระบบ
           </h1>
           <p className="mt-0.5 text-xs font-medium text-[#5c5c6b] sm:text-sm">
-            จัดการห้องเล่นเกมและติดตามข้อมูลการเข้าร่วมของพนักงาน The Carpet
-            Maker
+            จัดการห้องเล่นเกมและติดตามข้อมูลการเข้าร่วมของพนักงาน The Carpet Maker
           </p>
         </div>
 
@@ -82,9 +51,7 @@ const Dashboard = () => {
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 transition group-hover:scale-105">
             <Plus aria-hidden="true" className="h-6 w-6 stroke-[2.5]" />
           </div>
-          <span className="mt-2.5 text-base font-bold">
-            สร้างห้องเล่นเกมใหม่
-          </span>
+          <span className="mt-2.5 text-base font-bold">สร้างห้องเล่นเกมใหม่</span>
           <span className="mt-0.5 text-xs font-medium text-white/80">
             สิทธิ์เฉพาะแอดมินเท่านั้น
           </span>
@@ -149,104 +116,9 @@ const Dashboard = () => {
               จำนวนพนักงานที่เข้าร่วมเล่นเกมเทียบกับอัตราการตอบถูกเฉลี่ย
             </p>
           </div>
-
-          <div className="flex items-center gap-4 text-xs font-semibold text-[#3f4659]">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#323b55]" />
-              ผู้เข้าร่วม (คน)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#a89772]" />
-              ความแม่นยำ (%)
-            </span>
-          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <div className="w-full overflow-x-auto">
-              <svg
-                viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                className="h-auto w-full min-w-[420px]"
-                role="img"
-                aria-label="กราฟแสดงจำนวนผู้เข้าร่วมและความแม่นยำรายสัปดาห์"
-              >
-                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                  const y = padTop + plotH * (1 - ratio);
-                  const labelVal = Math.round(ratio * 280);
-                  return (
-                    <g key={ratio}>
-                      <line
-                        x1={padLeft}
-                        y1={y}
-                        x2={chartWidth - padRight}
-                        y2={y}
-                        stroke="#e6eaf2"
-                        strokeDasharray="4 4"
-                      />
-                      <text
-                        x={padLeft - 8}
-                        y={y + 4}
-                        textAnchor="end"
-                        className="fill-[#667085] text-[10px] font-semibold"
-                      >
-                        {labelVal}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                <path
-                  d={participantPath}
-                  fill="none"
-                  stroke="#323b55"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                <path
-                  d={accuracyPath}
-                  fill="none"
-                  stroke="#a89772"
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                {participantPoints.map((pt, idx) => (
-                  <g key={pt.label}>
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r="4.5"
-                      fill="#ffffff"
-                      stroke="#323b55"
-                      strokeWidth="2.5"
-                    />
-                    <circle
-                      cx={accuracyPoints[idx].x}
-                      cy={accuracyPoints[idx].y}
-                      r="4"
-                      fill="#ffffff"
-                      stroke="#a89772"
-                      strokeWidth="2.5"
-                    />
-                    <text
-                      x={pt.x}
-                      y={chartHeight - 8}
-                      textAnchor="middle"
-                      className="fill-[#525a6e] text-[11px] font-semibold"
-                    >
-                      {pt.label}
-                    </text>
-                  </g>
-                ))}
-              </svg>
-            </div>
-          </div>
-
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="grid grid-cols-2 gap-3 lg:col-span-4">
             <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
               <Users aria-hidden="true" className="h-5 w-5 text-[#b8c2dc]" />

@@ -303,7 +303,7 @@ const Score = () => {
           type="button"
           onClick={handlePrevPage}
           disabled={currentPage === 1}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-[2px] active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
         >
           <ChevronLeft aria-hidden="true" className="h-4 w-4" />
           <span>ก่อนหน้า</span>
@@ -338,7 +338,7 @@ const Score = () => {
           type="button"
           onClick={handleNextPage}
           disabled={currentPage === totalPages}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-[2px] active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
         >
           <span>ถัดไป</span>
           <ChevronRight aria-hidden="true" className="h-4 w-4" />

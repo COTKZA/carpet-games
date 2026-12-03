@@ -1,5 +1,4 @@
 import {
-  Bell,
   Briefcase,
   Building2,
   ChevronRight,
@@ -7,7 +6,6 @@ import {
   IdCard,
   LogOut,
   Menu,
-  Plus,
   Search,
   User,
 } from "lucide-react";
@@ -17,7 +15,6 @@ import { Link } from "react-router";
 interface TopbarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  onOpenCreateRoom: () => void;
   onOpenMobileMenu: () => void;
 }
 
@@ -32,7 +29,6 @@ const MOCK_ADMIN = {
 const Topbar = ({
   searchQuery,
   onSearchChange,
-  onOpenCreateRoom,
   onOpenMobileMenu,
 }: TopbarProps) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -77,15 +73,6 @@ const Topbar = ({
           <Menu aria-hidden="true" className="h-5 w-5" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenCreateRoom}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#a89772] px-3.5 text-xs font-bold text-white shadow-[0_3px_0_#76684b] transition hover:bg-[#968663] active:translate-y-px active:shadow-[0_2px_0_#76684b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-4 sm:text-sm"
-        >
-          <Plus aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
-          <span>สร้างห้องเกมใหม่</span>
-        </button>
-
         <div className="relative hidden max-w-xs flex-1 md:block">
           <Search
             aria-hidden="true"
@@ -104,18 +91,6 @@ const Topbar = ({
 
       {/* Right: Notification + Circular profile avatar button & popover (matching Home Header) */}
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label="การแจ้งเตือนระบบ"
-          className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white"
-        >
-          <Bell aria-hidden="true" className="h-4 w-4" />
-          <span
-            aria-hidden="true"
-            className="absolute top-2 right-2 h-2 w-2 rounded-full bg-emerald-400"
-          />
-        </button>
-
         <div
           ref={menuRef}
           className="relative border-l border-white/12 pl-3"
