@@ -16,45 +16,56 @@ import Score from "@/pages/users/Scorename";
 import { createBrowserRouter } from "react-router";
 import ProtectedRoute from "./ProtectedRoute";
 import GuestGuard from "./GuestGuard";
+import NotFound from "@/pages/NotFound";
 
 const router = createBrowserRouter([
+  {
+    path: "*",
+    Component: NotFound,
+  },
+
   // Routes Auth
   {
-    Component: GuestGuard,
+    element: <GuestGuard />,
     children: [{ path: "/login", Component: Login }],
   },
 
   // Routes Admin
-  {
-    path: "/admin",
-    Component: AdminContainer,
+    {
+    element: <ProtectedRoute requiredRole="admin" />,
     children: [
       {
-        index: true,
-        Component: AdminDashboard,
-      },
-      {
-        path: "rooms",
-        Component: AdminRooms,
-      },
-      {
-        path: "quizzes",
-        Component: AdminQuizzes,
-      },
-      {
-        path: "employees",
-        Component: AdminEmployees,
-      },
-      {
-        path: "reports",
-        Component: AdminReports,
+        path: "/admin",
+        Component: AdminContainer,
+        children: [
+          {
+            index: true,
+            Component: AdminDashboard,
+          },
+          {
+            path: "rooms",
+            Component: AdminRooms,
+          },
+          {
+            path: "quizzes",
+            Component: AdminQuizzes,
+          },
+          {
+            path: "employees",
+            Component: AdminEmployees,
+          },
+          {
+            path: "reports",
+            Component: AdminReports,
+          },
+        ],
       },
     ],
   },
 
   // Routes User
   {
-    Component: ProtectedRoute,
+    element: <ProtectedRoute />,
     children: [
       {
         path: "/",
