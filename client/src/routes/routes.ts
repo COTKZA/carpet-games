@@ -5,6 +5,8 @@ import Home from "@/pages/users/Home";
 import { createBrowserRouter } from "react-router";
 
 const router = createBrowserRouter([
+
+  // AUth Login
   {
     path: "/",
     Component: Home,
