@@ -6,7 +6,7 @@ interface GameContainerProps {
 
 function GameContaniner({ children }: GameContainerProps) {
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#f2f2f2] font-['Anuphan',system-ui,sans-serif] text-[#1f1f24] antialiased selection:bg-[#6b2bd9] selection:text-white">
+    <div className="flex min-h-dvh w-full flex-col bg-[#f3f4f8] font-['Anuphan',system-ui,sans-serif] text-[#1f2433] antialiased selection:bg-[#323b55] selection:text-white">
       {children}
     </div>
   );

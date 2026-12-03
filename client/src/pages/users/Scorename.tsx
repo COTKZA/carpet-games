@@ -36,7 +36,7 @@ const LEADERBOARD_PLAYERS: LeaderboardEntry[] = [
     name: "ชัชวาล วัฒนากูล",
     department: "ออกแบบและผลิตพรม",
     score: 5737,
-    avatarBg: "bg-[#6d28d9]",
+    avatarBg: "bg-[#323b55]",
     isCurrentUser: true,
   },
   {
@@ -121,7 +121,7 @@ const LEADERBOARD_PLAYERS: LeaderboardEntry[] = [
     name: "อรอุมา ชัยเจริญ",
     department: "ตรวจสอบมาตรฐาน",
     score: 2740,
-    avatarBg: "bg-[#9333ea]",
+    avatarBg: "bg-[#475569]",
     climbed: true,
   },
   {
@@ -195,10 +195,10 @@ const Score = () => {
                 key={player.id}
                 className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 transition sm:px-5 sm:py-4 ${
                   isFirstPlace
-                    ? "bg-white text-[#1f1f24] shadow-[0_14px_34px_rgba(16,4,40,0.38)]"
+                    ? "bg-white text-[#1f2433] shadow-[0_14px_34px_rgba(14,18,30,0.38)]"
                     : player.isCurrentUser
-                      ? "border border-white/45 bg-[#4f1d96]/95 text-white shadow-[0_8px_22px_rgba(14,3,36,0.3)]"
-                      : "border border-white/10 bg-[#2f0e6b]/90 text-white shadow-[0_6px_18px_rgba(14,3,36,0.26)] hover:bg-[#38127d]"
+                      ? "border border-white/45 bg-[#3e4969]/95 text-white shadow-[0_8px_22px_rgba(14,18,30,0.34)]"
+                      : "border border-white/10 bg-[#21283b]/90 text-white shadow-[0_6px_18px_rgba(14,18,30,0.28)] hover:bg-[#2a334b]"
                 }`}
               >
                 {/* Left: Rank + Avatar + Name */}
@@ -229,7 +229,7 @@ const Score = () => {
                   <span
                     aria-hidden="true"
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-base font-bold text-white shadow-sm sm:h-11 sm:w-11 sm:text-lg ${
-                      isFirstPlace ? "border-[#e6e2f2]" : "border-white/35"
+                      isFirstPlace ? "border-[#dfe3ee]" : "border-white/35"
                     } ${player.avatarBg}`}
                   >
                     {initial}
@@ -249,8 +249,8 @@ const Score = () => {
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
                             isFirstPlace
-                              ? "bg-[#46178f] text-white"
-                              : "bg-white text-[#3b1280]"
+                              ? "bg-[#323b55] text-white"
+                              : "bg-white text-[#323b55]"
                           }`}
                         >
                           คุณ
@@ -303,7 +303,7 @@ const Score = () => {
           type="button"
           onClick={handlePrevPage}
           disabled={currentPage === 1}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-[2px] active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-[2px] active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
         >
           <ChevronLeft aria-hidden="true" className="h-4 w-4" />
           <span>ก่อนหน้า</span>
@@ -324,7 +324,7 @@ const Score = () => {
                 aria-label={`หน้า ${pageNumber}`}
                 className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   isActive
-                    ? "bg-white text-[#3b1280] shadow-[0_4px_12px_rgba(16,4,40,0.3)]"
+                    ? "bg-white text-[#323b55] shadow-[0_4px_12px_rgba(14,18,30,0.34)]"
                     : "bg-white/15 text-white/90 hover:bg-white/25"
                 }`}
               >
@@ -338,7 +338,7 @@ const Score = () => {
           type="button"
           onClick={handleNextPage}
           disabled={currentPage === totalPages}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-[2px] active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-[2px] active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
         >
           <span>ถัดไป</span>
           <ChevronRight aria-hidden="true" className="h-4 w-4" />

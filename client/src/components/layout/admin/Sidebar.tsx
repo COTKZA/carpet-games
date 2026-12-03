@@ -1,14 +1,14 @@
+import cmtIcon from "@/assets/cmt-icon.png";
 import {
   BarChart3,
   BookOpenCheck,
-  DoorOpen,
   Gamepad2,
   LayoutDashboard,
   ShieldCheck,
   Users,
   X,
 } from "lucide-react";
-import { Link, NavLink } from "react-router";
+import { NavLink } from "react-router";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -40,24 +40,22 @@ const Sidebar = ({
   openRoomsCount,
 }: SidebarProps) => {
   const navContent = (
-    <div className="flex h-full flex-col bg-[#1b1629] text-white">
-      {/* Brand header */}
+    <div className="flex h-full flex-col bg-[#1e2436] text-white">
+      {/* Official brand header */}
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
         <div className="flex items-center gap-3">
-          <div
-            aria-hidden="true"
-            className="grid h-8 w-8 grid-cols-2 gap-0.5 rounded-md bg-white/10 p-1"
-          >
-            <span className="rounded-[2px] bg-[#e21b3c]" />
-            <span className="rounded-[2px] bg-[#1368ce]" />
-            <span className="rounded-[2px] bg-[#d89e00]" />
-            <span className="rounded-[2px] bg-[#26890c]" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#a89772]/40 bg-[#283047] p-1.5">
+            <img
+              src={cmtIcon}
+              alt="The Carpet Maker"
+              className="h-full w-full object-contain"
+            />
           </div>
-          <div className="leading-tight">
-            <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-lg font-bold tracking-tight text-white">
-              Carpet Games
+          <div className="min-w-0 leading-tight">
+            <p className="truncate font-['Fredoka','Anuphan',system-ui,sans-serif] text-base font-bold tracking-tight text-white">
+              The Carpet Maker
             </p>
-            <p className="text-[11px] font-semibold text-[#c4b5fd]">
+            <p className="text-[11px] font-semibold text-[#d4c5a3]">
               Admin Console
             </p>
           </div>
@@ -75,7 +73,7 @@ const Sidebar = ({
 
       {/* Role indicator */}
       <div className="px-4 pt-4 pb-2">
-        <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#271f3b] px-3.5 py-2.5">
+        <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#283047] px-3.5 py-2.5">
           <ShieldCheck
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-emerald-400"
@@ -108,7 +106,7 @@ const Sidebar = ({
               className={({ isActive }) =>
                 `flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-white ${
                   isActive
-                    ? "bg-[#5218c4] text-white shadow-[0_6px_16px_rgba(82,24,196,0.4)]"
+                    ? "bg-[#323b55] text-white shadow-[0_6px_16px_rgba(14,18,30,0.35)] ring-1 ring-[#a89772]/60"
                     : "text-white/75 hover:bg-white/8 hover:text-white"
                 }`
               }
@@ -124,7 +122,7 @@ const Sidebar = ({
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
                         isActive
-                          ? "bg-white text-[#3b1280]"
+                          ? "bg-white text-[#323b55]"
                           : "bg-white/12 text-white/90"
                       }`}
                     >
@@ -137,17 +135,6 @@ const Sidebar = ({
           );
         })}
       </nav>
-
-      {/* Bottom link back to player view */}
-      <div className="border-t border-white/10 p-3">
-        <Link
-          to="/"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-xs font-semibold text-white/75 transition hover:bg-white/8 hover:text-white"
-        >
-          <DoorOpen aria-hidden="true" className="h-4 w-4" />
-          <span>กลับไปหน้ามุมมองผู้เล่น</span>
-        </Link>
-      </div>
     </div>
   );
 

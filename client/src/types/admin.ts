@@ -13,14 +13,22 @@ export interface AdminRoom {
   createdAt: string;
 }
 
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  choices: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  timeLimitSec: number;
+}
+
 export interface QuizSet {
   id: string;
   title: string;
   category: string;
-  questionCount: number;
   avgTimeSec: number;
   timesPlayed: number;
   updatedAt: string;
+  questions: QuizQuestion[];
 }
 
 export interface EmployeeRecord {
@@ -50,9 +58,13 @@ export interface DepartmentScore {
 
 export interface AdminOutletContext {
   rooms: AdminRoom[];
+  quizSets: QuizSet[];
   searchQuery: string;
   openRoomsCount: number;
   openCreateModal: (presetQuizTitle?: string) => void;
   toggleRoomOpenStatus: (roomId: string) => void;
   deleteRoom: (roomId: string) => void;
+  addQuizSet: (quizSet: QuizSet) => void;
+  addQuestionToQuiz: (quizId: string, question: QuizQuestion) => void;
+  deleteQuestionFromQuiz: (quizId: string, questionId: string) => void;
 }

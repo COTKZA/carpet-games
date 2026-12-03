@@ -8,14 +8,14 @@ interface ScoreContainerProps {
 
 function ScoreContaniner({ children }: ScoreContainerProps) {
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#3b1280] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#6b2bd9] selection:text-white">
-      {/* Shared drenched-violet geometric backdrop */}
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#262d42] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#323b55] selection:text-white">
+      {/* Shared The Carpet Maker geometric backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
-        <div className="absolute inset-0 bg-[#5218c4] [clip-path:polygon(0_0,30%_0,54%_100%,0_100%)] opacity-85" />
-        <div className="absolute -top-[20%] -right-[14%] h-[74vw] max-h-[820px] min-h-[400px] w-[74vw] max-w-[820px] min-w-[400px] rounded-full bg-[#681fd6]/80 shadow-[0_24px_80px_rgba(24,6,56,0.35)]" />
+        <div className="absolute inset-0 bg-[#323b55] [clip-path:polygon(0_0,30%_0,54%_100%,0_100%)] opacity-90" />
+        <div className="absolute -top-[20%] -right-[14%] h-[74vw] max-h-[820px] min-h-[400px] w-[74vw] max-w-[820px] min-w-[400px] rounded-full bg-[#414c6d]/85 shadow-[0_24px_80px_rgba(14,18,30,0.38)]" />
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
           <defs>
             <pattern
@@ -46,7 +46,7 @@ function ScoreContaniner({ children }: ScoreContainerProps) {
       </main>
 
       {/* Grounded bottom status bar matching reference */}
-      <footer className="relative z-20 border-t border-white/10 bg-[#1a073d]/90 px-4 py-2.5 text-xs font-semibold text-white/85 sm:px-6">
+      <footer className="relative z-20 border-t border-white/10 bg-[#1a2030]/92 px-4 py-2.5 text-xs font-semibold text-white/85 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <span className="tabular-nums">ข้อ 15 / 15</span>
 

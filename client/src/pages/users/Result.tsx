@@ -25,7 +25,7 @@ const PODIUM_WINNERS: Record<1 | 2 | 3, PodiumWinner> = {
     department: "ออกแบบและผลิตพรม",
     score: 6662,
     correct: "13 / 15 ข้อ",
-    avatarBg: "bg-[#6d28d9]",
+    avatarBg: "bg-[#323b55]",
   },
   3: {
     rank: 3,
@@ -88,7 +88,7 @@ const Result = () => {
               </span>
             </div>
 
-            <div className="flex min-h-60 w-full flex-col items-center rounded-tl-xl border-t border-l border-white/15 bg-[#46169c] px-2 pt-10 pb-16 text-center shadow-[0_-10px_28px_rgba(14,3,36,0.34)] sm:min-h-72 sm:px-4 sm:pt-12 sm:pb-20">
+            <div className="flex min-h-60 w-full flex-col items-center rounded-tl-xl border-t border-l border-white/15 bg-[#323b55] px-2 pt-10 pb-16 text-center shadow-[0_-10px_28px_rgba(14,18,30,0.36)] sm:min-h-72 sm:px-4 sm:pt-12 sm:pb-20">
               {renderMedalBadge(2)}
 
               <p className="mt-3 line-clamp-2 text-sm font-bold text-white sm:text-lg">
@@ -124,7 +124,7 @@ const Result = () => {
               </span>
             </div>
 
-            <div className="flex min-h-76 w-full flex-col items-center rounded-t-xl border-x border-t border-white/25 bg-[#581fc4] px-2 pt-11 pb-16 text-center shadow-[0_-14px_38px_rgba(14,3,36,0.45)] sm:min-h-88 sm:px-4 sm:pt-14 sm:pb-20">
+            <div className="flex min-h-76 w-full flex-col items-center rounded-t-xl border-x border-t border-white/25 bg-[#3e4a6b] px-2 pt-11 pb-16 text-center shadow-[0_-14px_38px_rgba(14,18,30,0.46)] sm:min-h-88 sm:px-4 sm:pt-14 sm:pb-20">
               {renderMedalBadge(1)}
 
               <p className="mt-3 line-clamp-2 text-base font-bold text-white sm:text-xl">
@@ -156,7 +156,7 @@ const Result = () => {
               </span>
             </div>
 
-            <div className="flex min-h-52 w-full flex-col items-center rounded-tr-xl border-t border-r border-white/15 bg-[#3d138c] px-2 pt-10 pb-16 text-center shadow-[0_-10px_28px_rgba(14,3,36,0.34)] sm:min-h-64 sm:px-4 sm:pt-12 sm:pb-20">
+            <div className="flex min-h-52 w-full flex-col items-center rounded-tr-xl border-t border-r border-white/15 bg-[#283047] px-2 pt-10 pb-16 text-center shadow-[0_-10px_28px_rgba(14,18,30,0.36)] sm:min-h-64 sm:px-4 sm:pt-12 sm:pb-20">
               {renderMedalBadge(3)}
 
               <p className="mt-3 line-clamp-2 text-sm font-bold text-white sm:text-lg">
@@ -183,7 +183,7 @@ const Result = () => {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-[2px] active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-[2px] active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Trophy aria-hidden="true" className="h-4 w-4 text-amber-600" />
             <span>ดูอันดับทั้งหมด</span>
@@ -191,7 +191,7 @@ const Result = () => {
 
           <button
             type="button"
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#2e2e33] px-5 text-sm font-bold text-white shadow-[0_4px_0_#141418] transition hover:bg-[#222227] active:translate-y-[2px] active:shadow-[0_2px_0_#141418] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#1d2334] px-5 text-sm font-bold text-white shadow-[0_4px_0_#111520] transition hover:bg-[#161b29] active:translate-y-[2px] active:shadow-[0_2px_0_#111520] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Home aria-hidden="true" className="h-4 w-4" />
             <span>กลับหน้าเลือกห้อง</span>
