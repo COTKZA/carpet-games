@@ -1,0 +1,130 @@
+import type { AdminOutletContext } from "@/types/admin";
+import { EMPLOYEES } from "@/utils/adminData";
+import { ShieldCheck, UserCheck } from "lucide-react";
+import { useOutletContext } from "react-router";
+
+const Employees = () => {
+  const { searchQuery } = useOutletContext<AdminOutletContext>();
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredEmployees = EMPLOYEES.filter((emp) => {
+    if (!normalizedQuery) return true;
+    return (
+      emp.fullName.toLowerCase().includes(normalizedQuery) ||
+      emp.employeeId.toLowerCase().includes(normalizedQuery) ||
+      emp.department.toLowerCase().includes(normalizedQuery) ||
+      emp.position.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Page Title & Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#1f1f24] sm:text-[26px]">
+            ข้อมูลพนักงานและผู้เล่น
+          </h1>
+          <p className="mt-0.5 text-xs font-medium text-[#5c5c6b] sm:text-sm">
+            รายชื่อพนักงาน สิทธิ์การใช้งาน และสถิติการเข้าร่วมกิจกรรมแต่ละคน
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#5c5c6b]">
+          <span className="text-[#5218c4]">Admin</span>
+          <span>/</span>
+          <span className="text-[#1f1f24]">ข้อมูลพนักงานและผู้เล่น</span>
+        </div>
+      </div>
+
+      {/* Employees Table */}
+      <section className="overflow-hidden rounded-2xl border border-[#e4e0ef] bg-white shadow-[0_4px_18px_rgba(24,16,52,0.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8e4f3] px-5 py-4">
+          <div className="flex items-center gap-2">
+            <UserCheck
+              aria-hidden="true"
+              className="h-5 w-5 text-[#5218c4]"
+            />
+            <h2 className="text-base font-bold text-[#1f1f24]">
+              รายชื่อพนักงานและประวัติการเข้าร่วม
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-[#5c5c6b]">
+            แสดง {filteredEmployees.length} จาก {EMPLOYEES.length} รายการ
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-[#e8e4f3] bg-[#f8f6fc] text-xs font-bold text-[#4b4b59]">
+              <tr>
+                <th className="px-5 py-3.5">รหัสพนักงาน</th>
+                <th className="px-5 py-3.5">ชื่อ - นามสกุล</th>
+                <th className="px-5 py-3.5">แผนก / ตำแหน่ง</th>
+                <th className="px-5 py-3.5">สิทธิ์ในระบบ</th>
+                <th className="px-5 py-3.5 text-right">เข้าร่วม</th>
+                <th className="px-5 py-3.5 text-right">ความแม่นยำ</th>
+                <th className="px-5 py-3.5 text-right">คะแนนสะสม</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#efecf7]">
+              {filteredEmployees.map((emp) => (
+                <tr key={emp.id} className="hover:bg-[#faf9fd]">
+                  <td className="px-5 py-3.5 font-bold text-[#46178f]">
+                    {emp.employeeId}
+                  </td>
+                  <td className="px-5 py-3.5 font-bold text-[#1f1f24]">
+                    {emp.fullName}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <p className="font-semibold text-[#1f1f24]">
+                      {emp.department}
+                    </p>
+                    <p className="text-xs text-[#5c5c6b]">{emp.position}</p>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    {emp.role === "admin" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f2edfc] px-2.5 py-1 text-xs font-bold text-[#46178f]">
+                        <ShieldCheck
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
+                        ผู้ดูแลระบบ
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                        พนักงาน
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5 text-right font-semibold tabular-nums">
+                    {emp.gamesPlayed} เกม
+                  </td>
+                  <td className="px-5 py-3.5 text-right font-bold text-emerald-700 tabular-nums">
+                    {emp.avgAccuracy}%
+                  </td>
+                  <td className="px-5 py-3.5 text-right font-['Fredoka','Anuphan',system-ui,sans-serif] text-base font-bold text-[#1f1f24] tabular-nums">
+                    {emp.totalScore.toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+
+              {filteredEmployees.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
+                  >
+                    ไม่พบข้อมูลพนักงานที่ตรงกับคำค้นหา
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default Employees;
