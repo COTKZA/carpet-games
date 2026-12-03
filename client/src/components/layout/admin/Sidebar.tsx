@@ -51,10 +51,10 @@ const Sidebar = ({
             aria-hidden="true"
             className="grid h-8 w-8 grid-cols-2 gap-0.5 rounded-md bg-white/10 p-1"
           >
-            <span className="rounded-[2px] bg-[#e21b3c]" />
-            <span className="rounded-[2px] bg-[#1368ce]" />
-            <span className="rounded-[2px] bg-[#d89e00]" />
-            <span className="rounded-[2px] bg-[#26890c]" />
+            <span className="rounded-xs bg-[#e21b3c]" />
+            <span className="rounded-xs bg-[#1368ce]" />
+            <span className="rounded-xs bg-[#d89e00]" />
+            <span className="rounded-xs bg-[#26890c]" />
           </div>
           <div className="leading-tight">
             <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-lg font-bold tracking-tight text-white">
