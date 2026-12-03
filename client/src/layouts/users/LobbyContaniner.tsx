@@ -1,3 +1,5 @@
+import LobbyHeader from "@/pages/users/Lobby";
+import { Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface LobbyContainerProps {
@@ -42,9 +44,31 @@ function LobbyContaniner({ children }: LobbyContainerProps) {
         </svg>
       </div>
 
-      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+      <LobbyHeader />
+
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </main>
+
+      {/* Bottom Utility Footer */}
+      <footer className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-6 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs font-medium text-white/80 sm:text-sm">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              aria-label="เสียงประกอบล็อบบี้"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-[#240a52]/70 text-white transition hover:bg-[#240a52]/95 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <Volume2 aria-hidden="true" className="h-4 w-4" />
+            </button>
+            <span>เตรียมตัวให้พร้อม คำถามจะเริ่มขึ้นทันทีเมื่อผู้จัดกดเริ่ม</span>
+          </div>
+
+          <p className="font-semibold text-white/90">
+            ผู้เข้าร่วม 12 คน • ห้อง RM-101
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

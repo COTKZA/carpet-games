@@ -1,32 +1,40 @@
-import Game from "@/pages/users/Game";
-import Lobby from "@/pages/users/Lobby";
+import AdminDashboard from "@/pages/admin/Dashboard";
 import Login from "@/pages/auth/Login";
+import Game from "@/pages/users/Game";
 import Home from "@/pages/users/Home";
+import LobbyPlay from "@/pages/users/LobbyPlay";
+import Result from "@/pages/users/Result";
+import Score from "@/pages/users/Scorename";
 import { createBrowserRouter } from "react-router";
 
 const router = createBrowserRouter([
-  // Routes Auth
+  {
+    path: "/",
+    Component: Home,
+  },
+  {
+    path: "/admin",
+    Component: AdminDashboard,
+  },
   {
     path: "/login",
     Component: Login,
   },
-
-  // Routes User
   {
-    children: [
-      {
-        path: "/",
-        Component: Home,
-      },
-      {
-        path: "/lobby",
-        Component: Lobby,
-      },
-      {
-        path: "/game",
-        Component: Game,
-      },
-    ],
+    path: "/lobby",
+    Component: LobbyPlay,
+  },
+  {
+    path: "/game",
+    Component: Game,
+  },
+  {
+    path: "/score",
+    Component: Score,
+  },
+  {
+    path: "/result",
+    Component: Result,
   },
 ]);
 
