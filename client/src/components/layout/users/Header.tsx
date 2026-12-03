@@ -1,6 +1,6 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import { useAuth } from "@/contexts/AuthProvider";
 import {
-  Briefcase,
   Building2,
   ChevronRight,
   IdCard,
@@ -9,22 +9,20 @@ import {
   User,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-
-const MOCK_USER = {
-  firstName: "ชัชวาล",
-  lastName: "วัฒนากูล",
-  employeeId: "TCM-0428",
-  department: "ออกแบบและผลิตพรม",
-  position: "หัวหน้าแผนกทอพรม",
-};
+import { Link, useNavigate } from "react-router";
 
 const Header = () => {
+  const { user, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const initialLetter = MOCK_USER.firstName.trim().charAt(0).toUpperCase();
-  const fullName = `${MOCK_USER.firstName} ${MOCK_USER.lastName}`;
+  const initialLetter = user?.name.trim().charAt(0).toUpperCase();
+
+  const navigate = useNavigate();
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
 
   useEffect(() => {
     if (!isProfileOpen) return;
@@ -49,11 +47,16 @@ const Header = () => {
     };
   }, [isProfileOpen]);
 
+  if (!user) return null;
+
   return (
     <header className="relative z-30 w-full border-b border-white/12 bg-[#1e2436]/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Official The Carpet Maker logo */}
-        <Link to="/" className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-white">
+        <Link
+          to="/"
+          className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-white"
+        >
           <img
             src={cmtLogo}
             alt="The Carpet Maker"
@@ -71,8 +74,8 @@ const Header = () => {
             onClick={() => setIsProfileOpen((prev) => !prev)}
             aria-expanded={isProfileOpen}
             aria-haspopup="dialog"
-            aria-label={`เปิดข้อมูลโปรไฟล์ของ ${fullName}`}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-[#a89772] bg-white text-lg font-bold text-[#323b55] shadow-[0_4px_14px_rgba(14,18,30,0.35)] transition hover:scale-105 hover:bg-[#eef1f8] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label={`เปิดข้อมูลโปรไฟล์ของ ${user.name}`}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-[#a89772] bg-white text-lg font-bold text-[#323b55] shadow-[0_4px_14px_rgba(14,18,30,0.35)] transition hover:scale-105 hover:bg-[#eef1f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
           >
             {initialLetter}
           </button>
@@ -90,10 +93,10 @@ const Header = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-base font-bold text-[#1f2433]">
-                    {fullName}
+                    {user.name}
                   </p>
                   <p className="mt-0.5 text-xs font-semibold text-[#475375]">
-                    รหัสพนักงาน {MOCK_USER.employeeId}
+                    รหัสพนักงาน {user.employee_id}
                   </p>
                 </div>
               </div>
@@ -109,7 +112,7 @@ const Header = () => {
                     <p className="text-xs font-medium text-[#667085]">
                       ชื่อ - นามสกุล
                     </p>
-                    <p className="font-semibold text-[#1f2433]">{fullName}</p>
+                    <p className="font-semibold text-[#1f2433]">{user?.name}</p>
                   </div>
                 </div>
 
@@ -123,7 +126,7 @@ const Header = () => {
                       รหัสพนักงาน
                     </p>
                     <p className="font-semibold tracking-wide text-[#1f2433]">
-                      {MOCK_USER.employeeId}
+                      {user.employee_id}
                     </p>
                   </div>
                 </div>
@@ -136,20 +139,7 @@ const Header = () => {
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-[#667085]">แผนก</p>
                     <p className="font-semibold text-[#1f2433]">
-                      {MOCK_USER.department}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Briefcase
-                    aria-hidden="true"
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#475375]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-[#667085]">ตำแหน่ง</p>
-                    <p className="font-semibold text-[#1f2433]">
-                      {MOCK_USER.position}
+                      {user.department}
                     </p>
                   </div>
                 </div>
@@ -157,27 +147,28 @@ const Header = () => {
 
               {/* Action buttons: Admin & Logout */}
               <div className="border-t border-[#e8ebf4] p-3">
-                <Link
-                  to="/admin"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#323b55] transition hover:bg-[#f0f3fa] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#323b55]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-                    <span>หน้าแอดมิน (Admin)</span>
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="h-4 w-4 text-[#667396]"
-                  />
-                </Link>
+                {user.role === "admin" && (
+                  <Link
+                    to="/admin"
+                    className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#323b55] transition hover:bg-[#f0f3fa] focus-visible:outline-2 focus-visible:outline-[#323b55] active:scale-[0.99]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+                      <span>หน้าแอดมิน (Admin)</span>
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[#667396]"
+                    />
+                  </Link>
+                )}
 
                 <div className="my-2 border-t border-[#e8ebf4]" />
 
                 <Link
                   to="/login"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#c81e1e] transition hover:bg-[#fef2f2] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#c81e1e]"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#c81e1e] transition hover:bg-[#fef2f2] focus-visible:outline-2 focus-visible:outline-[#c81e1e] active:scale-[0.99]"
                 >
                   <LogOut aria-hidden="true" className="h-4 w-4" />
                   <span>ออกจากระบบ (Logout)</span>

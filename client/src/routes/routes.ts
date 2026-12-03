@@ -14,12 +14,14 @@ import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
 
 import { createBrowserRouter } from "react-router";
+import ProtectedRoute from "./ProtectedRoute";
+import GuestGuard from "./GuestGuard";
 
 const router = createBrowserRouter([
   // Routes Auth
   {
-    path: "/login",
-    Component: Login,
+    Component: GuestGuard,
+    children: [{ path: "/login", Component: Login }],
   },
 
   // Routes Admin
@@ -52,6 +54,7 @@ const router = createBrowserRouter([
 
   // Routes User
   {
+    Component: ProtectedRoute,
     children: [
       {
         path: "/",
