@@ -39,15 +39,15 @@ const Rooms = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#5c5c6b]">
-          <span className="text-[#5218c4]">Admin</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#525a6e]">
+          <span className="text-[#323b55]">Admin</span>
           <span>/</span>
-          <span className="text-[#1f1f24]">จัดการห้องเล่นเกม</span>
+          <span className="text-[#1f2433]">จัดการห้องเล่นเกม</span>
         </div>
       </div>
 
       {/* Filter bar & Create CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e4e0ef] bg-white p-4 shadow-[0_4px_18px_rgba(24,16,52,0.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2e6f0] bg-white p-4 shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -64,8 +64,8 @@ const Rooms = () => {
               onClick={() => setRoomFilter(tab.id)}
               className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 roomFilter === tab.id
-                  ? "bg-[#5218c4] text-white"
-                  : "bg-[#f4f2fa] text-[#4b4b59] hover:bg-[#eae5f7]"
+                  ? "bg-[#323b55] text-white"
+                  : "bg-[#eef1f8] text-[#475375] hover:bg-[#e1e6f2]"
               }`}
             >
               {tab.label}
@@ -76,7 +76,7 @@ const Rooms = () => {
         <button
           type="button"
           onClick={() => openCreateModal()}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#2e2e33] px-4 text-xs font-bold text-white shadow-[0_3px_0_#141418] transition hover:bg-[#1f1f24] active:translate-y-px sm:text-sm"
+          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px sm:text-sm"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           <span>สร้างห้องเล่นเกมใหม่</span>
@@ -84,10 +84,10 @@ const Rooms = () => {
       </div>
 
       {/* Rooms Table */}
-      <section className="overflow-hidden rounded-2xl border border-[#e4e0ef] bg-white shadow-[0_4px_18px_rgba(24,16,52,0.05)]">
+      <section className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] text-left text-sm">
-            <thead className="border-b border-[#e8e4f3] bg-[#f8f6fc] text-xs font-bold text-[#4b4b59]">
+            <thead className="border-b border-[#e2e6f0] bg-[#f4f6fb] text-xs font-bold text-[#475375]">
               <tr>
                 <th className="px-5 py-3.5">รหัสห้อง</th>
                 <th className="px-5 py-3.5">ชื่อห้องและชุดคำถาม</th>
@@ -97,31 +97,31 @@ const Rooms = () => {
                 <th className="px-5 py-3.5 text-right">จัดการ (แอดมิน)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#efecf7]">
+            <tbody className="divide-y divide-[#eaedf5]">
               {filteredRooms.map((room) => {
                 const status = STATUS_BADGE[room.status];
                 const canToggle =
                   room.status === "open" || room.status === "upcoming";
 
                 return (
-                  <tr key={room.id} className="hover:bg-[#faf9fd]">
+                  <tr key={room.id} className="hover:bg-[#f7f8fc]">
                     <td className="px-5 py-4">
-                      <span className="rounded-md bg-[#f2edfc] px-2.5 py-1 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#46178f]">
+                      <span className="rounded-md bg-[#eaedf5] px-2.5 py-1 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#323b55]">
                         {room.code}
                       </span>
                     </td>
                     <td className="px-5 py-4">
-                      <p className="font-bold text-[#1f1f24]">{room.title}</p>
-                      <p className="mt-0.5 text-xs text-[#5c5c6b]">
+                      <p className="font-bold text-[#1f2433]">{room.title}</p>
+                      <p className="mt-0.5 text-xs text-[#525a6e]">
                         {room.quizSet} • สร้างเมื่อ {room.createdAt}
                       </p>
                     </td>
-                    <td className="px-5 py-4 font-semibold text-[#1f1f24] tabular-nums">
+                    <td className="px-5 py-4 font-semibold text-[#1f2433] tabular-nums">
                       {room.maxPlayers === null
                         ? `${room.players} คน (ไม่จำกัด)`
                         : `${room.players} / ${room.maxPlayers} คน`}
                     </td>
-                    <td className="px-5 py-4 text-xs font-semibold text-[#5c5c6b]">
+                    <td className="px-5 py-4 text-xs font-semibold text-[#525a6e]">
                       {room.rounds} ข้อ • {room.timePerQuestion} วิ/ข้อ
                     </td>
                     <td className="px-5 py-4">
@@ -141,7 +141,7 @@ const Rooms = () => {
                           <button
                             type="button"
                             onClick={() => toggleRoomOpenStatus(room.id)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#dfd9ef] bg-white px-3 py-1.5 text-xs font-bold text-[#3b1280] transition hover:bg-[#f4f0ff]"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#d3d9e8] bg-white px-3 py-1.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa]"
                           >
                             {room.status === "open" ? (
                               <>

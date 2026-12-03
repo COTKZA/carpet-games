@@ -1,3 +1,4 @@
+import cmtLogo from "@/assets/cmt-logo.png";
 import GameContaniner from "@/layouts/users/GameContaniner";
 import { Maximize2 } from "lucide-react";
 
@@ -97,19 +98,19 @@ const Game = () => {
   return (
     <GameContaniner>
       {/* Top Question Header Bar */}
-      <header className="relative flex min-h-18 items-center justify-center border-b border-[#e2e2e8] bg-white px-14 py-4 shadow-[0_2px_8px_rgba(20,14,40,0.06)] sm:min-h-22 sm:px-20">
-        <span className="absolute left-4 hidden rounded-full bg-[#f3effc] px-3 py-1 text-xs font-bold text-[#46178f] sm:inline-flex">
+      <header className="relative flex min-h-18 items-center justify-center border-b border-[#dfe3ee] bg-white px-14 py-4 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-20">
+        <span className="absolute left-4 hidden rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55] sm:inline-flex">
           ข้อ {QUESTION.number} / {QUESTION.total}
         </span>
 
-        <h1 className="max-w-4xl text-center text-xl leading-snug font-bold text-[#1f1f24] sm:text-3xl">
+        <h1 className="max-w-4xl text-center text-xl leading-snug font-bold text-[#1f2433] sm:text-3xl">
           {QUESTION.text}
         </h1>
 
         <button
           type="button"
           aria-label="ขยายเต็มหน้าจอ"
-          className="absolute right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#2e2e33] text-white shadow-sm transition hover:bg-[#1f1f24] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46178f]"
+          className="absolute right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
         >
           <Maximize2 aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -120,7 +121,7 @@ const Game = () => {
         <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center gap-6 px-4 py-6 md:grid md:grid-cols-[150px_1fr_150px] md:items-center md:gap-4 lg:grid-cols-[180px_1fr_180px] lg:px-8">
           {/* Mobile top utility strip (Timer + Answers + Skip) */}
           <div className="flex w-full items-center justify-between md:hidden">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#7c3aed] font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold text-white tabular-nums shadow-[0_6px_16px_rgba(124,58,237,0.32)]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#a89772] bg-[#323b55] font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold text-white tabular-nums shadow-[0_6px_16px_rgba(50,59,85,0.34)]">
               {QUESTION.timeLeft}
             </div>
 
@@ -143,7 +144,7 @@ const Game = () => {
           <div className="hidden items-center justify-center md:flex">
             <div
               aria-label={`เวลาที่เหลือ ${QUESTION.timeLeft} วินาที`}
-              className="flex h-24 w-24 items-center justify-center rounded-full bg-[#7c3aed] font-['Fredoka','Anuphan',system-ui,sans-serif] text-4xl font-bold text-white tabular-nums shadow-[0_8px_22px_rgba(124,58,237,0.35)] lg:h-28 lg:w-28 lg:text-[42px]"
+              className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-[#a89772]/80 bg-[#323b55] font-['Fredoka','Anuphan',system-ui,sans-serif] text-4xl font-bold text-white tabular-nums shadow-[0_8px_22px_rgba(50,59,85,0.35)] lg:h-28 lg:w-28 lg:text-[42px]"
             >
               {QUESTION.timeLeft}
             </div>
@@ -151,10 +152,10 @@ const Game = () => {
 
           {/* Center Media / Question Visual Banner */}
           <div className="flex w-full items-center justify-center">
-            <div className="relative flex aspect-video w-full max-w-140 items-center justify-center overflow-hidden rounded-lg bg-[#0d7f84] shadow-[0_12px_30px_rgba(16,24,40,0.16)]">
+            <div className="relative flex aspect-video w-full max-w-140 items-center justify-center overflow-hidden rounded-lg bg-[#323b55] shadow-[0_12px_30px_rgba(16,24,40,0.18)]">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-[10%] bg-[#14a3a8]"
+                className="pointer-events-none absolute inset-y-0 right-0 w-[8%] bg-[#a89772]"
               />
 
               <svg
@@ -170,8 +171,8 @@ const Game = () => {
                   >
                     <g
                       fill="none"
-                      stroke="#ffffff"
-                      strokeOpacity="0.06"
+                      stroke="#a89772"
+                      strokeOpacity="0.1"
                       strokeWidth="1.2"
                     >
                       <path d="M0 18 L18 0 L36 18 L18 36 Z" />
@@ -185,11 +186,12 @@ const Game = () => {
                 />
               </svg>
 
-              <div className="relative z-10 px-6 text-center select-none">
-                <span className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-4xl font-bold tracking-tight text-[#4ad2d6] drop-shadow-[0_3px_0_rgba(7,68,71,0.35)] sm:text-5xl lg:text-6xl">
-                  Carpet Games
-                  <span className="ml-0.5 inline-block -rotate-6">!</span>
-                </span>
+              <div className="relative z-10 flex items-center justify-center px-8">
+                <img
+                  src={cmtLogo}
+                  alt="The Carpet Maker"
+                  className="max-h-28 w-auto max-w-[85%] object-contain drop-shadow-[0_4px_14px_rgba(10,14,26,0.35)] sm:max-h-36"
+                />
               </div>
             </div>
           </div>

@@ -30,33 +30,33 @@ const Employees = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#5c5c6b]">
-          <span className="text-[#5218c4]">Admin</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#525a6e]">
+          <span className="text-[#323b55]">Admin</span>
           <span>/</span>
-          <span className="text-[#1f1f24]">ข้อมูลพนักงานและผู้เล่น</span>
+          <span className="text-[#1f2433]">ข้อมูลพนักงานและผู้เล่น</span>
         </div>
       </div>
 
       {/* Employees Table */}
-      <section className="overflow-hidden rounded-2xl border border-[#e4e0ef] bg-white shadow-[0_4px_18px_rgba(24,16,52,0.05)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8e4f3] px-5 py-4">
+      <section className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e6f0] px-5 py-4">
           <div className="flex items-center gap-2">
             <UserCheck
               aria-hidden="true"
-              className="h-5 w-5 text-[#5218c4]"
+              className="h-5 w-5 text-[#323b55]"
             />
-            <h2 className="text-base font-bold text-[#1f1f24]">
+            <h2 className="text-base font-bold text-[#1f2433]">
               รายชื่อพนักงานและประวัติการเข้าร่วม
             </h2>
           </div>
-          <span className="text-xs font-semibold text-[#5c5c6b]">
+          <span className="text-xs font-semibold text-[#525a6e]">
             แสดง {filteredEmployees.length} จาก {EMPLOYEES.length} รายการ
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="border-b border-[#e8e4f3] bg-[#f8f6fc] text-xs font-bold text-[#4b4b59]">
+            <thead className="border-b border-[#e2e6f0] bg-[#f4f6fb] text-xs font-bold text-[#475375]">
               <tr>
                 <th className="px-5 py-3.5">รหัสพนักงาน</th>
                 <th className="px-5 py-3.5">ชื่อ - นามสกุล</th>
@@ -67,24 +67,24 @@ const Employees = () => {
                 <th className="px-5 py-3.5 text-right">คะแนนสะสม</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#efecf7]">
+            <tbody className="divide-y divide-[#eaedf5]">
               {filteredEmployees.map((emp) => (
-                <tr key={emp.id} className="hover:bg-[#faf9fd]">
-                  <td className="px-5 py-3.5 font-bold text-[#46178f]">
+                <tr key={emp.id} className="hover:bg-[#f7f8fc]">
+                  <td className="px-5 py-3.5 font-bold text-[#323b55]">
                     {emp.employeeId}
                   </td>
-                  <td className="px-5 py-3.5 font-bold text-[#1f1f24]">
+                  <td className="px-5 py-3.5 font-bold text-[#1f2433]">
                     {emp.fullName}
                   </td>
                   <td className="px-5 py-3.5">
-                    <p className="font-semibold text-[#1f1f24]">
+                    <p className="font-semibold text-[#1f2433]">
                       {emp.department}
                     </p>
-                    <p className="text-xs text-[#5c5c6b]">{emp.position}</p>
+                    <p className="text-xs text-[#525a6e]">{emp.position}</p>
                   </td>
                   <td className="px-5 py-3.5">
                     {emp.role === "admin" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f2edfc] px-2.5 py-1 text-xs font-bold text-[#46178f]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#eaedf5] px-2.5 py-1 text-xs font-bold text-[#323b55]">
                         <ShieldCheck
                           aria-hidden="true"
                           className="h-3.5 w-3.5"

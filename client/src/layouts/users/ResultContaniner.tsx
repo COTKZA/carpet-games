@@ -17,7 +17,7 @@ const CONFETTI_PIECES = [
   { left: "76%", top: "9%", color: "bg-rose-400", shape: "h-2.5 w-3.5 rotate-45" },
   { left: "85%", top: "19%", color: "bg-emerald-400", shape: "h-2.5 w-2.5 rounded-full" },
   { left: "92%", top: "10%", color: "bg-amber-300", shape: "h-2 w-4 -rotate-30" },
-  { left: "10%", top: "36%", color: "bg-violet-300", shape: "h-2 w-3 rotate-45" },
+  { left: "10%", top: "36%", color: "bg-slate-300", shape: "h-2 w-3 rotate-45" },
   { left: "88%", top: "34%", color: "bg-sky-400", shape: "h-2.5 w-2.5 rotate-12" },
   { left: "18%", top: "54%", color: "bg-amber-300", shape: "h-2 w-3.5 -rotate-18" },
   { left: "82%", top: "52%", color: "bg-pink-400", shape: "h-2.5 w-2.5 rounded-full" },
@@ -25,14 +25,14 @@ const CONFETTI_PIECES = [
 
 function ResultContaniner({ children }: ResultContainerProps) {
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#3b1280] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#6b2bd9] selection:text-white">
-      {/* Celebratory drenched-violet geometric backdrop + confetti */}
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#262d42] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#323b55] selection:text-white">
+      {/* Celebratory The Carpet Maker geometric backdrop + confetti */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
-        <div className="absolute inset-0 bg-[#5218c4] [clip-path:polygon(0_0,30%_0,54%_100%,0_100%)] opacity-85" />
-        <div className="absolute -top-[18%] -right-[12%] h-[72vw] max-h-[800px] min-h-[380px] w-[72vw] max-w-[800px] min-w-[380px] rounded-full bg-[#681fd6]/80 shadow-[0_24px_80px_rgba(24,6,56,0.35)]" />
+        <div className="absolute inset-0 bg-[#323b55] [clip-path:polygon(0_0,30%_0,54%_100%,0_100%)] opacity-90" />
+        <div className="absolute -top-[18%] -right-[12%] h-[72vw] max-h-[800px] min-h-[380px] w-[72vw] max-w-[800px] min-w-[380px] rounded-full bg-[#414c6d]/85 shadow-[0_24px_80px_rgba(14,18,30,0.38)]" />
 
         {/* Subtle woven-carpet background pattern */}
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
@@ -74,7 +74,7 @@ function ResultContaniner({ children }: ResultContainerProps) {
       </main>
 
       {/* Bottom status bar matching reference */}
-      <footer className="relative z-20 border-t border-white/10 bg-[#1a073d]/90 px-4 py-2.5 text-xs font-semibold text-white/85 sm:px-6">
+      <footer className="relative z-20 border-t border-white/10 bg-[#1a2030]/92 px-4 py-2.5 text-xs font-semibold text-white/85 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <span>สรุปผลการแข่งขัน • ห้อง RM-101</span>
 

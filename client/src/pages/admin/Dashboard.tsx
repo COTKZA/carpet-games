@@ -1,10 +1,5 @@
 import type { AdminOutletContext } from "@/types/admin";
-import {
-  EMPLOYEES,
-  QUIZ_SETS,
-  STATUS_BADGE,
-  WEEKLY_STATS,
-} from "@/utils/adminData";
+import { EMPLOYEES, STATUS_BADGE, WEEKLY_STATS } from "@/utils/adminData";
 import {
   BarChart3,
   BookOpenCheck,
@@ -20,7 +15,7 @@ import {
 import { Link, useOutletContext } from "react-router";
 
 const Dashboard = () => {
-  const { rooms, openRoomsCount, openCreateModal } =
+  const { rooms, quizSets, openRoomsCount, openCreateModal } =
     useOutletContext<AdminOutletContext>();
 
   // SVG chart coordinates (560x200)
@@ -67,10 +62,10 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#5c5c6b]">
-          <span className="text-[#5218c4]">Admin</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#525a6e]">
+          <span className="text-[#323b55]">Admin</span>
           <span>/</span>
-          <span className="text-[#1f1f24]">ภาพรวม</span>
+          <span className="text-[#1f2433]">ภาพรวม</span>
         </div>
       </div>
 
@@ -82,7 +77,7 @@ const Dashboard = () => {
         <button
           type="button"
           onClick={() => openCreateModal()}
-          className="group flex cursor-pointer flex-col items-center justify-center rounded-xl bg-[#5218c4] px-5 py-5 text-center text-white shadow-[0_8px_20px_rgba(82,24,196,0.28)] transition hover:-translate-y-0.5 hover:bg-[#4614a8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46178f] lg:col-span-2"
+          className="group flex cursor-pointer flex-col items-center justify-center rounded-xl bg-[#323b55] px-5 py-5 text-center text-white shadow-[0_8px_20px_rgba(50,59,85,0.28)] transition hover:-translate-y-0.5 hover:bg-[#272f45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] lg:col-span-2"
         >
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 transition group-hover:scale-105">
             <Plus aria-hidden="true" className="h-6 w-6 stroke-[2.5]" />
@@ -113,7 +108,7 @@ const Dashboard = () => {
           <BookOpenCheck aria-hidden="true" className="h-7 w-7" />
           <span className="mt-2 text-sm font-bold">คลังชุดคำถาม</span>
           <span className="mt-0.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xl font-bold tabular-nums">
-            {QUIZ_SETS.length} ชุด
+            {quizSets.length} ชุด
           </span>
         </Link>
 
@@ -143,25 +138,25 @@ const Dashboard = () => {
       {/* Main Analytics Panel */}
       <section
         aria-label="สถิติการเข้าร่วมกิจกรรม"
-        className="rounded-2xl border border-[#e4e0ef] bg-white p-5 shadow-[0_4px_18px_rgba(24,16,52,0.05)] sm:p-6"
+        className="rounded-2xl border border-[#e2e6f0] bg-white p-5 shadow-[0_4px_18px_rgba(14,18,30,0.05)] sm:p-6"
       >
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#1f1f24]">
+            <h2 className="text-lg font-bold text-[#1f2433]">
               สถิติการเข้าร่วมกิจกรรมรายสัปดาห์
             </h2>
-            <p className="text-xs font-medium text-[#5c5c6b]">
+            <p className="text-xs font-medium text-[#525a6e]">
               จำนวนพนักงานที่เข้าร่วมเล่นเกมเทียบกับอัตราการตอบถูกเฉลี่ย
             </p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-semibold text-[#3f3f4a]">
+          <div className="flex items-center gap-4 text-xs font-semibold text-[#3f4659]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#5218c4]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#323b55]" />
               ผู้เข้าร่วม (คน)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0f766e]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#a89772]" />
               ความแม่นยำ (%)
             </span>
           </div>
@@ -186,14 +181,14 @@ const Dashboard = () => {
                         y1={y}
                         x2={chartWidth - padRight}
                         y2={y}
-                        stroke="#ebe7f5"
+                        stroke="#e6eaf2"
                         strokeDasharray="4 4"
                       />
                       <text
                         x={padLeft - 8}
                         y={y + 4}
                         textAnchor="end"
-                        className="fill-[#6b6b7b] text-[10px] font-semibold"
+                        className="fill-[#667085] text-[10px] font-semibold"
                       >
                         {labelVal}
                       </text>
@@ -204,7 +199,7 @@ const Dashboard = () => {
                 <path
                   d={participantPath}
                   fill="none"
-                  stroke="#5218c4"
+                  stroke="#323b55"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -213,7 +208,7 @@ const Dashboard = () => {
                 <path
                   d={accuracyPath}
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="#a89772"
                   strokeWidth="2.5"
                   strokeDasharray="6 4"
                   strokeLinecap="round"
@@ -227,7 +222,7 @@ const Dashboard = () => {
                       cy={pt.y}
                       r="4.5"
                       fill="#ffffff"
-                      stroke="#5218c4"
+                      stroke="#323b55"
                       strokeWidth="2.5"
                     />
                     <circle
@@ -235,14 +230,14 @@ const Dashboard = () => {
                       cy={accuracyPoints[idx].y}
                       r="4"
                       fill="#ffffff"
-                      stroke="#0f766e"
+                      stroke="#a89772"
                       strokeWidth="2.5"
                     />
                     <text
                       x={pt.x}
                       y={chartHeight - 8}
                       textAnchor="middle"
-                      className="fill-[#5c5c6b] text-[11px] font-semibold"
+                      className="fill-[#525a6e] text-[11px] font-semibold"
                     >
                       {pt.label}
                     </text>
@@ -253,8 +248,8 @@ const Dashboard = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:col-span-4">
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#211b31] px-3 py-4 text-center text-white">
-              <Users aria-hidden="true" className="h-5 w-5 text-[#c4b5fd]" />
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
+              <Users aria-hidden="true" className="h-5 w-5 text-[#b8c2dc]" />
               <p className="mt-1.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold tabular-nums">
                 320
               </p>
@@ -263,7 +258,7 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#211b31] px-3 py-4 text-center text-white">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
               <Radio aria-hidden="true" className="h-5 w-5 text-emerald-400" />
               <p className="mt-1.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold tabular-nums">
                 42
@@ -273,7 +268,7 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#211b31] px-3 py-4 text-center text-white">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
               <Gamepad2 aria-hidden="true" className="h-5 w-5 text-amber-300" />
               <p className="mt-1.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold tabular-nums">
                 {rooms.length}
@@ -283,7 +278,7 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#211b31] px-3 py-4 text-center text-white">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
               <Play aria-hidden="true" className="h-5 w-5 text-sky-400" />
               <p className="mt-1.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold tabular-nums">
                 {openRoomsCount}
@@ -293,7 +288,7 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#211b31] px-3 py-4 text-center text-white">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
               <CheckCircle2
                 aria-hidden="true"
                 className="h-5 w-5 text-emerald-300"
@@ -306,7 +301,7 @@ const Dashboard = () => {
               </p>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#211b31] px-3 py-4 text-center text-white">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#262d42] px-3 py-4 text-center text-white">
               <Building2 aria-hidden="true" className="h-5 w-5 text-rose-300" />
               <p className="mt-1.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold tabular-nums">
                 9
@@ -321,25 +316,25 @@ const Dashboard = () => {
 
       {/* Bottom 2-Column Operational Panels */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="rounded-2xl border border-[#e4e0ef] bg-white p-5 shadow-[0_4px_18px_rgba(24,16,52,0.05)] lg:col-span-7">
+        <section className="rounded-2xl border border-[#e2e6f0] bg-white p-5 shadow-[0_4px_18px_rgba(14,18,30,0.05)] lg:col-span-7">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-[#1f1f24]">
+              <h2 className="text-base font-bold text-[#1f2433]">
                 ห้องเล่นเกมล่าสุด
               </h2>
-              <p className="text-xs text-[#5c5c6b]">
+              <p className="text-xs text-[#525a6e]">
                 ห้องที่ผู้ดูแลระบบสร้างไว้และสถานะปัจจุบัน
               </p>
             </div>
             <Link
               to="/admin/rooms"
-              className="text-xs font-bold text-[#5218c4] hover:underline"
+              className="text-xs font-bold text-[#323b55] hover:underline"
             >
               ดูทั้งหมด →
             </Link>
           </div>
 
-          <div className="divide-y divide-[#efecf7]">
+          <div className="divide-y divide-[#eaedf5]">
             {rooms.slice(0, 4).map((room) => {
               const status = STATUS_BADGE[room.status];
               return (
@@ -349,14 +344,14 @@ const Dashboard = () => {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-[#f2edfc] px-2 py-0.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#46178f]">
+                      <span className="rounded-md bg-[#eaedf5] px-2 py-0.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#323b55]">
                         {room.code}
                       </span>
-                      <p className="truncate text-sm font-bold text-[#1f1f24]">
+                      <p className="truncate text-sm font-bold text-[#1f2433]">
                         {room.title}
                       </p>
                     </div>
-                    <p className="mt-1 text-xs text-[#5c5c6b]">
+                    <p className="mt-1 text-xs text-[#525a6e]">
                       {room.quizSet} • {room.rounds} ข้อ •{" "}
                       <span className="tabular-nums">
                         {room.maxPlayers === null
@@ -381,13 +376,13 @@ const Dashboard = () => {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#e4e0ef] bg-white p-5 shadow-[0_4px_18px_rgba(24,16,52,0.05)] lg:col-span-5">
+        <section className="rounded-2xl border border-[#e2e6f0] bg-white p-5 shadow-[0_4px_18px_rgba(14,18,30,0.05)] lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-[#1f1f24]">
+              <h2 className="text-base font-bold text-[#1f2433]">
                 พนักงานคะแนนสะสมสูงสุด
               </h2>
-              <p className="text-xs text-[#5c5c6b]">
+              <p className="text-xs text-[#525a6e]">
                 อันดับคะแนนรวมจากการเข้าร่วมทุกห้อง
               </p>
             </div>
@@ -401,7 +396,7 @@ const Dashboard = () => {
               .map((emp, idx) => (
                 <div
                   key={emp.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#efecf7] bg-[#faf9fd] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#eaedf5] bg-[#f7f8fc] px-3.5 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
@@ -409,26 +404,26 @@ const Dashboard = () => {
                         idx === 0
                           ? "bg-amber-500"
                           : idx === 1
-                            ? "bg-[#5218c4]"
+                            ? "bg-[#323b55]"
                             : idx === 2
                               ? "bg-[#0f766e]"
-                              : "bg-[#3f3f4a]"
+                              : "bg-[#525a6e]"
                       }`}
                     >
                       {emp.fullName.charAt(0)}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#1f1f24]">
+                      <p className="truncate text-sm font-bold text-[#1f2433]">
                         {emp.fullName}
                       </p>
-                      <p className="truncate text-xs text-[#5c5c6b]">
+                      <p className="truncate text-xs text-[#525a6e]">
                         {emp.employeeId} • {emp.department}
                       </p>
                     </div>
                   </div>
 
                   <div className="shrink-0 text-right">
-                    <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-base font-bold text-[#3b1280] tabular-nums">
+                    <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-base font-bold text-[#323b55] tabular-nums">
                       {emp.totalScore.toLocaleString()}
                     </p>
                     <p className="text-[11px] font-semibold text-emerald-700">

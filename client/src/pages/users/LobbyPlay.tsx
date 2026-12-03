@@ -13,7 +13,7 @@ const LOBBY_PLAYERS: LobbyPlayer[] = [
     id: "p-1",
     name: "ชัชวาล ว.",
     department: "ออกแบบและผลิตพรม",
-    avatarBg: "bg-[#6d28d9]",
+    avatarBg: "bg-[#323b55]",
     isCurrentUser: true,
   },
   {
@@ -80,7 +80,7 @@ const LOBBY_PLAYERS: LobbyPlayer[] = [
     id: "p-12",
     name: "อรอุมา ช.",
     department: "ตรวจสอบมาตรฐาน",
-    avatarBg: "bg-[#9333ea]",
+    avatarBg: "bg-[#475569]",
   },
 ];
 
@@ -89,7 +89,7 @@ const LobbyPlay = () => {
     <LobbyContaniner>
       {/* Waiting status indicator */}
       <div className="mt-1 flex justify-center">
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#240a52]/65 px-5 py-2 text-xs font-semibold text-white/95 sm:text-sm">
+        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#1e2436]/75 px-5 py-2 text-xs font-semibold text-white/95 sm:text-sm">
           <span
             aria-hidden="true"
             className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400"
@@ -110,10 +110,10 @@ const LobbyPlay = () => {
             return (
               <div
                 key={player.id}
-                className={`inline-flex items-center gap-3 rounded-xl border px-4 py-2.5 shadow-[0_8px_22px_rgba(14,3,36,0.28)] transition hover:-translate-y-0.5 ${
+                className={`inline-flex items-center gap-3 rounded-xl border px-4 py-2.5 shadow-[0_8px_22px_rgba(14,18,30,0.3)] transition hover:-translate-y-0.5 ${
                   player.isCurrentUser
-                    ? "border-white/70 bg-[#5b21b6]/90 ring-2 ring-white/25"
-                    : "border-white/12 bg-[#250a54]/75 hover:bg-[#2d0d66]/85"
+                    ? "border-white/70 bg-[#414c6d]/95 ring-2 ring-white/25"
+                    : "border-white/12 bg-[#1e2436]/80 hover:bg-[#272f45]/90"
                 }`}
               >
                 <span
@@ -129,7 +129,7 @@ const LobbyPlay = () => {
                       {player.name}
                     </span>
                     {player.isCurrentUser && (
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#3b1280]">
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#323b55]">
                         คุณ
                       </span>
                     )}

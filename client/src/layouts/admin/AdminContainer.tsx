@@ -1,8 +1,13 @@
 import CreateRoomModal from "@/components/layout/admin/CreateRoomModal";
 import Sidebar from "@/components/layout/admin/Sidebar";
 import Topbar from "@/components/layout/admin/Topbar";
-import type { AdminOutletContext, AdminRoom } from "@/types/admin";
-import { INITIAL_ROOMS } from "@/utils/adminData";
+import type {
+  AdminOutletContext,
+  AdminRoom,
+  QuizQuestion,
+  QuizSet,
+} from "@/types/admin";
+import { INITIAL_QUIZ_SETS, INITIAL_ROOMS } from "@/utils/adminData";
 import { useState } from "react";
 import { Outlet, useNavigate } from "react-router";
 
@@ -11,6 +16,7 @@ function AdminContainer() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [rooms, setRooms] = useState<AdminRoom[]>(INITIAL_ROOMS);
+  const [quizSets, setQuizSets] = useState<QuizSet[]>(INITIAL_QUIZ_SETS);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [presetQuizTitle, setPresetQuizTitle] = useState<string | undefined>(
     undefined,
@@ -47,17 +53,57 @@ function AdminContainer() {
     setRooms((prev) => prev.filter((room) => room.id !== roomId));
   };
 
+  const addQuizSet = (newQuizSet: QuizSet) => {
+    setQuizSets((prev) => [newQuizSet, ...prev]);
+  };
+
+  const addQuestionToQuiz = (quizId: string, newQuestion: QuizQuestion) => {
+    setQuizSets((prev) =>
+      prev.map((quiz) => {
+        if (quiz.id !== quizId) return quiz;
+        const updatedQuestions = [...quiz.questions, newQuestion];
+        const avgTimeSec = Math.round(
+          updatedQuestions.reduce((sum, q) => sum + q.timeLimitSec, 0) /
+            updatedQuestions.length,
+        );
+        return {
+          ...quiz,
+          avgTimeSec,
+          updatedAt: "อัปเดตเมื่อสักครู่",
+          questions: updatedQuestions,
+        };
+      }),
+    );
+  };
+
+  const deleteQuestionFromQuiz = (quizId: string, questionId: string) => {
+    setQuizSets((prev) =>
+      prev.map((quiz) => {
+        if (quiz.id !== quizId) return quiz;
+        return {
+          ...quiz,
+          updatedAt: "อัปเดตเมื่อสักครู่",
+          questions: quiz.questions.filter((q) => q.id !== questionId),
+        };
+      }),
+    );
+  };
+
   const outletContext: AdminOutletContext = {
     rooms,
+    quizSets,
     searchQuery,
     openRoomsCount,
     openCreateModal,
     toggleRoomOpenStatus,
     deleteRoom,
+    addQuizSet,
+    addQuestionToQuiz,
+    deleteQuestionFromQuiz,
   };
 
   return (
-    <div className="flex min-h-dvh w-full bg-[#f4f3f8] font-['Anuphan',system-ui,sans-serif] text-[#1f1f24] antialiased selection:bg-[#6b2bd9] selection:text-white">
+    <div className="flex min-h-dvh w-full bg-[#f3f4f8] font-['Anuphan',system-ui,sans-serif] text-[#1f2433] antialiased selection:bg-[#323b55] selection:text-white">
       <Sidebar
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
@@ -79,6 +125,7 @@ function AdminContainer() {
 
       {isCreateModalOpen && (
         <CreateRoomModal
+          quizSets={quizSets}
           initialQuizTitle={presetQuizTitle}
           nextRoomNumber={101 + rooms.length}
           onClose={() => {

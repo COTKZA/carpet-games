@@ -38,8 +38,8 @@ const GAME_ROOMS: GameRoom[] = [
     duration: "10 นาที",
     rounds: "15 ข้อ",
     status: "open",
-    coverBg: "bg-[#4f1d96]",
-    coverAccent: "bg-[#7c3aed]",
+    coverBg: "bg-[#323b55]",
+    coverAccent: "bg-[#4f5d85]",
     icon: "sparkles",
   },
   {
@@ -113,7 +113,7 @@ const Home = () => {
       {/* Page title & active room status */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white drop-shadow-[0_2px_0_rgba(24,6,56,0.3)] sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-white drop-shadow-[0_2px_0_rgba(14,18,30,0.38)] sm:text-4xl">
             เลือกห้องเล่นเกม
           </h1>
           <p className="mt-1.5 text-sm text-white/85 sm:text-base">
@@ -121,7 +121,7 @@ const Home = () => {
           </p>
         </div>
 
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-[#2a0c5e]/75 px-4 py-2 text-xs font-bold text-white shadow-[0_6px_18px_rgba(16,4,40,0.24)] sm:text-sm">
+        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-[#1e2436]/80 px-4 py-2 text-xs font-bold text-white shadow-[0_6px_18px_rgba(14,18,30,0.28)] sm:text-sm">
           <span
             aria-hidden="true"
             className="h-2.5 w-2.5 rounded-full bg-emerald-400"
@@ -139,7 +139,7 @@ const Home = () => {
             return (
               <article
                 key={room.id}
-                className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_16px_40px_rgba(20,5,48,0.32)] transition-transform duration-200 hover:-translate-y-1"
+                className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_16px_40px_rgba(14,18,30,0.34)] transition-transform duration-200 hover:-translate-y-1"
               >
                 {/* Game visual cover preview */}
                 <div
@@ -197,25 +197,25 @@ const Home = () => {
                   </p>
 
                   {/* Room metadata */}
-                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#ece8f5] pt-3.5 text-xs font-semibold text-[#5c5c6b]">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#e8ebf4] pt-3.5 text-xs font-semibold text-[#525a6e]">
                     <span className="inline-flex items-center gap-1.5">
                       <Users
                         aria-hidden="true"
-                        className="h-3.5 w-3.5 text-[#46178f]"
+                        className="h-3.5 w-3.5 text-[#323b55]"
                       />
                       {room.players}/{room.maxPlayers} คน
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Gamepad2
                         aria-hidden="true"
-                        className="h-3.5 w-3.5 text-[#46178f]"
+                        className="h-3.5 w-3.5 text-[#323b55]"
                       />
                       {room.rounds}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Clock
                         aria-hidden="true"
-                        className="h-3.5 w-3.5 text-[#46178f]"
+                        className="h-3.5 w-3.5 text-[#323b55]"
                       />
                       {room.duration}
                     </span>
@@ -225,10 +225,10 @@ const Home = () => {
                   <button
                     type="button"
                     disabled={!isOpen}
-                    className={`mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46178f] ${
+                    className={`mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] ${
                       isOpen
-                        ? "cursor-pointer bg-[#2e2e33] text-white shadow-[0_4px_0_#141418] hover:bg-[#222227] active:translate-y-0.5 active:shadow-[0_2px_0_#141418]"
-                        : "cursor-not-allowed bg-[#e6e4ee] text-[#666675] shadow-[0_4px_0_#d0cde0]"
+                        ? "cursor-pointer bg-[#323b55] text-white shadow-[0_4px_0_#1c2233] hover:bg-[#272f45] active:translate-y-0.5 active:shadow-[0_2px_0_#1c2233]"
+                        : "cursor-not-allowed bg-[#e6e9f2] text-[#667085] shadow-[0_4px_0_#cfd5e4]"
                     }`}
                   >
                     {isOpen ? (

@@ -70,42 +70,110 @@ export const INITIAL_ROOMS: AdminRoom[] = [
   },
 ];
 
-export const QUIZ_SETS: QuizSet[] = [
+export const INITIAL_QUIZ_SETS: QuizSet[] = [
   {
     id: "q-1",
     title: "ลายพรมเอกลักษณ์ The Carpet Maker",
     category: "ผลิตภัณฑ์และลวดลาย",
-    questionCount: 15,
     avgTimeSec: 20,
     timesPlayed: 14,
     updatedAt: "อัปเดตเมื่อ 2 วันก่อน",
+    questions: [
+      {
+        id: "qq-1",
+        text: "พรมทอมือของ The Carpet Maker เริ่มก่อตั้งขึ้นในปี พ.ศ. ใด?",
+        choices: ["พ.ศ. 2534", "พ.ศ. 2538", "พ.ศ. 2542", "พ.ศ. 2547"],
+        correctIndex: 0,
+        timeLimitSec: 20,
+      },
+      {
+        id: "qq-2",
+        text: "เส้นใยธรรมชาติชนิดใดที่นิยมใช้ทอพรมเกรดพรีเมียมมากที่สุด?",
+        choices: ["ขนแกะนิวซีแลนด์", "โพลีเอสเตอร์", "ไนลอน", "อะคริลิก"],
+        correctIndex: 0,
+        timeLimitSec: 20,
+      },
+      {
+        id: "qq-3",
+        text: "เทคนิค Hand-Tufted มีจุดเด่นอย่างไร?",
+        choices: [
+          "ยิงเส้นด้ายด้วยปืนทอมือตามลวดลายเฉพาะ",
+          "พิมพ์สีลงบนผ้าใบสำเร็จรูป",
+          "เย็บต่อผ้าเป็นผืนสี่เหลี่ยม",
+          "หล่อขึ้นรูปด้วยความร้อน",
+        ],
+        correctIndex: 0,
+        timeLimitSec: 25,
+      },
+    ],
   },
   {
     id: "q-2",
     title: "มาตรฐานความปลอดภัย 5ส ประจำวัน",
     category: "ความปลอดภัยในโรงงาน",
-    questionCount: 12,
     avgTimeSec: 15,
     timesPlayed: 22,
     updatedAt: "อัปเดตเมื่อ 4 วันก่อน",
+    questions: [
+      {
+        id: "qq-4",
+        text: "ข้อใดคือ ส. ตัวแรกในหลักการ 5ส?",
+        choices: ["สะสาง", "สะดวก", "สะอาด", "สร้างมาตรฐาน"],
+        correctIndex: 0,
+        timeLimitSec: 15,
+      },
+      {
+        id: "qq-5",
+        text: "เมื่อพบสายไฟชำรุดในพื้นที่ผลิต ควรดำเนินการอย่างไรเป็นอันดับแรก?",
+        choices: [
+          "ใช้เทปพันสายไฟเองทันที",
+          "แจ้งหัวหน้างานและติดป้ายห้ามใช้งาน",
+          "ใช้งานต่อจนจบกะ",
+          "ย้ายปลั๊กไปเสียบจุดอื่น",
+        ],
+        correctIndex: 1,
+        timeLimitSec: 15,
+      },
+    ],
   },
   {
     id: "q-3",
     title: "รหัสสีและเฉดเส้นด้าย",
     category: "ฝ่ายผลิตและย้อมสี",
-    questionCount: 20,
     avgTimeSec: 20,
     timesPlayed: 9,
     updatedAt: "อัปเดตเมื่อ 1 สัปดาห์ก่อน",
+    questions: [
+      {
+        id: "qq-6",
+        text: "การตรวจสอบความเพี้ยนของเฉดสีเส้นด้ายควรตรวจภายใต้แสงแบบใด?",
+        choices: [
+          "ตู้ไฟมาตรฐาน (Light Box)",
+          "แสงไฟสีส้มในห้อง",
+          "แสงจากหน้าจอมือถือ",
+          "แสงไฟแฟลชกล้อง",
+        ],
+        correctIndex: 0,
+        timeLimitSec: 20,
+      },
+    ],
   },
   {
     id: "q-4",
     title: "ความรู้รอบตัวและประวัติบริษัท",
     category: "วัฒนธรรมองค์กร",
-    questionCount: 20,
     avgTimeSec: 20,
     timesPlayed: 18,
     updatedAt: "อัปเดตเมื่อ 3 วันก่อน",
+    questions: [
+      {
+        id: "qq-7",
+        text: "จังหวัดที่เป็นที่ตั้งโรงงานหลักของ The Carpet Maker คือจังหวัดใด?",
+        choices: ["ขอนแก่น", "เชียงใหม่", "ชลบุรี", "นครราชสีมา"],
+        correctIndex: 0,
+        timeLimitSec: 20,
+      },
+    ],
   },
 ];
 
@@ -206,8 +274,8 @@ export const STATUS_BADGE: Record<
   },
   playing: {
     label: "กำลังแข่งขัน",
-    badgeClass: "bg-violet-50 text-[#46178f] border border-violet-200",
-    dotClass: "bg-[#681fd6]",
+    badgeClass: "bg-[#eaedf5] text-[#323b55] border border-[#cbd2e1]",
+    dotClass: "bg-[#323b55]",
   },
   upcoming: {
     label: "รอเปิดห้อง",
