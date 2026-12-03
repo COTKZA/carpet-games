@@ -13,7 +13,7 @@ function LobbyContaniner({ children }: LobbyContainerProps) {
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
         <div className="absolute inset-0 bg-[#4b17b3] [clip-path:polygon(0_0,34%_0,58%_100%,0_100%)] opacity-80" />
-        <div className="absolute -top-24 -left-16 h-80 w-80 rounded-full bg-[#7c3aed]/35 blur-2xl sm:h-[420px] sm:w-[420px]" />
+        <div className="absolute -top-24 -left-16 h-80 w-80 rounded-full bg-[#7c3aed]/35 blur-2xl sm:h-105 sm:w-105" />
         <div className="absolute top-[22%] right-[10%] h-56 w-56 rounded-full bg-[#a78bfa]/25 blur-xl sm:h-72 sm:w-72" />
         <div className="absolute -right-24 -bottom-28 h-96 w-96 rounded-full bg-[#681fd6]/55" />
 
