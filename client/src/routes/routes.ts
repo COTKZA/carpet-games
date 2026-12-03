@@ -4,12 +4,15 @@ import AdminEmployees from "@/pages/admin/Employees";
 import AdminQuizzes from "@/pages/admin/Quizzes";
 import AdminReports from "@/pages/admin/Reports";
 import AdminRooms from "@/pages/admin/Rooms";
+
 import Login from "@/pages/auth/Login";
+
 import Game from "@/pages/users/Game";
 import Home from "@/pages/users/Home";
 import LobbyPlay from "@/pages/users/LobbyPlay";
 import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
+
 import { createBrowserRouter } from "react-router";
 
 const router = createBrowserRouter([
