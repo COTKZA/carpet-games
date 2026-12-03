@@ -1,10 +1,3 @@
-export type AdminTab =
-  | "dashboard"
-  | "rooms"
-  | "quizzes"
-  | "employees"
-  | "reports";
-
 export type RoomStatus = "open" | "playing" | "upcoming" | "finished";
 
 export interface AdminRoom {
@@ -46,4 +39,20 @@ export interface WeeklyActivityPoint {
   label: string;
   participants: number;
   accuracy: number;
+}
+
+export interface DepartmentScore {
+  name: string;
+  members: number;
+  avgScore: number;
+  rate: number;
+}
+
+export interface AdminOutletContext {
+  rooms: AdminRoom[];
+  searchQuery: string;
+  openRoomsCount: number;
+  openCreateModal: (presetQuizTitle?: string) => void;
+  toggleRoomOpenStatus: (roomId: string) => void;
+  deleteRoom: (roomId: string) => void;
 }

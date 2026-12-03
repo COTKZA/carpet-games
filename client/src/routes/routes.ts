@@ -1,4 +1,9 @@
+import AdminContainer from "@/layouts/admin/AdminContainer";
 import AdminDashboard from "@/pages/admin/Dashboard";
+import AdminEmployees from "@/pages/admin/Employees";
+import AdminQuizzes from "@/pages/admin/Quizzes";
+import AdminReports from "@/pages/admin/Reports";
+import AdminRooms from "@/pages/admin/Rooms";
 import Login from "@/pages/auth/Login";
 import Game from "@/pages/users/Game";
 import Home from "@/pages/users/Home";
@@ -16,10 +21,28 @@ const router = createBrowserRouter([
 
   // Routes Admin
   {
+    path: "/admin",
+    Component: AdminContainer,
     children: [
       {
-        path: "/admin",
+        index: true,
         Component: AdminDashboard,
+      },
+      {
+        path: "rooms",
+        Component: AdminRooms,
+      },
+      {
+        path: "quizzes",
+        Component: AdminQuizzes,
+      },
+      {
+        path: "employees",
+        Component: AdminEmployees,
+      },
+      {
+        path: "reports",
+        Component: AdminReports,
       },
     ],
   },
@@ -31,7 +54,6 @@ const router = createBrowserRouter([
         path: "/",
         Component: Home,
       },
-
       {
         path: "/lobby",
         Component: LobbyPlay,
