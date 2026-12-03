@@ -77,7 +77,7 @@ const Lobby = () => {
           </div>
         </div>
 
-        <p className="order-first w-full text-center font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl font-bold tracking-tight text-white select-none drop-shadow-[0_3px_0_rgba(24,6,56,0.35)] sm:order-none sm:w-auto sm:text-4xl">
+        <p className="order-first w-full text-center font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl font-bold tracking-tight text-white select-none drop-shadow-[0_3px_0_rgba(24,6,56,0.35)] sm:order-0 sm:w-auto sm:text-4xl">
           Carpet Games<span className="ml-0.5 inline-block -rotate-6">!</span>
         </p>
 
@@ -85,14 +85,14 @@ const Lobby = () => {
           <button
             type="button"
             aria-label="สถานะเปิดรับผู้เล่น"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-white text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-[2px] active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-white text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-0.5 active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <LockOpen aria-hidden="true" className="h-4 w-4" />
           </button>
 
           <button
             type="button"
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-[2px] active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f1f24] shadow-[0_4px_0_#d5cde6] transition hover:bg-[#f5f2fc] active:translate-y-0.5 active:shadow-[0_2px_0_#d5cde6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Play aria-hidden="true" className="h-4 w-4 fill-current" />
             <span>เริ่มเกม</span>

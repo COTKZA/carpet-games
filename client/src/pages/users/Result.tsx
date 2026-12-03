@@ -10,13 +10,6 @@ interface PodiumWinner {
   avatarBg: string;
 }
 
-interface RunnerUp {
-  rank: number;
-  name: string;
-  score: number;
-  avatarBg: string;
-}
-
 const PODIUM_WINNERS: Record<1 | 2 | 3, PodiumWinner> = {
   1: {
     rank: 1,
@@ -43,21 +36,6 @@ const PODIUM_WINNERS: Record<1 | 2 | 3, PodiumWinner> = {
     avatarBg: "bg-[#0284c7]",
   },
 };
-
-const RUNNERS_UP: RunnerUp[] = [
-  {
-    rank: 4,
-    name: "กมลวรรณ จันทร์เพ็ญ",
-    score: 5480,
-    avatarBg: "bg-[#059669]",
-  },
-  {
-    rank: 5,
-    name: "ณัฐพล รัตนโชติ",
-    score: 5190,
-    avatarBg: "bg-[#e11d48]",
-  },
-];
 
 const renderMedalBadge = (rank: 1 | 2 | 3) => {
   const palette =

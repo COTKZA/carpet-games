@@ -227,7 +227,7 @@ const Home = () => {
                     disabled={!isOpen}
                     className={`mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46178f] ${
                       isOpen
-                        ? "cursor-pointer bg-[#2e2e33] text-white shadow-[0_4px_0_#141418] hover:bg-[#222227] active:translate-y-[2px] active:shadow-[0_2px_0_#141418]"
+                        ? "cursor-pointer bg-[#2e2e33] text-white shadow-[0_4px_0_#141418] hover:bg-[#222227] active:translate-y-0.5 active:shadow-[0_2px_0_#141418]"
                         : "cursor-not-allowed bg-[#e6e4ee] text-[#666675] shadow-[0_4px_0_#d0cde0]"
                     }`}
                   >

@@ -14,7 +14,7 @@ function UserContaniner({ children }: params) {
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
         <div className="absolute inset-0 bg-[#5218c4] [clip-path:polygon(0_0,29%_0,53%_100%,0_100%)]" />
-        <div className="absolute -top-[22%] -right-[14%] h-[76vw] max-h-[840px] min-h-[420px] w-[76vw] max-w-[840px] min-w-[420px] rounded-full bg-[#681fd6] shadow-[0_24px_80px_rgba(24,6,56,0.35)]" />
+        <div className="absolute top-[-22%] right-[-14%] h-[76vw] max-h-210 min-h-105 w-[76vw] max-w-210 min-w-105 rounded-full bg-[#681fd6] shadow-[0_24px_80px_rgba(24,6,56,0.35)]" />
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
           <defs>
             <pattern

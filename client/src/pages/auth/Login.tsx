@@ -7,7 +7,7 @@ const Login = () => {
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <div className="absolute inset-0 bg-[#5218c4] [clip-path:polygon(0_0,29%_0,53%_100%,0_100%)]" />
-        <div className="absolute -top-[22%] -right-[14%] h-[76vw] max-h-[840px] min-h-[420px] w-[76vw] max-w-[840px] min-w-[420px] rounded-full bg-[#681fd6] shadow-[0_24px_80px_rgba(24,6,56,0.35)]" />
+        <div className="absolute top-[-22%] right-[-14%] h-[76vw] max-h-210 min-h-105 w-[76vw] max-w-210 min-w-105 rounded-full bg-[#681fd6] shadow-[0_24px_80px_rgba(24,6,56,0.35)]" />
         <svg
           aria-hidden="true"
           className="absolute inset-0 h-full w-full"
@@ -42,7 +42,7 @@ const Login = () => {
 
         <section
           aria-label="รหัสพนักงาน"
-          className="w-full max-w-[360px] rounded-xl bg-white p-5 shadow-[0_16px_40px_rgba(20,5,48,0.34)] sm:p-6"
+          className="w-full max-w-90 rounded-xl bg-white p-5 shadow-[0_16px_40px_rgba(20,5,48,0.34)] sm:p-6"
         >
           <form>
             <label
@@ -65,7 +65,7 @@ const Login = () => {
 
             <button
               type="submit"
-              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#2e2e33] text-base font-bold text-white shadow-[0_4px_0_#141418] transition-all hover:bg-[#222227] active:translate-y-[2px] active:shadow-[0_2px_0_#141418] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46178f]"
+              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#2e2e33] text-base font-bold text-white shadow-[0_4px_0_#141418] transition-all hover:bg-[#222227] active:translate-y-0.5 active:shadow-[0_2px_0_#141418] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46178f]"
             >
               เข้าร่วม
             </button>
