@@ -1,4 +1,4 @@
-import CreateRoomModal from "@/components/modal/CreateRoomModal";
+import CreateRoomModal from "@/components/layout/admin/CreateRoomModal";
 import Sidebar from "@/components/layout/admin/Sidebar";
 import Topbar from "@/components/layout/admin/Topbar";
 import type { AdminOutletContext, AdminRoom } from "@/types/admin";
