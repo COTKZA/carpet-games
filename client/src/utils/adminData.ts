@@ -4,7 +4,6 @@ import type {
   EmployeeRecord,
   QuizSet,
   RoomStatus,
-  WeeklyActivityPoint,
 } from "@/types/admin";
 
 export const INITIAL_ROOMS: AdminRoom[] = [

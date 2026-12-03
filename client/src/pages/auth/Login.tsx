@@ -1,9 +1,45 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import { useAuth } from "@/contexts/AuthProvider";
+import { toastError } from "@/utils/toast";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { ToastContainer } from "react-toastify";
+
+interface LoginForm {
+  employee_id: string;
+}
 
 const Login = () => {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginForm>({
+    defaultValues: {
+      employee_id: "",
+    },
+  });
+
+  const loginMutation = useMutation({
+    mutationFn: (data: LoginForm) => login({ employee_id: data.employee_id }),
+    onSuccess: () => {
+      navigate("/");
+    },
+    onError: (error: any) => {
+      toastError(error.response?.data?.message);
+    },
+  });
+
+  const onSubmit = (data: LoginForm) => {
+    loginMutation.mutate({ ...data });
+  };
+
   return (
     <div className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-[#262d42] font-['Anuphan',system-ui,sans-serif] text-[#1f2433] antialiased selection:bg-[#323b55] selection:text-white">
-      {/* Decorative geometric background */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -39,7 +75,7 @@ const Login = () => {
           <img
             src={cmtLogo}
             alt="The Carpet Maker"
-            className="h-20 w-auto max-w-[300px] object-contain drop-shadow-[0_4px_14px_rgba(10,14,26,0.35)] sm:h-24 sm:max-w-[360px]"
+            className="h-20 w-auto max-w-75 object-contain drop-shadow-[0_4px_14px_rgba(10,14,26,0.35)] sm:h-24 sm:max-w-90"
           />
           <span className="mt-2 inline-flex items-center rounded-full border border-[#a89772]/45 bg-[#1e2436]/75 px-3.5 py-1 text-xs font-bold tracking-[0.18em] text-[#d4c5a3] uppercase">
             Carpet Games
@@ -50,7 +86,7 @@ const Login = () => {
           aria-label="รหัสพนักงาน"
           className="w-full max-w-90 rounded-xl border border-[#a89772]/45 bg-white p-5 shadow-[0_16px_40px_rgba(14,18,30,0.4)] sm:p-6"
         >
-          <form>
+          <form onSubmit={handleSubmit(onSubmit)}>
             <label
               htmlFor="employee-id"
               className="mb-3 block text-center text-base font-bold text-[#1f2433]"
@@ -60,20 +96,28 @@ const Login = () => {
 
             <input
               id="employee-id"
-              name="employeeId"
               type="text"
-              autoComplete="username"
-              autoFocus
-              maxLength={24}
+              {...register("employee_id", {
+                required: "กรุณากรอกรหัสพนักงานของคุณ",
+                maxLength: 7,
+              })}
+              maxLength={7}
               placeholder="กรอกรหัสพนักงาน"
               className="h-12 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-4 text-center text-base font-bold tracking-wide text-[#1f2433] caret-[#323b55] transition placeholder:font-semibold placeholder:text-[#667085] focus:border-[#323b55] focus:ring-3 focus:ring-[#323b55]/20 focus:outline-none"
             />
 
+            {errors.employee_id && (
+              <p className="mt-2 text-center text-sm font-medium text-red-600">
+                {errors.employee_id.message}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#323b55] text-base font-bold text-white shadow-[0_4px_0_#1c2233] transition-all hover:bg-[#272f45] active:translate-y-0.5 active:shadow-[0_2px_0_#1c2233] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
+              disabled={loginMutation.isPending}
+              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#323b55] text-base font-bold text-white shadow-[0_4px_0_#1c2233] transition-all hover:bg-[#272f45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] active:translate-y-0.5 active:shadow-[0_2px_0_#1c2233]"
             >
-              เข้าร่วม
+              {loginMutation.isPending ? "กำลังเข้าสู่ระบบ..." : "เข้าร่วม"}
             </button>
           </form>
         </section>
@@ -86,6 +130,7 @@ const Login = () => {
           พบปัญหาการใช้งาน? ติดต่อฝ่ายบุคคลหรือทีม IT
         </p>
       </footer>
+      <ToastContainer />
     </div>
   );
 };
