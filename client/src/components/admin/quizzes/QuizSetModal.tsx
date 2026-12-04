@@ -34,7 +34,7 @@ const QuizSetModal = ({
   } = useForm<QuizFormValues>({
     defaultValues: {
       title: editingQuiz?.title ?? "",
-      category: editingQuiz?.category ?? "ผลิตภัณฑ์และลวดลาย",
+      category: editingQuiz?.category ?? "",
       defaultTimeSec: editingQuiz?.defaultTimeSec ?? 20,
     },
   });
