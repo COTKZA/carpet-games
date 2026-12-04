@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model departments {
+  id    Int     @id @default(autoincrement())
+  name  String? @db.VarChar(255)
+  users users[]
+}
+
+model users {
+  id                Int                 @id @default(autoincrement())
+  employee_id       String?             @unique(map: "employee_id") @db.VarChar(10)
+  name              String?             @db.VarChar(255)
+  department_id     Int?
+  role              users_role?         @default(user)
+  created_at        DateTime            @default(now()) @db.Timestamp(0)
+  updated_at        DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+  quiz_sets         quiz_sets[]
+  room_participants room_participants[]
+  hosted_rooms      rooms[]             @relation("RoomHost")
+  departments       departments?        @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_1")
+
+  @@index([department_id], map: "department_id")
+}
+
+model quiz_sets {
+  id               Int         @id @default(autoincrement())
+  title            String      @db.VarChar(255)
+  category         String      @default("ทั่วไป") @db.VarChar(100)
+  description      String?     @db.Text
+  default_time_sec Int         @default(20) @db.UnsignedSmallInt
+  created_by       Int?
+  deleted_at       DateTime?   @db.Timestamp(0)
+  created_at       DateTime    @default(now()) @db.Timestamp(0)
+  updated_at       DateTime    @default(now()) @updatedAt @db.Timestamp(0)
+  questions        questions[]
+  creator          users?      @relation(fields: [created_by], references: [id])
+  rooms            rooms[]
+
+  @@index([created_by])
+  @@index([category])
+  @@index([deleted_at])
+}
+
+model questions {
+  id             Int                @id @default(autoincrement())
+  quiz_set_id    Int
+  question_text  String             @db.Text
+  image_url      String?            @db.VarChar(500)
+  time_limit_sec Int                @default(20) @db.UnsignedSmallInt
+  base_points    Int                @default(1000) @db.UnsignedInt
+  order_no       Int                @default(1) @db.UnsignedSmallInt
+  deleted_at     DateTime?          @db.Timestamp(0)
+  created_at     DateTime           @default(now()) @db.Timestamp(0)
+  updated_at     DateTime           @default(now()) @updatedAt @db.Timestamp(0)
+  answers        player_answers[]
+  choices        question_choices[]
+  quiz_set       quiz_sets          @relation(fields: [quiz_set_id], references: [id], onDelete: Cascade)
+
+  @@index([quiz_set_id, order_no])
+  @@index([deleted_at])
+}
+
+model question_choices {
+  id           Int              @id @default(autoincrement())
+  question_id  Int
+  choice_index Int              @db.UnsignedTinyInt
+  choice_text  String           @db.VarChar(255)
+  is_correct   Boolean          @default(false)
+  answers      player_answers[]
+  question     questions        @relation(fields: [question_id], references: [id], onDelete: Cascade)
+
+  @@unique([question_id, choice_index])
+}
+
+model rooms {
+  id                     Int                 @id @default(autoincrement())
+  code                   String              @unique @db.VarChar(20)
+  title                  String              @db.VarChar(255)
+  description            String?             @db.Text
+  quiz_set_id            Int
+  host_user_id           Int?
+  max_players            Int?                @db.UnsignedInt
+  time_per_question      Int?                @db.UnsignedSmallInt
+  status                 room_status         @default(upcoming)
+  is_locked              Boolean             @default(false)
+  cover_theme            String?             @db.VarChar(30)
+  icon                   String?             @db.VarChar(30)
+  current_question_index Int                 @default(0) @db.UnsignedSmallInt
+  question_started_at    DateTime?           @db.Timestamp(3)
+  started_at             DateTime?           @db.Timestamp(0)
+  finished_at            DateTime?           @db.Timestamp(0)
+  created_at             DateTime            @default(now()) @db.Timestamp(0)
+  updated_at             DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+  answers                player_answers[]
+  participants           room_participants[]
+  host                   users?              @relation("RoomHost", fields: [host_user_id], references: [id])
+  quiz_set               quiz_sets           @relation(fields: [quiz_set_id], references: [id])
+
+  @@index([status])
+  @@index([quiz_set_id])
+  @@index([host_user_id])
+  @@index([started_at])
+}
+
+model room_participants {
+  id             Int              @id @default(autoincrement())
+  room_id        Int
+  user_id        Int
+  score          Int              @default(0) @db.UnsignedInt
+  correct_count  Int              @default(0) @db.UnsignedSmallInt
+  answered_count Int              @default(0) @db.UnsignedSmallInt
+  current_streak Int              @default(0) @db.UnsignedSmallInt
+  max_streak     Int              @default(0) @db.UnsignedSmallInt
+  previous_rank  Int?             @db.UnsignedInt
+  final_rank     Int?             @db.UnsignedInt
+  is_connected   Boolean          @default(true)
+  joined_at      DateTime         @default(now()) @db.Timestamp(0)
+  left_at        DateTime?        @db.Timestamp(0)
+  answers        player_answers[]
+  room           rooms            @relation(fields: [room_id], references: [id], onDelete: Cascade)
+  user           users            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([room_id, user_id])
+  @@index([room_id, score(sort: Desc)])
+  @@index([user_id])
+}
+
+model player_answers {
+  id               Int               @id @default(autoincrement())
+  room_id          Int
+  participant_id   Int
+  question_id      Int
+  choice_id        Int?
+  is_correct       Boolean           @default(false)
+  response_time_ms Int               @db.UnsignedInt
+  points_earned    Int               @default(0) @db.UnsignedInt
+  answered_at      DateTime          @default(now()) @db.Timestamp(3)
+  choice           question_choices? @relation(fields: [choice_id], references: [id])
+  participant      room_participants @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+  question         questions         @relation(fields: [question_id], references: [id])
+  room             rooms             @relation(fields: [room_id], references: [id], onDelete: Cascade)
+
+  @@unique([participant_id, question_id])
+  @@index([room_id, question_id])
+  @@index([question_id])
+  @@index([choice_id], map: "player_answers_choice_id_fkey")
+}
+
+enum users_role {
+  user
+  admin
+}
+
+enum room_status {
+  upcoming
+  open
+  playing
+  finished
+}
