@@ -1,4 +1,5 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import { useUserRoomResult } from "@/services/users/rooms.service";
 import { Home } from "lucide-react";
@@ -13,9 +14,9 @@ const Result = () => {
     result?.room.title ?? lobby?.room.title ?? "สรุปผลการแข่งขัน";
 
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-6 sm:px-6 sm:pt-7">
-      {/* Top-right back to home button */}
-      <div className="flex w-full justify-end sm:absolute sm:top-6 sm:right-6 sm:w-auto">
+    <header className="relative z-30 mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-6 sm:px-6 sm:pt-7">
+      {/* Top-right back to home & profile */}
+      <div className="flex w-full items-center justify-end gap-3 sm:absolute sm:top-6 sm:right-6 sm:w-auto">
         <button
           type="button"
           onClick={() => void navigate("/")}
@@ -24,6 +25,8 @@ const Result = () => {
           <Home aria-hidden="true" className="h-4 w-4" />
           <span>หน้าหลัก</span>
         </button>
+
+        <UserProfileMenu />
       </div>
 
       {/* Centered official logo + white game title plaque matching reference */}

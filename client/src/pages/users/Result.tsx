@@ -184,7 +184,9 @@ const Result = () => {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => void navigate(`/score/${code}`)}
+            onClick={() =>
+              void navigate(`/score/${code}`, { state: { from: "result" } })
+            }
             className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Trophy aria-hidden="true" className="h-4 w-4 text-amber-600" />

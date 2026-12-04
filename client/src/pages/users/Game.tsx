@@ -1,4 +1,5 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import GameContaniner from "@/layouts/users/GameContaniner";
@@ -109,6 +110,9 @@ const Game = () => {
   if (!activeQuestion) {
     return (
       <GameContaniner>
+        <header className="relative z-30 flex justify-end px-4 pt-4 sm:px-6">
+          <UserProfileMenu />
+        </header>
         <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#323b55] border-t-transparent" />
           <p className="mt-4 text-base font-bold text-[#1f2433]">
@@ -133,7 +137,7 @@ const Game = () => {
   return (
     <GameContaniner>
       {/* Top Question Header Bar */}
-      <header className="relative flex min-h-18 items-center justify-center border-b border-[#dfe3ee] bg-white px-14 py-4 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-20">
+      <header className="relative z-30 flex min-h-18 items-center justify-center border-b border-[#dfe3ee] bg-white py-4 pr-28 pl-4 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-32">
         <span className="absolute left-4 hidden rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55] sm:inline-flex">
           ข้อ {questionNumber} / {totalQuestions}
         </span>
@@ -142,14 +146,18 @@ const Game = () => {
           {question.text}
         </h1>
 
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          aria-label="ขยายเต็มหน้าจอ"
-          className="absolute right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
-        >
-          <Maximize2 aria-hidden="true" className="h-4 w-4" />
-        </button>
+        <div className="absolute right-4 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label="ขยายเต็มหน้าจอ"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
+          >
+            <Maximize2 aria-hidden="true" className="h-4 w-4" />
+          </button>
+
+          <UserProfileMenu />
+        </div>
       </header>
 
       {/* Center Arena: Timer | Media Frame or Correct Players Reveal | Action & Answers Count */}
