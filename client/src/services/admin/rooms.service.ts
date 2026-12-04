@@ -2,20 +2,40 @@ import { api, getApiErrorMessage } from "@/lib/api";
 import type {
   AdminRoom,
   CreateAdminRoomPayload,
+  PaginatedResponse,
   RoomStatus,
 } from "@/types/admin";
 import { toastError, toastSuccess } from "@/utils/toast";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { ADMIN_DASHBOARD_KEY } from "./dashboard.service";
 
 export const ADMIN_ROOMS_KEY = ["admin", "rooms"] as const;
 
-export const getAdminRooms = async (params?: {
+export interface GetAdminRoomsParams {
   status?: string;
   search?: string;
-}): Promise<AdminRoom[]> => {
-  const res = await api.get<{ data: AdminRoom[] }>("/admin/rooms", { params });
-  return res.data.data;
+  page?: number;
+  limit?: number;
+}
+
+export const getAdminRooms = async (
+  params: GetAdminRoomsParams = {},
+): Promise<PaginatedResponse<AdminRoom>> => {
+  const { status, search, page = 1, limit = 10 } = params;
+  const res = await api.get<PaginatedResponse<AdminRoom>>("/admin/rooms", {
+    params: {
+      page,
+      limit,
+      ...(status && status !== "all" ? { status } : {}),
+      ...(search?.trim() ? { search: search.trim() } : {}),
+    },
+  });
+  return res.data;
 };
 
 export const createAdminRoom = async (
@@ -48,13 +68,16 @@ export const deleteAdminRoom = async (
   return res.data;
 };
 
-export const useAdminRooms = (params?: {
-  status?: string;
-  search?: string;
-}) => {
+export const useAdminRooms = (params: GetAdminRoomsParams = {}) => {
+  const page = params.page ?? 1;
+  const limit = params.limit ?? 10;
+  const status = params.status ?? "all";
+  const search = params.search?.trim() ?? "";
+
   return useQuery({
-    queryKey: [...ADMIN_ROOMS_KEY, params ?? {}],
-    queryFn: () => getAdminRooms(params),
+    queryKey: [...ADMIN_ROOMS_KEY, { page, limit, status, search }],
+    queryFn: () => getAdminRooms({ page, limit, status, search }),
+    placeholderData: keepPreviousData,
   });
 };
 

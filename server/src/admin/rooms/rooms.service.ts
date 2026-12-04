@@ -85,7 +85,14 @@ export class AdminRoomsService {
     return `RM-${Date.now().toString().slice(-5)}`;
   }
 
-  async findAll(status?: string, search?: string) {
+  async findAll(
+    params: {
+      status?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    } = {},
+  ) {
     const validStatuses: room_status[] = [
       'upcoming',
       'open',
@@ -93,48 +100,65 @@ export class AdminRoomsService {
       'finished',
     ];
     const statusFilter =
-      status && validStatuses.includes(status as room_status)
-        ? (status as room_status)
+      params.status && validStatuses.includes(params.status as room_status)
+        ? (params.status as room_status)
         : undefined;
 
-    const trimmedSearch = search?.trim();
+    const trimmedSearch = params.search?.trim();
+    const page = Math.max(1, params.page ?? 1);
+    const limit = Math.min(100, Math.max(1, params.limit ?? 10));
 
-    const rooms = await this.prisma.rooms.findMany({
-      where: {
-        ...(statusFilter ? { status: statusFilter } : {}),
-        ...(trimmedSearch
-          ? {
-              OR: [
-                { title: { contains: trimmedSearch } },
-                { code: { contains: trimmedSearch } },
-                { quiz_set: { title: { contains: trimmedSearch } } },
-              ],
-            }
-          : {}),
-      },
-      include: {
-        quiz_set: {
-          select: {
-            title: true,
-            default_time_sec: true,
-            _count: {
-              select: {
-                questions: { where: { deleted_at: null } },
+    const where = {
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(trimmedSearch
+        ? {
+            OR: [
+              { title: { contains: trimmedSearch } },
+              { code: { contains: trimmedSearch } },
+              { quiz_set: { title: { contains: trimmedSearch } } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, rooms] = await Promise.all([
+      this.prisma.rooms.count({ where }),
+      this.prisma.rooms.findMany({
+        where,
+        include: {
+          quiz_set: {
+            select: {
+              title: true,
+              default_time_sec: true,
+              _count: {
+                select: {
+                  questions: { where: { deleted_at: null } },
+                },
               },
             },
           },
-        },
-        _count: {
-          select: {
-            participants: { where: { left_at: null } },
+          _count: {
+            select: {
+              participants: { where: { left_at: null } },
+            },
           },
         },
-      },
-      orderBy: { created_at: 'desc' },
-    });
+        orderBy: { created_at: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+
+    const total_page = Math.ceil(total / limit);
 
     return {
       data: rooms.map((room) => this.formatRoom(room)),
+      pagination: {
+        total: total,
+        page: page,
+        limit: limit,
+        total_page: total_page,
+      },
     };
   }
 

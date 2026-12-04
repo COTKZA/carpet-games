@@ -1,3 +1,5 @@
+import Pagination from "@/components/common/Pagination";
+import { useAdminRooms } from "@/services/admin/rooms.service";
 import type { AdminOutletContext, RoomStatus } from "@/types/admin";
 import { formatThaiDateTime, STATUS_BADGE } from "@/utils/adminData";
 import { ExternalLink, Lock, Play, Plus, Trash2, Trophy } from "lucide-react";
@@ -6,8 +8,7 @@ import { Link, useOutletContext } from "react-router";
 
 const Rooms = () => {
   const {
-    rooms,
-    isRoomsLoading,
+    rooms: allRoomsSummary,
     searchQuery,
     openCreateModal,
     toggleRoomOpenStatus,
@@ -15,19 +16,50 @@ const Rooms = () => {
     isTogglingRoom,
     isDeletingRoom,
   } = useOutletContext<AdminOutletContext>();
+
   const [roomFilter, setRoomFilter] = useState<"all" | RoomStatus>("all");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [prevSearch, setPrevSearch] = useState(searchQuery);
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  if (prevSearch !== searchQuery) {
+    setPrevSearch(searchQuery);
+    setPage(1);
+  }
 
-  const filteredRooms = rooms.filter((room) => {
-    const matchesStatus = roomFilter === "all" || room.status === roomFilter;
-    const matchesSearch =
-      !normalizedQuery ||
-      room.title.toLowerCase().includes(normalizedQuery) ||
-      room.code.toLowerCase().includes(normalizedQuery) ||
-      room.quizSet.toLowerCase().includes(normalizedQuery);
-    return matchesStatus && matchesSearch;
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+  } = useAdminRooms({
+    status: roomFilter === "all" ? undefined : roomFilter,
+    search: searchQuery,
+    page,
+    limit,
   });
+
+  const rooms = response?.data ?? [];
+  const pagination = response?.pagination ?? {
+    total: 0,
+    page,
+    limit,
+    total_page: 0,
+  };
+
+  const handleFilterChange = (nextFilter: "all" | RoomStatus) => {
+    setRoomFilter(nextFilter);
+    setPage(1);
+  };
+
+  const handleLimitChange = (nextLimit: number) => {
+    setLimit(nextLimit);
+    setPage(1);
+  };
+
+  const totalAllCount =
+    roomFilter === "all" && !searchQuery.trim()
+      ? pagination.total
+      : allRoomsSummary.length;
 
   return (
     <div className="space-y-6">
@@ -54,7 +86,7 @@ const Rooms = () => {
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: "all", label: `ทั้งหมด (${rooms.length})` },
+              { id: "all", label: `ทั้งหมด (${totalAllCount})` },
               { id: "open", label: "เปิดให้เข้าร่วม" },
               { id: "playing", label: "กำลังแข่งขัน" },
               { id: "upcoming", label: "รอเปิดห้อง" },
@@ -64,7 +96,7 @@ const Rooms = () => {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setRoomFilter(tab.id)}
+              onClick={() => handleFilterChange(tab.id)}
               className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 roomFilter === tab.id
                   ? "bg-[#323b55] text-white"
@@ -100,8 +132,12 @@ const Rooms = () => {
                 <th className="px-5 py-3.5 text-right">จัดการ (แอดมิน)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#eaedf5]">
-              {isRoomsLoading && (
+            <tbody
+              className={`divide-y divide-[#eaedf5] transition-opacity ${
+                isFetching && !isLoading ? "opacity-60" : "opacity-100"
+              }`}
+            >
+              {isLoading && (
                 <tr>
                   <td
                     colSpan={6}
@@ -112,8 +148,8 @@ const Rooms = () => {
                 </tr>
               )}
 
-              {!isRoomsLoading &&
-                filteredRooms.map((room) => {
+              {!isLoading &&
+                rooms.map((room) => {
                   const status = STATUS_BADGE[room.status];
                   const canToggle =
                     room.status === "open" || room.status === "upcoming";
@@ -225,7 +261,7 @@ const Rooms = () => {
                   );
                 })}
 
-              {!isRoomsLoading && filteredRooms.length === 0 && (
+              {!isLoading && rooms.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}
@@ -238,6 +274,13 @@ const Rooms = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          pagination={pagination}
+          onPageChange={setPage}
+          onLimitChange={handleLimitChange}
+          isLoading={isFetching}
+        />
       </section>
     </div>
   );

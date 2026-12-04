@@ -7,9 +7,9 @@ import { useOutletContext } from "react-router";
 
 const Employees = () => {
   const { searchQuery } = useOutletContext<AdminOutletContext>();
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [prevSearch, setPrevSearch] = useState(searchQuery);
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(10);
+  const [prevSearch, setPrevSearch] = useState<string>(searchQuery);
 
   if (prevSearch !== searchQuery) {
     setPrevSearch(searchQuery);

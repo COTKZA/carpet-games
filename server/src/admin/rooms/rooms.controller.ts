@@ -30,8 +30,21 @@ export class AdminRoomsController {
   findAll(
     @Query('status') status?: string,
     @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.roomsService.findAll(status, search);
+    const parsedPage = Number.parseInt(page ?? '1', 10);
+    const parsedLimit = Number.parseInt(limit ?? '10', 10);
+
+    return this.roomsService.findAll({
+      status,
+      search,
+      page: Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
+      limit:
+        Number.isFinite(parsedLimit) && parsedLimit >= 1
+          ? Math.min(parsedLimit, 100)
+          : 10,
+    });
   }
 
   @Post()

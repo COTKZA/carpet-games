@@ -23,7 +23,11 @@ function AdminContainer() {
 
   useRoomsRealtimeSync();
 
-  const { data: rooms = [], isLoading: isRoomsLoading } = useAdminRooms();
+  const { data: roomsRes, isLoading: isRoomsLoading } = useAdminRooms({
+    page: 1,
+    limit: 100,
+  });
+  const rooms = roomsRes?.data ?? [];
   const { data: quizSets = [], isLoading: isQuizzesLoading } =
     useAdminQuizzes();
 
