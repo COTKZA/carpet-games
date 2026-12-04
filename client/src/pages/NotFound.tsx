@@ -1,4 +1,5 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import { ArrowLeft, Home } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
@@ -34,6 +35,10 @@ const NotFound = () => {
           </defs>
           <rect width="100%" height="100%" fill="url(#carpet-weave)" />
         </svg>
+      </div>
+
+      <div className="absolute top-4 right-4 z-30 sm:top-6 sm:right-6">
+        <UserProfileMenu />
       </div>
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-10">
