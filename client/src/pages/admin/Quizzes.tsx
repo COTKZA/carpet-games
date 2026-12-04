@@ -1,4 +1,10 @@
-import type { AdminOutletContext, QuizQuestion } from "@/types/admin";
+import DeleteQuizModal, {
+  type QuizDeleteTarget,
+} from "@/components/admin/quizzes/DeleteQuizModal";
+import QuestionModal from "@/components/admin/quizzes/QuestionModal";
+import QuizSetModal from "@/components/admin/quizzes/QuizSetModal";
+import type { AdminOutletContext, QuizQuestion, QuizSet } from "@/types/admin";
+import { formatThaiDateTime } from "@/utils/adminData";
 import {
   Award,
   BookOpenCheck,
@@ -6,34 +12,30 @@ import {
   Clock,
   FolderPlus,
   HelpCircle,
+  Pencil,
   Plus,
   Trash2,
-  X,
 } from "lucide-react";
 import { useState } from "react";
 import { useOutletContext } from "react-router";
 
 const CHOICE_STYLES = [
   {
-    label: "ตัวเลือกที่ 1",
     dotClass: "bg-[#e21b3c]",
     borderClass: "border-[#e21b3c]/30",
     bgSoftClass: "bg-[#fff5f7]",
   },
   {
-    label: "ตัวเลือกที่ 2",
     dotClass: "bg-[#1368ce]",
     borderClass: "border-[#1368ce]/30",
     bgSoftClass: "bg-[#f3f8ff]",
   },
   {
-    label: "ตัวเลือกที่ 3",
     dotClass: "bg-[#d89e00]",
     borderClass: "border-[#d89e00]/35",
     bgSoftClass: "bg-[#fffbeb]",
   },
   {
-    label: "ตัวเลือกที่ 4",
     dotClass: "bg-[#26890c]",
     borderClass: "border-[#26890c]/30",
     bgSoftClass: "bg-[#f3fbf1]",
@@ -41,39 +43,26 @@ const CHOICE_STYLES = [
 ] as const;
 
 const Quizzes = () => {
-  const {
-    quizSets,
-    searchQuery,
-    openCreateModal,
-    addQuizSet,
-    addQuestionToQuiz,
-    deleteQuestionFromQuiz,
-  } = useOutletContext<AdminOutletContext>();
+  const { quizSets, isQuizzesLoading, searchQuery, openCreateModal } =
+    useOutletContext<AdminOutletContext>();
 
-  const [selectedQuizId, setSelectedQuizId] = useState<string>(
-    quizSets[0]?.id ?? "",
+  const [selectedQuizId, setSelectedQuizId] = useState<number | null>(null);
+
+  // Modal states (delegated to dedicated modal components)
+  const [quizModalState, setQuizModalState] = useState<{
+    open: boolean;
+    editingQuiz: QuizSet | null;
+  }>({ open: false, editingQuiz: null });
+
+  const [questionModalState, setQuestionModalState] = useState<{
+    open: boolean;
+    initialQuizSetId?: number;
+    editingQuestion: { quizSetId: number; question: QuizQuestion } | null;
+  }>({ open: false, editingQuestion: null });
+
+  const [deleteTarget, setDeleteTarget] = useState<QuizDeleteTarget | null>(
+    null,
   );
-
-  // Create Quiz Set modal state
-  const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
-  const [newQuizTitle, setNewQuizTitle] = useState("");
-  const [newQuizCategory, setNewQuizCategory] = useState("ผลิตภัณฑ์และลวดลาย");
-  const [newQuizAvgTime, setNewQuizAvgTime] = useState("20");
-
-  // Add Question modal state
-  const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
-  const [targetQuizId, setTargetQuizId] = useState<string>(
-    quizSets[0]?.id ?? "",
-  );
-  const [questionText, setQuestionText] = useState("");
-  const [choices, setChoices] = useState<[string, string, string, string]>([
-    "",
-    "",
-    "",
-    "",
-  ]);
-  const [correctIndex, setCorrectIndex] = useState<0 | 1 | 2 | 3>(0);
-  const [questionTimeSec, setQuestionTimeSec] = useState("20");
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -87,78 +76,7 @@ const Quizzes = () => {
   });
 
   const activeQuiz =
-    quizSets.find((q) => q.id === selectedQuizId) ?? quizSets[0];
-
-  const openAddQuestionModal = (quizId?: string) => {
-    const chosenId = quizId ?? activeQuiz?.id ?? quizSets[0]?.id ?? "";
-    setTargetQuizId(chosenId);
-    setQuestionText("");
-    setChoices(["", "", "", ""]);
-    setCorrectIndex(0);
-    setQuestionTimeSec("20");
-    setIsQuestionModalOpen(true);
-  };
-
-  const handleCreateQuizSet = (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmedTitle = newQuizTitle.trim();
-    const trimmedCategory = newQuizCategory.trim() || "ทั่วไป";
-    if (!trimmedTitle) return;
-
-    const parsedTime = Number.parseInt(newQuizAvgTime, 10);
-    const createdId = `q-${Date.now()}`;
-    addQuizSet({
-      id: createdId,
-      title: trimmedTitle,
-      category: trimmedCategory,
-      avgTimeSec: Number.isFinite(parsedTime) && parsedTime >= 5 ? parsedTime : 20,
-      timesPlayed: 0,
-      updatedAt: "สร้างเมื่อสักครู่",
-      questions: [],
-    });
-
-    setSelectedQuizId(createdId);
-    setNewQuizTitle("");
-    setNewQuizAvgTime("20");
-    setIsQuizModalOpen(false);
-  };
-
-  const handleChoiceChange = (index: 0 | 1 | 2 | 3, value: string) => {
-    setChoices((prev) => {
-      const next: [string, string, string, string] = [...prev];
-      next[index] = value;
-      return next;
-    });
-  };
-
-  const handleAddQuestion = (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmedQuestion = questionText.trim();
-    const trimmedChoices = choices.map((c) => c.trim()) as [
-      string,
-      string,
-      string,
-      string,
-    ];
-    if (!targetQuizId || !trimmedQuestion || trimmedChoices.some((c) => !c)) {
-      return;
-    }
-
-    const parsedTime = Number.parseInt(questionTimeSec, 10);
-    if (!Number.isFinite(parsedTime) || parsedTime < 5) return;
-
-    const newQuestion: QuizQuestion = {
-      id: `qq-${Date.now()}`,
-      text: trimmedQuestion,
-      choices: trimmedChoices,
-      correctIndex,
-      timeLimitSec: parsedTime,
-    };
-
-    addQuestionToQuiz(targetQuizId, newQuestion);
-    setSelectedQuizId(targetQuizId);
-    setIsQuestionModalOpen(false);
-  };
+    quizSets.find((q) => q.id === selectedQuizId) ?? quizSets[0] ?? null;
 
   return (
     <div className="space-y-6">
@@ -169,7 +87,7 @@ const Quizzes = () => {
             คลังชุดคำถาม
           </h1>
           <p className="mt-0.5 text-xs font-medium text-[#5c5c6b] sm:text-sm">
-            สร้างชุดคำถาม เพิ่มหรือแก้ไขคำถามใหม่สำหรับจัดกิจกรรม The Carpet
+            สร้างชุดคำถาม เพิ่ม แก้ไข หรือลบคำถามสำหรับจัดกิจกรรม The Carpet
             Maker
           </p>
         </div>
@@ -177,7 +95,9 @@ const Quizzes = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setIsQuizModalOpen(true)}
+            onClick={() =>
+              setQuizModalState({ open: true, editingQuiz: null })
+            }
             className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#cbd2e1] bg-white px-4 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa] sm:text-sm"
           >
             <FolderPlus aria-hidden="true" className="h-4 w-4" />
@@ -186,7 +106,13 @@ const Quizzes = () => {
 
           <button
             type="button"
-            onClick={() => openAddQuestionModal()}
+            onClick={() =>
+              setQuestionModalState({
+                open: true,
+                initialQuizSetId: activeQuiz?.id,
+                editingQuestion: null,
+              })
+            }
             disabled={quizSets.length === 0}
             className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
           >
@@ -201,89 +127,129 @@ const Quizzes = () => {
         aria-label="รายการชุดคำถามทั้งหมด"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
-        {filteredQuizzes.map((quiz) => {
-          const isSelected = activeQuiz?.id === quiz.id;
-
-          return (
-            <article
-              key={quiz.id}
-              onClick={() => setSelectedQuizId(quiz.id)}
-              className={`flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 transition ${
-                isSelected
-                  ? "border-[#323b55] shadow-[0_8px_24px_rgba(50,59,85,0.16)] ring-2 ring-[#323b55]/15"
-                  : "border-[#e2e6f0] shadow-[0_4px_18px_rgba(14,18,30,0.05)] hover:border-[#b8c2dc]"
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55]">
-                    {quiz.category}
-                  </span>
-                  <span className="text-xs font-medium text-[#667085]">
-                    {quiz.updatedAt}
-                  </span>
-                </div>
-
-                <h2 className="mt-3 text-lg font-bold text-[#1f2433]">
-                  {quiz.title}
-                </h2>
-
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold text-[#525a6e]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <BookOpenCheck
-                      aria-hidden="true"
-                      className="h-4 w-4 text-[#323b55]"
-                    />
-                    {quiz.questions.length} ข้อ
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock
-                      aria-hidden="true"
-                      className="h-4 w-4 text-[#323b55]"
-                    />
-                    เฉลี่ย {quiz.avgTimeSec} วินาที/ข้อ
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Award
-                      aria-hidden="true"
-                      className="h-4 w-4 text-[#323b55]"
-                    />
-                    จัดแข่งแล้ว {quiz.timesPlayed} ครั้ง
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#eaedf5] pt-4">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openAddQuestionModal(quiz.id);
-                  }}
-                  className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#cbd2e1] bg-[#f4f6fb] px-3 text-xs font-bold text-[#323b55] transition hover:bg-[#e8edf7]"
-                >
-                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>เพิ่มคำถามเข้าชุดนี้</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openCreateModal(quiz.title);
-                  }}
-                  className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#323b55] px-3 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px"
-                >
-                  <span>สร้างห้องเกม</span>
-                </button>
-              </div>
-            </article>
-          );
-        })}
-
-        {filteredQuizzes.length === 0 && (
+        {isQuizzesLoading && (
           <div className="rounded-2xl border border-[#e2e6f0] bg-white p-10 text-center text-sm font-medium text-[#667085] sm:col-span-2">
-            ไม่พบชุดคำถามที่ตรงกับคำค้นหา
+            กำลังโหลดคลังชุดคำถาม...
+          </div>
+        )}
+
+        {!isQuizzesLoading &&
+          filteredQuizzes.map((quiz) => {
+            const isSelected = activeQuiz?.id === quiz.id;
+
+            return (
+              <article
+                key={quiz.id}
+                onClick={() => setSelectedQuizId(quiz.id)}
+                className={`flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 transition ${
+                  isSelected
+                    ? "border-[#323b55] shadow-[0_8px_24px_rgba(50,59,85,0.16)] ring-2 ring-[#323b55]/15"
+                    : "border-[#e2e6f0] shadow-[0_4px_18px_rgba(14,18,30,0.05)] hover:border-[#b8c2dc]"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55]">
+                      {quiz.category}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="mr-1 text-xs font-medium text-[#667085]">
+                        อัปเดต {formatThaiDateTime(quiz.updatedAt)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setQuizModalState({ open: true, editingQuiz: quiz });
+                        }}
+                        aria-label={`แก้ไขชุดคำถาม ${quiz.title}`}
+                        title="แก้ไขชุดคำถาม"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#525a6e] transition hover:bg-[#eef1f8] hover:text-[#323b55]"
+                      >
+                        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget({ type: "quiz", quiz });
+                        }}
+                        aria-label={`ลบชุดคำถาม ${quiz.title}`}
+                        title="ลบชุดคำถาม"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <h2 className="mt-3 text-lg font-bold text-[#1f2433]">
+                    {quiz.title}
+                  </h2>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold text-[#525a6e]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpenCheck
+                        aria-hidden="true"
+                        className="h-4 w-4 text-[#323b55]"
+                      />
+                      {quiz.questions.length} ข้อ
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock
+                        aria-hidden="true"
+                        className="h-4 w-4 text-[#323b55]"
+                      />
+                      เฉลี่ย {quiz.avgTimeSec} วินาที/ข้อ
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Award
+                        aria-hidden="true"
+                        className="h-4 w-4 text-[#323b55]"
+                      />
+                      จัดแข่งแล้ว {quiz.timesPlayed} ครั้ง
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#eaedf5] pt-4">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setQuestionModalState({
+                        open: true,
+                        initialQuizSetId: quiz.id,
+                        editingQuestion: null,
+                      });
+                    }}
+                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#cbd2e1] bg-[#f4f6fb] px-3 text-xs font-bold text-[#323b55] transition hover:bg-[#e8edf7]"
+                  >
+                    <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>เพิ่มคำถามเข้าชุดนี้</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openCreateModal(quiz.id);
+                    }}
+                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#323b55] px-3 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px"
+                  >
+                    <span>สร้างห้องเกม</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+
+        {!isQuizzesLoading && filteredQuizzes.length === 0 && (
+          <div className="rounded-2xl border border-[#e2e6f0] bg-white p-10 text-center text-sm font-medium text-[#667085] sm:col-span-2">
+            {quizSets.length === 0
+              ? 'ยังไม่มีชุดคำถามในระบบ กดปุ่ม "สร้างชุดคำถามใหม่" เพื่อเริ่มต้น'
+              : "ไม่พบชุดคำถามที่ตรงกับคำค้นหา"}
           </div>
         )}
       </section>
@@ -310,14 +276,33 @@ const Quizzes = () => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openAddQuestionModal(activeQuiz.id)}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-3.5 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px"
-            >
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              <span>เพิ่มคำถามข้อใหม่</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setQuizModalState({ open: true, editingQuiz: activeQuiz })
+                }
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#cbd2e1] bg-white px-3 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa]"
+              >
+                <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>แก้ไขชุดคำถาม</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setQuestionModalState({
+                    open: true,
+                    initialQuizSetId: activeQuiz.id,
+                    editingQuestion: null,
+                  })
+                }
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-3.5 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                <span>เพิ่มคำถามข้อใหม่</span>
+              </button>
+            </div>
           </div>
 
           {activeQuiz.questions.length === 0 ? (
@@ -330,7 +315,13 @@ const Quizzes = () => {
               </p>
               <button
                 type="button"
-                onClick={() => openAddQuestionModal(activeQuiz.id)}
+                onClick={() =>
+                  setQuestionModalState({
+                    open: true,
+                    initialQuizSetId: activeQuiz.id,
+                    editingQuestion: null,
+                  })
+                }
                 className="mt-4 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white transition hover:bg-[#272f45]"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
@@ -360,16 +351,41 @@ const Quizzes = () => {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        deleteQuestionFromQuiz(activeQuiz.id, question.id)
-                      }
-                      aria-label={`ลบคำถามข้อที่ ${idx + 1}`}
-                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 aria-hidden="true" className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuestionModalState({
+                            open: true,
+                            editingQuestion: {
+                              quizSetId: activeQuiz.id,
+                              question,
+                            },
+                          })
+                        }
+                        aria-label={`แก้ไขคำถามข้อที่ ${idx + 1}`}
+                        title="แก้ไขคำถาม"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#525a6e] transition hover:bg-[#eef1f8] hover:text-[#323b55]"
+                      >
+                        <Pencil aria-hidden="true" className="h-4 w-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: "question",
+                            quizSetId: activeQuiz.id,
+                            question,
+                          })
+                        }
+                        aria-label={`ลบคำถามข้อที่ ${idx + 1}`}
+                        title="ลบคำถาม"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* 4 Color-Coded Answer Choices Preview */}
@@ -415,311 +431,39 @@ const Quizzes = () => {
         </section>
       )}
 
-      {/* CREATE NEW QUIZ SET MODAL */}
-      {isQuizModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-quiz-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-        >
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-[0_24px_60px_rgba(14,18,30,0.45)]">
-            <div className="flex items-center justify-between border-b border-[#e2e6f0] bg-[#f4f6fb] px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#323b55] text-white">
-                  <FolderPlus aria-hidden="true" className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2
-                    id="create-quiz-title"
-                    className="text-base font-bold text-[#1f2433]"
-                  >
-                    สร้างชุดคำถามใหม่
-                  </h2>
-                  <p className="text-xs text-[#525a6e]">
-                    ตั้งชื่อชุดคำถามแล้วเพิ่มข้อคำถามเข้าไปได้ทันที
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsQuizModalOpen(false)}
-                aria-label="ปิดหน้าต่าง"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#525a6e] hover:bg-[#e5e9f3]"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateQuizSet} className="space-y-4 p-6">
-              <div>
-                <label
-                  htmlFor="new-quiz-title"
-                  className="mb-1.5 block text-xs font-bold text-[#1f2433]"
-                >
-                  ชื่อชุดคำถาม
-                </label>
-                <input
-                  id="new-quiz-title"
-                  type="text"
-                  required
-                  value={newQuizTitle}
-                  onChange={(e) => setNewQuizTitle(e.target.value)}
-                  placeholder="เช่น ความรู้การดูแลเครื่องทอพรม"
-                  className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 text-sm font-semibold text-[#1f2433] focus:border-[#323b55] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="new-quiz-category"
-                  className="mb-1.5 block text-xs font-bold text-[#1f2433]"
-                >
-                  หมวดหมู่
-                </label>
-                <input
-                  id="new-quiz-category"
-                  type="text"
-                  required
-                  value={newQuizCategory}
-                  onChange={(e) => setNewQuizCategory(e.target.value)}
-                  placeholder="เช่น ผลิตภัณฑ์และลวดลาย"
-                  className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 text-sm font-semibold text-[#1f2433] focus:border-[#323b55] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="new-quiz-time"
-                  className="mb-1.5 block text-xs font-bold text-[#1f2433]"
-                >
-                  เวลาตอบเริ่มต้นต่อข้อ (วินาที)
-                </label>
-                <input
-                  id="new-quiz-time"
-                  type="number"
-                  min={5}
-                  max={300}
-                  required
-                  value={newQuizAvgTime}
-                  onChange={(e) => setNewQuizAvgTime(e.target.value)}
-                  className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 text-sm font-semibold text-[#1f2433] tabular-nums focus:border-[#323b55] focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 border-t border-[#e8ebf4] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsQuizModalOpen(false)}
-                  className="h-10 cursor-pointer rounded-lg border border-[#d3d9e8] bg-white px-4 text-xs font-bold text-[#475375] hover:bg-[#f4f6fb]"
-                >
-                  ยกเลิก
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-5 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] hover:bg-[#272f45] active:translate-y-px"
-                >
-                  <Plus aria-hidden="true" className="h-4 w-4" />
-                  <span>บันทึกชุดคำถาม</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* Separated Modal Components for Quizzes Page */}
+      {quizModalState.open && (
+        <QuizSetModal
+          editingQuiz={quizModalState.editingQuiz}
+          onClose={() =>
+            setQuizModalState({ open: false, editingQuiz: null })
+          }
+          onSuccess={(quizId) => setSelectedQuizId(quizId)}
+        />
       )}
 
-      {/* ADD NEW QUESTION MODAL */}
-      {isQuestionModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-question-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-        >
-          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-[0_24px_60px_rgba(14,18,30,0.45)]">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e2e6f0] bg-[#f4f6fb] px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#323b55] text-white">
-                  <HelpCircle aria-hidden="true" className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2
-                    id="add-question-title"
-                    className="text-base font-bold text-[#1f2433]"
-                  >
-                    เพิ่มคำถามใหม่
-                  </h2>
-                  <p className="text-xs text-[#525a6e]">
-                    กรอกคำถาม ตัวเลือก 4 ข้อ และเลือกคำตอบที่ถูกต้อง
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsQuestionModalOpen(false)}
-                aria-label="ปิดหน้าต่างเพิ่มคำถาม"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#525a6e] hover:bg-[#e5e9f3]"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </div>
+      {questionModalState.open && (
+        <QuestionModal
+          quizSets={quizSets}
+          initialQuizSetId={questionModalState.initialQuizSetId}
+          editingQuestion={questionModalState.editingQuestion}
+          onClose={() =>
+            setQuestionModalState({ open: false, editingQuestion: null })
+          }
+          onSuccess={(quizSetId) => setSelectedQuizId(quizSetId)}
+        />
+      )}
 
-            <form onSubmit={handleAddQuestion} className="space-y-4 p-6">
-              <div>
-                <label
-                  htmlFor="target-quiz-select"
-                  className="mb-1.5 block text-xs font-bold text-[#1f2433]"
-                >
-                  เพิ่มลงในชุดคำถาม
-                </label>
-                <select
-                  id="target-quiz-select"
-                  value={targetQuizId}
-                  onChange={(e) => setTargetQuizId(e.target.value)}
-                  className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3 text-sm font-semibold text-[#1f2433] focus:border-[#323b55] focus:outline-none"
-                >
-                  {quizSets.map((quiz) => (
-                    <option key={quiz.id} value={quiz.id}>
-                      {quiz.title} ({quiz.questions.length} ข้อ)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="question-text"
-                  className="mb-1.5 block text-xs font-bold text-[#1f2433]"
-                >
-                  ข้อความคำถาม
-                </label>
-                <textarea
-                  id="question-text"
-                  rows={2}
-                  required
-                  value={questionText}
-                  onChange={(e) => setQuestionText(e.target.value)}
-                  placeholder="พิมพ์คำถามที่ต้องการใช้ในการแข่งขัน..."
-                  className="w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1f2433] placeholder:font-normal placeholder:text-[#80889c] focus:border-[#323b55] focus:outline-none"
-                />
-              </div>
-
-              {/* Custom time per question */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="question-time-sec"
-                  className="block text-xs font-bold text-[#1f2433]"
-                >
-                  เวลาตอบสำหรับข้อนี้
-                </label>
-                <div className="relative">
-                  <input
-                    id="question-time-sec"
-                    type="number"
-                    min={5}
-                    max={300}
-                    required
-                    value={questionTimeSec}
-                    onChange={(e) => setQuestionTimeSec(e.target.value)}
-                    className="h-10 w-full rounded-lg border-2 border-[#cbd2e1] bg-white pr-16 pl-3.5 text-sm font-semibold text-[#1f2433] tabular-nums focus:border-[#323b55] focus:outline-none"
-                  />
-                  <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs font-bold text-[#525a6e]">
-                    วินาที
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[10, 15, 20, 30, 60].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setQuestionTimeSec(String(preset))}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-bold tabular-nums transition ${
-                        questionTimeSec === String(preset)
-                          ? "bg-[#323b55] text-white"
-                          : "bg-[#eef1f8] text-[#475375] hover:bg-[#e1e6f2]"
-                      }`}
-                    >
-                      {preset} วิ
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 4 Answer Choices with Correct Answer Selector */}
-              <div className="space-y-2.5">
-                <p className="text-xs font-bold text-[#1f2433]">
-                  ตัวเลือกคำตอบทั้ง 4 ข้อ (กดเลือกปุ่มด้านขวาเพื่อกำหนดเฉลย)
-                </p>
-
-                {([0, 1, 2, 3] as const).map((idx) => {
-                  const style = CHOICE_STYLES[idx];
-                  const isCorrect = correctIndex === idx;
-
-                  return (
-                    <div
-                      key={idx}
-                      className={`flex items-center gap-2.5 rounded-xl border-2 p-2 transition ${
-                        isCorrect
-                          ? "border-emerald-500 bg-emerald-50/70"
-                          : "border-[#e2e6f0] bg-white"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`ml-1.5 h-3.5 w-3.5 shrink-0 rounded-full ${style.dotClass}`}
-                      />
-
-                      <input
-                        type="text"
-                        required
-                        value={choices[idx]}
-                        onChange={(e) =>
-                          handleChoiceChange(idx, e.target.value)
-                        }
-                        placeholder={`กรอก${style.label}`}
-                        aria-label={style.label}
-                        className="h-9 min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#1f2433] placeholder:font-normal placeholder:text-[#80889c] focus:outline-none"
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() => setCorrectIndex(idx)}
-                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                          isCorrect
-                            ? "bg-emerald-600 text-white"
-                            : "bg-[#eef1f8] text-[#475375] hover:bg-[#e1e6f2]"
-                        }`}
-                      >
-                        <CheckCircle2
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5"
-                        />
-                        <span>{isCorrect ? "คำตอบที่ถูก" : "ตั้งเป็นเฉลย"}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 border-t border-[#e8ebf4] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsQuestionModalOpen(false)}
-                  className="h-10 cursor-pointer rounded-lg border border-[#d3d9e8] bg-white px-4 text-xs font-bold text-[#475375] hover:bg-[#f4f6fb]"
-                >
-                  ยกเลิก
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-5 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] hover:bg-[#272f45] active:translate-y-px"
-                >
-                  <Plus aria-hidden="true" className="h-4 w-4" />
-                  <span>เพิ่มคำถาม</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {deleteTarget && (
+        <DeleteQuizModal
+          target={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeletedQuiz={(deletedId) => {
+            if (selectedQuizId === deletedId) {
+              setSelectedQuizId(null);
+            }
+          }}
+        />
       )}
     </div>
   );

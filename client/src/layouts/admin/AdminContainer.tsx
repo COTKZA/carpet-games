@@ -1,13 +1,14 @@
 import CreateRoomModal from "@/components/layout/admin/CreateRoomModal";
 import Sidebar from "@/components/layout/admin/Sidebar";
 import Topbar from "@/components/layout/admin/Topbar";
-import type {
-  AdminOutletContext,
-  AdminRoom,
-  QuizQuestion,
-  QuizSet,
-} from "@/types/admin";
-import { INITIAL_QUIZ_SETS, INITIAL_ROOMS } from "@/utils/adminData";
+import { useAdminQuizzes } from "@/services/admin/quizzes.service";
+import {
+  useAdminRooms,
+  useDeleteAdminRoom,
+  useToggleAdminRoomStatus,
+} from "@/services/admin/rooms.service";
+import { useRoomsRealtimeSync } from "@/services/users/game.service";
+import type { AdminOutletContext, AdminRoom } from "@/types/admin";
 import { useState } from "react";
 import { Outlet, useNavigate } from "react-router";
 
@@ -15,91 +16,61 @@ function AdminContainer() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [rooms, setRooms] = useState<AdminRoom[]>(INITIAL_ROOMS);
-  const [quizSets, setQuizSets] = useState<QuizSet[]>(INITIAL_QUIZ_SETS);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [presetQuizTitle, setPresetQuizTitle] = useState<string | undefined>(
+  const [presetQuizSetId, setPresetQuizSetId] = useState<number | undefined>(
     undefined,
   );
+
+  useRoomsRealtimeSync();
+
+  const { data: roomsRes, isLoading: isRoomsLoading } = useAdminRooms({
+    page: 1,
+    limit: 100,
+  });
+  const rooms = roomsRes?.data ?? [];
+  const { data: quizSets = [], isLoading: isQuizzesLoading } =
+    useAdminQuizzes();
+
+  const toggleStatusMutation = useToggleAdminRoomStatus();
+  const deleteRoomMutation = useDeleteAdminRoom();
 
   const openRoomsCount = rooms.filter(
     (room) => room.status === "open" || room.status === "playing",
   ).length;
 
-  const openCreateModal = (quizTitle?: string) => {
-    setPresetQuizTitle(quizTitle);
+  const openCreateModal = (quizSetId?: number) => {
+    setPresetQuizSetId(quizSetId);
     setIsCreateModalOpen(true);
   };
 
-  const handleCreateRoom = (newRoom: AdminRoom) => {
-    setRooms((prev) => [newRoom, ...prev]);
-    setIsCreateModalOpen(false);
-    setPresetQuizTitle(undefined);
-    navigate("/admin/rooms");
+  const toggleRoomOpenStatus = (room: AdminRoom) => {
+    const nextStatus =
+      room.status === "open"
+        ? "upcoming"
+        : room.status === "upcoming"
+          ? "open"
+          : null;
+    if (!nextStatus) return;
+
+    toggleStatusMutation.mutate({ id: room.id, status: nextStatus });
   };
 
-  const toggleRoomOpenStatus = (roomId: string) => {
-    setRooms((prev) =>
-      prev.map((room) => {
-        if (room.id !== roomId) return room;
-        if (room.status === "open") return { ...room, status: "upcoming" };
-        if (room.status === "upcoming") return { ...room, status: "open" };
-        return room;
-      }),
-    );
-  };
-
-  const deleteRoom = (roomId: string) => {
-    setRooms((prev) => prev.filter((room) => room.id !== roomId));
-  };
-
-  const addQuizSet = (newQuizSet: QuizSet) => {
-    setQuizSets((prev) => [newQuizSet, ...prev]);
-  };
-
-  const addQuestionToQuiz = (quizId: string, newQuestion: QuizQuestion) => {
-    setQuizSets((prev) =>
-      prev.map((quiz) => {
-        if (quiz.id !== quizId) return quiz;
-        const updatedQuestions = [...quiz.questions, newQuestion];
-        const avgTimeSec = Math.round(
-          updatedQuestions.reduce((sum, q) => sum + q.timeLimitSec, 0) /
-            updatedQuestions.length,
-        );
-        return {
-          ...quiz,
-          avgTimeSec,
-          updatedAt: "อัปเดตเมื่อสักครู่",
-          questions: updatedQuestions,
-        };
-      }),
-    );
-  };
-
-  const deleteQuestionFromQuiz = (quizId: string, questionId: string) => {
-    setQuizSets((prev) =>
-      prev.map((quiz) => {
-        if (quiz.id !== quizId) return quiz;
-        return {
-          ...quiz,
-          updatedAt: "อัปเดตเมื่อสักครู่",
-          questions: quiz.questions.filter((q) => q.id !== questionId),
-        };
-      }),
-    );
+  const deleteRoom = (roomId: number) => {
+    deleteRoomMutation.mutate(roomId);
   };
 
   const outletContext: AdminOutletContext = {
     rooms,
     quizSets,
+    isRoomsLoading,
+    isQuizzesLoading,
     searchQuery,
     openRoomsCount,
     openCreateModal,
     toggleRoomOpenStatus,
     deleteRoom,
-    addQuizSet,
-    addQuestionToQuiz,
-    deleteQuestionFromQuiz,
+    isTogglingRoom: toggleStatusMutation.isPending,
+    isDeletingRoom: deleteRoomMutation.isPending,
   };
 
   return (
@@ -125,13 +96,16 @@ function AdminContainer() {
       {isCreateModalOpen && (
         <CreateRoomModal
           quizSets={quizSets}
-          initialQuizTitle={presetQuizTitle}
-          nextRoomNumber={101 + rooms.length}
+          initialQuizSetId={presetQuizSetId}
           onClose={() => {
             setIsCreateModalOpen(false);
-            setPresetQuizTitle(undefined);
+            setPresetQuizSetId(undefined);
           }}
-          onCreate={handleCreateRoom}
+          onCreated={() => {
+            setIsCreateModalOpen(false);
+            setPresetQuizSetId(undefined);
+            void navigate("/admin/rooms");
+          }}
         />
       )}
     </div>

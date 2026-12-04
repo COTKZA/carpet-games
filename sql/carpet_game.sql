@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 143.14.147.149:3306
--- Generation Time: Dec 02, 2026 at 04:26 AM
+-- Generation Time: Dec 04, 2026 at 06:32 AM
 -- Server version: 8.4.11
 -- PHP Version: 8.3.35
 
@@ -70,6 +70,131 @@ INSERT INTO `departments` (`id`, `name`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `player_answers`
+--
+
+CREATE TABLE `player_answers` (
+  `id` int NOT NULL,
+  `room_id` int NOT NULL,
+  `participant_id` int NOT NULL,
+  `question_id` int NOT NULL,
+  `choice_id` int DEFAULT NULL,
+  `is_correct` tinyint(1) NOT NULL DEFAULT '0',
+  `response_time_ms` int UNSIGNED NOT NULL,
+  `points_earned` int UNSIGNED NOT NULL DEFAULT '0',
+  `answered_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `questions`
+--
+
+CREATE TABLE `questions` (
+  `id` int NOT NULL,
+  `quiz_set_id` int NOT NULL,
+  `question_text` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `time_limit_sec` smallint UNSIGNED NOT NULL DEFAULT '20',
+  `base_points` int UNSIGNED NOT NULL DEFAULT '1000',
+  `order_no` smallint UNSIGNED NOT NULL DEFAULT '1',
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `question_choices`
+--
+
+CREATE TABLE `question_choices` (
+  `id` int NOT NULL,
+  `question_id` int NOT NULL,
+  `choice_index` tinyint UNSIGNED NOT NULL,
+  `choice_text` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `is_correct` tinyint(1) NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `quiz_sets`
+--
+
+CREATE TABLE `quiz_sets` (
+  `id` int NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `category` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ทั่วไป',
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `default_time_sec` smallint UNSIGNED NOT NULL DEFAULT '20',
+  `created_by` int DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `quiz_sets`
+--
+
+INSERT INTO `quiz_sets` (`id`, `title`, `category`, `description`, `default_time_sec`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
+(4, 'test', 'test', NULL, 20, 2, NULL, '2026-12-04 06:31:17', '2026-12-04 06:31:17');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rooms`
+--
+
+CREATE TABLE `rooms` (
+  `id` int NOT NULL,
+  `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `quiz_set_id` int NOT NULL,
+  `host_user_id` int DEFAULT NULL,
+  `max_players` int UNSIGNED DEFAULT NULL,
+  `time_per_question` smallint UNSIGNED DEFAULT NULL,
+  `status` enum('upcoming','open','playing','finished') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'upcoming',
+  `is_locked` tinyint(1) NOT NULL DEFAULT '0',
+  `cover_theme` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `icon` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `current_question_index` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `question_started_at` timestamp(3) NULL DEFAULT NULL,
+  `started_at` timestamp NULL DEFAULT NULL,
+  `finished_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `room_participants`
+--
+
+CREATE TABLE `room_participants` (
+  `id` int NOT NULL,
+  `room_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `score` int UNSIGNED NOT NULL DEFAULT '0',
+  `correct_count` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `answered_count` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `current_streak` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `max_streak` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `previous_rank` int UNSIGNED DEFAULT NULL,
+  `final_rank` int UNSIGNED DEFAULT NULL,
+  `is_connected` tinyint(1) NOT NULL DEFAULT '1',
+  `joined_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `left_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users`
 --
 
@@ -89,8 +214,8 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (`id`, `employee_id`, `name`, `department_id`, `role`, `created_at`, `updated_at`) VALUES
 (1, '6730063', 'พิมพ์กมล จุลบาท', 1, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
-(2, '6750127', 'จิระศักดิ์ สุขตะกั่ว', 2, 'admin', '2026-12-02 04:24:08', '2026-12-02 04:24:26'),
-(3, '6750128', 'รพีพัฒน์ ลือคำหาญ', 2, 'admin', '2026-12-02 04:24:08', '2026-12-02 04:24:28'),
+(2, '6750127', 'จิระศักดิ์ สุขตะกั่ว', 2, 'admin', '2026-12-02 04:24:08', '2026-12-03 09:24:28'),
+(3, '6750128', 'รพีพัฒน์ ลือคำหาญ', 2, 'admin', '2026-12-02 04:24:08', '2026-12-03 09:24:30'),
 (4, '6910002', 'ฉายกริช หุ่นจำลอง', 3, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (5, '6850001', 'สักกฉัฐ ศิวะบวร', 4, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (6, '6850003', 'สรณัฐ ไกรตระกูล', 4, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
@@ -634,10 +759,65 @@ ALTER TABLE `departments`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `player_answers`
+--
+ALTER TABLE `player_answers`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `player_answers_participant_id_question_id_key` (`participant_id`,`question_id`),
+  ADD KEY `player_answers_room_id_question_id_idx` (`room_id`,`question_id`),
+  ADD KEY `player_answers_question_id_idx` (`question_id`),
+  ADD KEY `player_answers_choice_id_fkey` (`choice_id`);
+
+--
+-- Indexes for table `questions`
+--
+ALTER TABLE `questions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `questions_quiz_set_id_order_no_idx` (`quiz_set_id`,`order_no`),
+  ADD KEY `questions_deleted_at_idx` (`deleted_at`);
+
+--
+-- Indexes for table `question_choices`
+--
+ALTER TABLE `question_choices`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `question_choices_question_id_choice_index_key` (`question_id`,`choice_index`);
+
+--
+-- Indexes for table `quiz_sets`
+--
+ALTER TABLE `quiz_sets`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `quiz_sets_created_by_idx` (`created_by`),
+  ADD KEY `quiz_sets_category_idx` (`category`),
+  ADD KEY `quiz_sets_deleted_at_idx` (`deleted_at`);
+
+--
+-- Indexes for table `rooms`
+--
+ALTER TABLE `rooms`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `rooms_code_key` (`code`),
+  ADD KEY `rooms_status_idx` (`status`),
+  ADD KEY `rooms_quiz_set_id_idx` (`quiz_set_id`),
+  ADD KEY `rooms_host_user_id_idx` (`host_user_id`),
+  ADD KEY `rooms_started_at_idx` (`started_at`);
+
+--
+-- Indexes for table `room_participants`
+--
+ALTER TABLE `room_participants`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `room_participants_room_id_user_id_key` (`room_id`,`user_id`),
+  ADD KEY `room_participants_room_id_score_idx` (`room_id`,`score` DESC),
+  ADD KEY `room_participants_user_id_idx` (`user_id`);
+
+--
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `employee_id` (`employee_id`),
   ADD KEY `department_id` (`department_id`);
 
 --
@@ -651,6 +831,42 @@ ALTER TABLE `departments`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
 
 --
+-- AUTO_INCREMENT for table `player_answers`
+--
+ALTER TABLE `player_answers`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+
+--
+-- AUTO_INCREMENT for table `questions`
+--
+ALTER TABLE `questions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+
+--
+-- AUTO_INCREMENT for table `question_choices`
+--
+ALTER TABLE `question_choices`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=45;
+
+--
+-- AUTO_INCREMENT for table `quiz_sets`
+--
+ALTER TABLE `quiz_sets`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `rooms`
+--
+ALTER TABLE `rooms`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `room_participants`
+--
+ALTER TABLE `room_participants`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
@@ -659,6 +875,47 @@ ALTER TABLE `users`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `player_answers`
+--
+ALTER TABLE `player_answers`
+  ADD CONSTRAINT `player_answers_choice_id_fkey` FOREIGN KEY (`choice_id`) REFERENCES `question_choices` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `player_answers_participant_id_fkey` FOREIGN KEY (`participant_id`) REFERENCES `room_participants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `player_answers_question_id_fkey` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `player_answers_room_id_fkey` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `questions`
+--
+ALTER TABLE `questions`
+  ADD CONSTRAINT `questions_quiz_set_id_fkey` FOREIGN KEY (`quiz_set_id`) REFERENCES `quiz_sets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `question_choices`
+--
+ALTER TABLE `question_choices`
+  ADD CONSTRAINT `question_choices_question_id_fkey` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `quiz_sets`
+--
+ALTER TABLE `quiz_sets`
+  ADD CONSTRAINT `quiz_sets_created_by_fkey` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `rooms`
+--
+ALTER TABLE `rooms`
+  ADD CONSTRAINT `rooms_host_user_id_fkey` FOREIGN KEY (`host_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `rooms_quiz_set_id_fkey` FOREIGN KEY (`quiz_set_id`) REFERENCES `quiz_sets` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+--
+-- Constraints for table `room_participants`
+--
+ALTER TABLE `room_participants`
+  ADD CONSTRAINT `room_participants_room_id_fkey` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `room_participants_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `users`

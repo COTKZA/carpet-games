@@ -1,17 +1,24 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import { useGameSession } from "@/contexts/GameSessionProvider";
+import { useUserRoomResult } from "@/services/users/rooms.service";
 import { Home } from "lucide-react";
-
-const RESULT_HEADER = {
-  gameTitle: "ทายลายพรมในตำนาน",
-};
+import { useNavigate } from "react-router";
 
 const Result = () => {
+  const navigate = useNavigate();
+  const { code, lobby } = useGameSession();
+  const { data: result } = useUserRoomResult(code);
+
+  const gameTitle =
+    result?.room.title ?? lobby?.room.title ?? "สรุปผลการแข่งขัน";
+
   return (
     <header className="relative z-20 mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-6 sm:px-6 sm:pt-7">
       {/* Top-right back to home button */}
       <div className="flex w-full justify-end sm:absolute sm:top-6 sm:right-6 sm:w-auto">
         <button
           type="button"
+          onClick={() => void navigate("/")}
           className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-white px-4 text-xs font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm"
         >
           <Home aria-hidden="true" className="h-4 w-4" />
@@ -28,7 +35,7 @@ const Result = () => {
 
       <div className="mt-2.5 rounded-lg border border-[#a89772]/50 bg-white px-7 py-2.5 text-center shadow-[0_12px_30px_rgba(14,18,30,0.38)] sm:px-10 sm:py-3">
         <h1 className="text-lg font-bold tracking-tight text-[#1f2433] sm:text-2xl">
-          {RESULT_HEADER.gameTitle}
+          {gameTitle}
         </h1>
       </div>
     </header>

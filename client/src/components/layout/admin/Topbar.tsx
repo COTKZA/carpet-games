@@ -1,5 +1,5 @@
+import { useAuth } from "@/contexts/AuthProvider";
 import {
-  Briefcase,
   Building2,
   ChevronRight,
   Home,
@@ -10,7 +10,7 @@ import {
   User,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 interface TopbarProps {
   searchQuery: string;
@@ -18,24 +18,24 @@ interface TopbarProps {
   onOpenMobileMenu: () => void;
 }
 
-const MOCK_ADMIN = {
-  firstName: "ชัชวาล",
-  lastName: "วัฒนากูล",
-  employeeId: "TCM-0428",
-  department: "ออกแบบและผลิตพรม",
-  position: "หัวหน้าแผนกทอพรม",
-};
-
 const Topbar = ({
   searchQuery,
   onSearchChange,
   onOpenMobileMenu,
 }: TopbarProps) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const initialLetter = MOCK_ADMIN.firstName.trim().charAt(0).toUpperCase();
-  const fullName = `${MOCK_ADMIN.firstName} ${MOCK_ADMIN.lastName}`;
+  const displayName = user?.name?.trim() || "ผู้ดูแลระบบ";
+  const initialLetter = displayName.charAt(0).toUpperCase();
+
+  const handleLogout = async () => {
+    setIsProfileOpen(false);
+    await logout();
+    void navigate("/login");
+  };
 
   useEffect(() => {
     if (!isProfileOpen) return;
@@ -62,7 +62,7 @@ const Topbar = ({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-white/10 bg-[#262d42] px-4 text-white sm:px-6">
-      {/* Left: Mobile drawer trigger + Primary Create Room button + Search */}
+      {/* Left: Mobile drawer trigger + Search */}
       <div className="flex flex-1 items-center gap-3">
         <button
           type="button"
@@ -89,7 +89,7 @@ const Topbar = ({
         </div>
       </div>
 
-      {/* Right: Notification + Circular profile avatar button & popover (matching Home Header) */}
+      {/* Right: Circular profile avatar button & popover */}
       <div className="flex items-center gap-3">
         <div
           ref={menuRef}
@@ -100,7 +100,7 @@ const Topbar = ({
             onClick={() => setIsProfileOpen((prev) => !prev)}
             aria-expanded={isProfileOpen}
             aria-haspopup="dialog"
-            aria-label={`เปิดข้อมูลโปรไฟล์ของ ${fullName}`}
+            aria-label={`เปิดข้อมูลโปรไฟล์ของ ${displayName}`}
             className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-[#a89772] bg-white text-base font-bold text-[#323b55] shadow-[0_4px_14px_rgba(14,18,30,0.34)] transition hover:scale-105 hover:bg-[#eef1f8] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             {initialLetter}
@@ -119,10 +119,10 @@ const Topbar = ({
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-base font-bold text-[#1f2433]">
-                    {fullName}
+                    {displayName}
                   </p>
                   <p className="mt-0.5 text-xs font-semibold text-[#475375]">
-                    รหัสพนักงาน {MOCK_ADMIN.employeeId}
+                    รหัสพนักงาน {user?.employee_id ?? "-"}
                   </p>
                 </div>
               </div>
@@ -138,7 +138,9 @@ const Topbar = ({
                     <p className="text-xs font-medium text-[#667085]">
                       ชื่อ - นามสกุล
                     </p>
-                    <p className="font-semibold text-[#1f2433]">{fullName}</p>
+                    <p className="font-semibold text-[#1f2433]">
+                      {displayName}
+                    </p>
                   </div>
                 </div>
 
@@ -152,7 +154,7 @@ const Topbar = ({
                       รหัสพนักงาน
                     </p>
                     <p className="font-semibold tracking-wide text-[#1f2433]">
-                      {MOCK_ADMIN.employeeId}
+                      {user?.employee_id ?? "-"}
                     </p>
                   </div>
                 </div>
@@ -165,20 +167,7 @@ const Topbar = ({
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-[#667085]">แผนก</p>
                     <p className="font-semibold text-[#1f2433]">
-                      {MOCK_ADMIN.department}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Briefcase
-                    aria-hidden="true"
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#475375]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-[#667085]">ตำแหน่ง</p>
-                    <p className="font-semibold text-[#1f2433]">
-                      {MOCK_ADMIN.position}
+                      {user?.department || "ไม่ระบุแผนก"}
                     </p>
                   </div>
                 </div>
@@ -203,14 +192,14 @@ const Topbar = ({
 
                 <div className="my-2 border-t border-[#e8ebf4]" />
 
-                <Link
-                  to="/login"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#c81e1e] transition hover:bg-[#fef2f2] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#c81e1e]"
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#c81e1e] transition hover:bg-[#fef2f2] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#c81e1e]"
                 >
                   <LogOut aria-hidden="true" className="h-4 w-4" />
                   <span>ออกจากระบบ (Logout)</span>
-                </Link>
+                </button>
               </div>
             </div>
           )}

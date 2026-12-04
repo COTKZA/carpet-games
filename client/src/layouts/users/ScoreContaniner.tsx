@@ -1,4 +1,6 @@
 import ScoreHeader from "@/components/layout/users/Score";
+import { useGameSession } from "@/contexts/GameSessionProvider";
+import { useUserRoomLeaderboard } from "@/services/users/rooms.service";
 import { Maximize2, Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -7,6 +9,22 @@ interface ScoreContainerProps {
 }
 
 function ScoreContaniner({ children }: ScoreContainerProps) {
+  const { code, scoreboard } = useGameSession();
+  const { data: fallback } = useUserRoomLeaderboard(code);
+
+  const currentQuestionNumber =
+    scoreboard?.questionNumber ?? fallback?.room.currentQuestionNumber ?? 0;
+  const totalQuestions =
+    scoreboard?.totalQuestions ?? fallback?.room.totalQuestions ?? 0;
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      void document.exitFullscreen().catch(() => {});
+    }
+  };
+
   return (
     <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#262d42] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#323b55] selection:text-white">
       {/* Shared The Carpet Maker geometric backdrop */}
@@ -48,10 +66,12 @@ function ScoreContaniner({ children }: ScoreContainerProps) {
       {/* Grounded bottom status bar matching reference */}
       <footer className="relative z-20 border-t border-white/10 bg-[#1a2030]/92 px-4 py-2.5 text-xs font-semibold text-white/85 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <span className="tabular-nums">ข้อ 15 / 15</span>
+          <span className="tabular-nums">
+            ข้อ {currentQuestionNumber} / {totalQuestions}
+          </span>
 
           <span className="truncate text-center text-white/90">
-            Carpet Games • รหัสห้อง RM-101
+            Carpet Games • รหัสห้อง {code}
           </span>
 
           <div className="flex items-center gap-2">
@@ -64,6 +84,7 @@ function ScoreContaniner({ children }: ScoreContainerProps) {
             </button>
             <button
               type="button"
+              onClick={toggleFullscreen}
               aria-label="ขยายเต็มหน้าจอ"
               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
             >

@@ -1,22 +1,20 @@
+import { GameSessionProvider } from "@/contexts/GameSessionProvider";
 import AdminContainer from "@/layouts/admin/AdminContainer";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminEmployees from "@/pages/admin/Employees";
 import AdminQuizzes from "@/pages/admin/Quizzes";
 import AdminReports from "@/pages/admin/Reports";
 import AdminRooms from "@/pages/admin/Rooms";
-
 import Login from "@/pages/auth/Login";
-
+import NotFound from "@/pages/NotFound";
 import Game from "@/pages/users/Game";
 import Home from "@/pages/users/Home";
 import LobbyPlay from "@/pages/users/LobbyPlay";
 import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
-
-import { createBrowserRouter } from "react-router";
-import ProtectedRoute from "./ProtectedRoute";
+import { createBrowserRouter, Navigate } from "react-router";
 import GuestGuard from "./GuestGuard";
-import NotFound from "@/pages/NotFound";
+import ProtectedRoute from "./ProtectedRoute";
 
 const router = createBrowserRouter([
   {
@@ -31,7 +29,7 @@ const router = createBrowserRouter([
   },
 
   // Routes Admin
-    {
+  {
     element: <ProtectedRoute requiredRole="admin" />,
     children: [
       {
@@ -72,21 +70,31 @@ const router = createBrowserRouter([
         Component: Home,
       },
       {
-        path: "/lobby",
-        Component: LobbyPlay,
+        element: <GameSessionProvider />,
+        children: [
+          {
+            path: "/lobby/:code",
+            Component: LobbyPlay,
+          },
+          {
+            path: "/game/:code",
+            Component: Game,
+          },
+          {
+            path: "/score/:code",
+            Component: Score,
+          },
+          {
+            path: "/result/:code",
+            Component: Result,
+          },
+        ],
       },
-      {
-        path: "/game",
-        Component: Game,
-      },
-      {
-        path: "/score",
-        Component: Score,
-      },
-      {
-        path: "/result",
-        Component: Result,
-      },
+      // Legacy route fallbacks
+      { path: "/lobby", element: <Navigate to="/" replace /> },
+      { path: "/game", element: <Navigate to="/" replace /> },
+      { path: "/score", element: <Navigate to="/" replace /> },
+      { path: "/result", element: <Navigate to="/" replace /> },
     ],
   },
 ]);
