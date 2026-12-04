@@ -1,16 +1,19 @@
 import type { AdminOutletContext, RoomStatus } from "@/types/admin";
-import { STATUS_BADGE } from "@/utils/adminData";
-import { Lock, Play, Plus, Trash2 } from "lucide-react";
+import { formatThaiDateTime, STATUS_BADGE } from "@/utils/adminData";
+import { ExternalLink, Lock, Play, Plus, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
-import { useOutletContext } from "react-router";
+import { Link, useOutletContext } from "react-router";
 
 const Rooms = () => {
   const {
     rooms,
+    isRoomsLoading,
     searchQuery,
     openCreateModal,
     toggleRoomOpenStatus,
     deleteRoom,
+    isTogglingRoom,
+    isDeletingRoom,
   } = useOutletContext<AdminOutletContext>();
   const [roomFilter, setRoomFilter] = useState<"all" | RoomStatus>("all");
 
@@ -98,86 +101,131 @@ const Rooms = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eaedf5]">
-              {filteredRooms.map((room) => {
-                const status = STATUS_BADGE[room.status];
-                const canToggle =
-                  room.status === "open" || room.status === "upcoming";
+              {isRoomsLoading && (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
+                  >
+                    กำลังโหลดรายการห้องเล่นเกม...
+                  </td>
+                </tr>
+              )}
 
-                return (
-                  <tr key={room.id} className="hover:bg-[#f7f8fc]">
-                    <td className="px-5 py-4">
-                      <span className="rounded-md bg-[#eaedf5] px-2.5 py-1 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#323b55]">
-                        {room.code}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="font-bold text-[#1f2433]">{room.title}</p>
-                      <p className="mt-0.5 text-xs text-[#525a6e]">
-                        {room.quizSet} • สร้างเมื่อ {room.createdAt}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 font-semibold text-[#1f2433] tabular-nums">
-                      {room.maxPlayers === null
-                        ? `${room.players} คน (ไม่จำกัด)`
-                        : `${room.players} / ${room.maxPlayers} คน`}
-                    </td>
-                    <td className="px-5 py-4 text-xs font-semibold text-[#525a6e]">
-                      {room.rounds} ข้อ • {room.timePerQuestion} วิ/ข้อ
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${status.badgeClass}`}
-                      >
+              {!isRoomsLoading &&
+                filteredRooms.map((room) => {
+                  const status = STATUS_BADGE[room.status];
+                  const canToggle =
+                    room.status === "open" || room.status === "upcoming";
+
+                  return (
+                    <tr key={room.id} className="hover:bg-[#f7f8fc]">
+                      <td className="px-5 py-4">
+                        <span className="rounded-md bg-[#eaedf5] px-2.5 py-1 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#323b55]">
+                          {room.code}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="font-bold text-[#1f2433]">{room.title}</p>
+                        <p className="mt-0.5 text-xs text-[#525a6e]">
+                          {room.quizSet} • สร้างเมื่อ{" "}
+                          {formatThaiDateTime(room.createdAt)}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-[#1f2433] tabular-nums">
+                        {room.maxPlayers === null
+                          ? `${room.players} คน (ไม่จำกัด)`
+                          : `${room.players} / ${room.maxPlayers} คน`}
+                      </td>
+                      <td className="px-5 py-4 text-xs font-semibold text-[#525a6e]">
+                        {room.rounds} ข้อ • {room.timePerQuestion} วิ/ข้อ
+                      </td>
+                      <td className="px-5 py-4">
                         <span
-                          aria-hidden="true"
-                          className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`}
-                        />
-                        {status.label}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        {canToggle && (
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${status.badgeClass}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`}
+                          />
+                          {status.label}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-2">
+                          {room.status === "finished" ? (
+                            <Link
+                              to={`/result/${room.code}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#d3d9e8] bg-white px-3 py-1.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa]"
+                            >
+                              <Trophy
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 text-amber-600"
+                              />
+                              <span>ดูผล</span>
+                            </Link>
+                          ) : (
+                            <Link
+                              to={
+                                room.status === "playing"
+                                  ? `/game/${room.code}`
+                                  : `/lobby/${room.code}`
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#323b55] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#272f45]"
+                            >
+                              <ExternalLink
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                              />
+                              <span>คุมห้อง</span>
+                            </Link>
+                          )}
+
+                          {canToggle && (
+                            <button
+                              type="button"
+                              disabled={isTogglingRoom}
+                              onClick={() => toggleRoomOpenStatus(room)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#d3d9e8] bg-white px-3 py-1.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa] disabled:opacity-50"
+                            >
+                              {room.status === "open" ? (
+                                <>
+                                  <Lock
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5"
+                                  />
+                                  <span>ปิดชั่วคราว</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5"
+                                  />
+                                  <span>เปิดห้อง</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+
                           <button
                             type="button"
-                            onClick={() => toggleRoomOpenStatus(room.id)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#d3d9e8] bg-white px-3 py-1.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa]"
+                            disabled={
+                              isDeletingRoom || room.status === "playing"
+                            }
+                            onClick={() => deleteRoom(room.id)}
+                            aria-label={`ลบห้อง ${room.title}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            {room.status === "open" ? (
-                              <>
-                                <Lock
-                                  aria-hidden="true"
-                                  className="h-3.5 w-3.5"
-                                />
-                                <span>ปิดชั่วคราว</span>
-                              </>
-                            ) : (
-                              <>
-                                <Play
-                                  aria-hidden="true"
-                                  className="h-3.5 w-3.5"
-                                />
-                                <span>เปิดห้อง</span>
-                              </>
-                            )}
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
                           </button>
-                        )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
 
-                        <button
-                          type="button"
-                          onClick={() => deleteRoom(room.id)}
-                          aria-label={`ลบห้อง ${room.title}`}
-                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 aria-hidden="true" className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {filteredRooms.length === 0 && (
+              {!isRoomsLoading && filteredRooms.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}

@@ -1,4 +1,6 @@
+import { useGameSession } from "@/contexts/GameSessionProvider";
 import LobbyHeader from "@/pages/users/Lobby";
+import { useUserRoomDetail } from "@/services/users/rooms.service";
 import { Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -7,6 +9,12 @@ interface LobbyContainerProps {
 }
 
 function LobbyContaniner({ children }: LobbyContainerProps) {
+  const { code, lobby } = useGameSession();
+  const { data: roomDetail } = useUserRoomDetail(code);
+
+  const playerCount = lobby?.playerCount ?? roomDetail?.playerCount ?? 0;
+  const displayCode = lobby?.room.code ?? roomDetail?.code ?? code;
+
   return (
     <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#262d42] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#323b55] selection:text-white">
       {/* Atmospheric The Carpet Maker lobby backdrop */}
@@ -37,7 +45,13 @@ function LobbyContaniner({ children }: LobbyContainerProps) {
                 <path d="M0 20 L20 0 L40 20 L20 40 Z" />
               </g>
               <circle cx="8" cy="8" r="1" fill="#ffffff" fillOpacity="0.16" />
-              <circle cx="30" cy="26" r="0.8" fill="#ffffff" fillOpacity="0.12" />
+              <circle
+                cx="30"
+                cy="26"
+                r="0.8"
+                fill="#ffffff"
+                fillOpacity="0.12"
+              />
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#carpet-weave-lobby)" />
@@ -64,8 +78,8 @@ function LobbyContaniner({ children }: LobbyContainerProps) {
             <span>เตรียมตัวให้พร้อม คำถามจะเริ่มขึ้นทันทีเมื่อผู้จัดกดเริ่ม</span>
           </div>
 
-          <p className="font-semibold text-white/90">
-            ผู้เข้าร่วม 12 คน • ห้อง RM-101
+          <p className="font-semibold text-white/90 tabular-nums">
+            ผู้เข้าร่วม {playerCount} คน • ห้อง {displayCode}
           </p>
         </div>
       </footer>

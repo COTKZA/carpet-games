@@ -1,0 +1,286 @@
+import { getGameSocket } from "@/lib/socket";
+import { ADMIN_DASHBOARD_KEY } from "@/services/admin/dashboard.service";
+import { ADMIN_ROOMS_KEY } from "@/services/admin/rooms.service";
+import { USER_ROOMS_KEY } from "@/services/users/rooms.service";
+import type {
+  AnswerAckPayload,
+  AnswersCountPayload,
+  GameSessionPhase,
+  LiveQuestionPayload,
+  LobbySocketPayload,
+  QuestionEndedPayload,
+  ScoreboardPayload,
+} from "@/types/users";
+import { toastError } from "@/utils/toast";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export function useRoomsRealtimeSync() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const socket = getGameSocket();
+    const handleConnect = () => {
+      socket.emit("rooms:subscribe");
+    };
+    const handleRoomsUpdated = () => {
+      void queryClient.invalidateQueries({ queryKey: USER_ROOMS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_ROOMS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_KEY });
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("rooms:updated", handleRoomsUpdated);
+
+    if (socket.connected) {
+      socket.emit("rooms:subscribe");
+    } else {
+      socket.connect();
+    }
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("rooms:updated", handleRoomsUpdated);
+      if (socket.connected) {
+        socket.emit("rooms:unsubscribe");
+      }
+    };
+  }, [queryClient]);
+}
+
+export interface GameSocketState {
+  isConnected: boolean;
+  phase: GameSessionPhase;
+  lobby: LobbySocketPayload | null;
+  activeQuestion: LiveQuestionPayload | null;
+  timeLeft: number;
+  answersCount: number;
+  myAnswer: AnswerAckPayload | null;
+  questionEnded: QuestionEndedPayload | null;
+  scoreboard: ScoreboardPayload | null;
+  lastError: string | null;
+  leaveRoom: () => void;
+  toggleLock: () => void;
+  startGame: () => void;
+  submitAnswer: (questionId: number, choiceId: number) => void;
+  skipQuestion: () => void;
+  showScoreboard: () => void;
+  nextQuestion: () => void;
+}
+
+export function useGameRoomSocket(
+  code: string | undefined,
+  callbacks?: {
+    onQuestion?: (payload: LiveQuestionPayload) => void;
+    onScoreboard?: (payload: ScoreboardPayload) => void;
+    onFinished?: (code: string) => void;
+  },
+): GameSocketState {
+  const normalizedCode = code?.trim().toUpperCase();
+  const callbacksRef = useRef(callbacks);
+  useEffect(() => {
+    callbacksRef.current = callbacks;
+  });
+
+  const [isConnected, setIsConnected] = useState(false);
+  const [phase, setPhase] = useState<GameSessionPhase>("connecting");
+  const [lobby, setLobby] = useState<LobbySocketPayload | null>(null);
+  const [activeQuestion, setActiveQuestion] =
+    useState<LiveQuestionPayload | null>(null);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [answersCount, setAnswersCount] = useState(0);
+  const [myAnswer, setMyAnswer] = useState<AnswerAckPayload | null>(null);
+  const [questionEnded, setQuestionEnded] =
+    useState<QuestionEndedPayload | null>(null);
+  const [scoreboard, setScoreboard] = useState<ScoreboardPayload | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!normalizedCode) return;
+
+    const socket = getGameSocket();
+
+    const joinRoom = () => {
+      setIsConnected(true);
+      setLastError(null);
+      socket.emit("room:join", { code: normalizedCode });
+    };
+
+    const handleDisconnect = () => {
+      setIsConnected(false);
+    };
+
+    const handleLobbyUpdated = (payload: LobbySocketPayload) => {
+      setLobby(payload);
+      setPhase((prev) => {
+        if (payload.room.status === "finished") return "finished";
+        if (payload.room.status === "open" || payload.room.status === "upcoming")
+          return "lobby";
+        return prev === "connecting" ? "lobby" : prev;
+      });
+    };
+
+    const handleQuestion = (payload: LiveQuestionPayload) => {
+      setActiveQuestion(payload);
+      setAnswersCount(payload.answersCount);
+      setMyAnswer(null);
+      setQuestionEnded(null);
+      setPhase("question");
+
+      const elapsedSec =
+        (Date.now() - new Date(payload.questionStartedAt).getTime()) / 1000;
+      setTimeLeft(
+        Math.max(0, Math.ceil(payload.question.timeLimitSec - elapsedSec)),
+      );
+      callbacksRef.current?.onQuestion?.(payload);
+    };
+
+    const handleAnswerAck = (payload: AnswerAckPayload) => {
+      setMyAnswer(payload);
+    };
+
+    const handleAnswersCount = (payload: AnswersCountPayload) => {
+      setAnswersCount(payload.answersCount);
+    };
+
+    const handleQuestionEnded = (payload: QuestionEndedPayload) => {
+      setQuestionEnded(payload);
+      setTimeLeft(0);
+      setPhase("reveal");
+    };
+
+    const handleScoreboard = (payload: ScoreboardPayload) => {
+      setScoreboard(payload);
+      setPhase("scoreboard");
+      callbacksRef.current?.onScoreboard?.(payload);
+    };
+
+    const handleFinished = (payload: { code: string }) => {
+      setPhase("finished");
+      callbacksRef.current?.onFinished?.(payload.code);
+    };
+
+    const handleRoomError = (payload: { message: string }) => {
+      setLastError(payload.message);
+      toastError(payload.message);
+    };
+
+    socket.on("connect", joinRoom);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("lobby:updated", handleLobbyUpdated);
+    socket.on("game:question", handleQuestion);
+    socket.on("game:answer_ack", handleAnswerAck);
+    socket.on("game:answers_count", handleAnswersCount);
+    socket.on("game:question_ended", handleQuestionEnded);
+    socket.on("game:scoreboard", handleScoreboard);
+    socket.on("game:finished", handleFinished);
+    socket.on("room:error", handleRoomError);
+
+    if (socket.connected) {
+      joinRoom();
+    } else {
+      socket.connect();
+    }
+
+    return () => {
+      socket.off("connect", joinRoom);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("lobby:updated", handleLobbyUpdated);
+      socket.off("game:question", handleQuestion);
+      socket.off("game:answer_ack", handleAnswerAck);
+      socket.off("game:answers_count", handleAnswersCount);
+      socket.off("game:question_ended", handleQuestionEnded);
+      socket.off("game:scoreboard", handleScoreboard);
+      socket.off("game:finished", handleFinished);
+      socket.off("room:error", handleRoomError);
+    };
+  }, [normalizedCode]);
+
+  useEffect(() => {
+    if (phase !== "question" || !activeQuestion) return;
+
+    const startedMs = new Date(activeQuestion.questionStartedAt).getTime();
+    const limitSec = activeQuestion.question.timeLimitSec;
+
+    const updateTimer = () => {
+      const elapsedSec = (Date.now() - startedMs) / 1000;
+      const remaining = Math.max(0, Math.ceil(limitSec - elapsedSec));
+      setTimeLeft(remaining);
+    };
+
+    updateTimer();
+    const interval = window.setInterval(updateTimer, 250);
+    return () => window.clearInterval(interval);
+  }, [phase, activeQuestion]);
+
+  const leaveRoom = useCallback(() => {
+    if (!normalizedCode) return;
+    const socket = getGameSocket();
+    if (socket.connected) {
+      socket.emit("room:leave", { code: normalizedCode });
+    }
+  }, [normalizedCode]);
+
+  const toggleLock = useCallback(() => {
+    if (!normalizedCode) return;
+    const socket = getGameSocket();
+    socket.emit("room:toggle_lock", { code: normalizedCode });
+  }, [normalizedCode]);
+
+  const startGame = useCallback(() => {
+    if (!normalizedCode) return;
+    const socket = getGameSocket();
+    socket.emit("game:start", { code: normalizedCode });
+  }, [normalizedCode]);
+
+  const submitAnswer = useCallback(
+    (questionId: number, choiceId: number) => {
+      if (!normalizedCode) return;
+      const socket = getGameSocket();
+      socket.emit("game:submit_answer", {
+        code: normalizedCode,
+        questionId,
+        choiceId,
+      });
+    },
+    [normalizedCode],
+  );
+
+  const skipQuestion = useCallback(() => {
+    if (!normalizedCode) return;
+    const socket = getGameSocket();
+    socket.emit("game:skip_question", { code: normalizedCode });
+  }, [normalizedCode]);
+
+  const showScoreboard = useCallback(() => {
+    if (!normalizedCode) return;
+    const socket = getGameSocket();
+    socket.emit("game:show_scoreboard", { code: normalizedCode });
+  }, [normalizedCode]);
+
+  const nextQuestion = useCallback(() => {
+    if (!normalizedCode) return;
+    const socket = getGameSocket();
+    socket.emit("game:next_question", { code: normalizedCode });
+  }, [normalizedCode]);
+
+  return {
+    isConnected,
+    phase,
+    lobby,
+    activeQuestion,
+    timeLeft,
+    answersCount,
+    myAnswer,
+    questionEnded,
+    scoreboard,
+    lastError,
+    leaveRoom,
+    toggleLock,
+    startGame,
+    submitAnswer,
+    skipQuestion,
+    showScoreboard,
+    nextQuestion,
+  };
+}

@@ -1,11 +1,12 @@
+import { disconnectGameSocket } from "@/lib/socket";
 import { loginAuth, logoutAuth, meAuth } from "@/services/auth/auth.service";
 import {
   createContext,
-  useEffect,
+  useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
-  useCallback,
 } from "react";
 
 interface User {
@@ -56,7 +57,7 @@ const AuthProvider = ({ children }: Props) => {
         setError(null);
         return true;
       }
-    } catch (error: any) {
+    } catch {
       setIsAuthenticated(false);
       setUser(null);
       setisAuthLoading(false);
@@ -66,31 +67,33 @@ const AuthProvider = ({ children }: Props) => {
   }, []);
 
   useEffect(() => {
-    checkAuth();
+    void checkAuth();
   }, [checkAuth]);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
     setisAuthLoading(true);
     try {
+      disconnectGameSocket();
       await loginAuth(credentials);
       await checkAuth();
-    } catch (error: any) {
+    } catch (err: any) {
       setisAuthLoading(false);
-      setError(error.response?.data?.error);
-      throw error;
+      setError(err.response?.data?.error ?? null);
+      throw err;
     }
   };
 
   const logout = async (): Promise<void> => {
     try {
+      disconnectGameSocket();
       await logoutAuth();
       setIsAuthenticated(false);
       setUser(null);
       setisAuthLoading(false);
       setError(null);
-    } catch (error: any) {
+    } catch (err: any) {
       setisAuthLoading(false);
-      setError(error.response?.data.error);
+      setError(err.response?.data?.error ?? null);
     }
   };
 

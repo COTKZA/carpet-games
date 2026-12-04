@@ -4,7 +4,6 @@ import { toastError } from "@/utils/toast";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
-import { ToastContainer } from "react-toastify";
 
 interface LoginForm {
   employee_id: string;
@@ -130,7 +129,6 @@ const Login = () => {
           พบปัญหาการใช้งาน? ติดต่อฝ่ายบุคคลหรือทีม IT
         </p>
       </footer>
-      <ToastContainer />
     </div>
   );
 };
