@@ -4,12 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { CreateEmployeeDto } from './dto/create-employee.dto.js';
 import type { UpdateEmployeeDto } from './dto/update-employee.dto.js';
 
 interface FindEmployeesParams {
   search?: string;
+  department?: string;
   page?: number;
   limit?: number;
 }
@@ -116,19 +118,43 @@ export class AdminEmployeesService {
 
   async findAll(params: FindEmployeesParams = {}) {
     const trimmedSearch = params.search?.trim();
+    const trimmedDepartment = params.department?.trim();
     const page = Math.max(1, params.page ?? 1);
     const limit = Math.min(100, Math.max(1, params.limit ?? 10));
 
+    const conditions: Prisma.usersWhereInput[] = [];
+
+    if (trimmedSearch) {
+      conditions.push({
+        OR: [
+          { name: { contains: trimmedSearch } },
+          { employee_id: { contains: trimmedSearch } },
+          { departments: { name: { contains: trimmedSearch } } },
+        ],
+      });
+    }
+
+    if (trimmedDepartment && trimmedDepartment.toLowerCase() !== 'all') {
+      if (trimmedDepartment === 'ไม่ระบุแผนก') {
+        conditions.push({
+          OR: [
+            { department_id: null },
+            { departments: { is: { name: null } } },
+            { departments: { is: { name: '' } } },
+          ],
+        });
+      } else {
+        conditions.push({
+          departments: { is: { name: trimmedDepartment } },
+        });
+      }
+    }
+
+    const where: Prisma.usersWhereInput | undefined =
+      conditions.length > 0 ? { AND: conditions } : undefined;
+
     const users = await this.prisma.users.findMany({
-      where: trimmedSearch
-        ? {
-            OR: [
-              { name: { contains: trimmedSearch } },
-              { employee_id: { contains: trimmedSearch } },
-              { departments: { name: { contains: trimmedSearch } } },
-            ],
-          }
-        : undefined,
+      where,
       include: EMPLOYEE_STATS_INCLUDE,
       orderBy: { id: 'asc' },
     });

@@ -12,6 +12,159 @@ import type { PrismaService } from '../../prisma/prisma.service.js';
 import { AdminEmployeesService } from './employees.service.js';
 
 describe('AdminEmployeesService', () => {
+  describe('findAll', () => {
+    it('filters by exact department name after trimming', async () => {
+      const findManyMock = vi.fn().mockResolvedValue([
+        {
+          id: 1,
+          employee_id: 'EMP001',
+          name: 'สมชาย',
+          role: 'user',
+          departments: { id: 2, name: 'ฝ่ายผลิต' },
+          room_participants: [],
+        },
+      ]);
+      const prisma = {
+        users: { findMany: findManyMock },
+      } as unknown as PrismaService;
+
+      const service = new AdminEmployeesService(prisma);
+      const result = await service.findAll({ department: '  ฝ่ายผลิต  ' });
+
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            AND: [{ departments: { is: { name: 'ฝ่ายผลิต' } } }],
+          },
+        }),
+      );
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].department).toBe('ฝ่ายผลิต');
+      expect(result.pagination).toEqual({
+        total: 1,
+        page: 1,
+        limit: 10,
+        total_page: 1,
+      });
+    });
+
+    it('filters employees with unassigned department when department is "ไม่ระบุแผนก"', async () => {
+      const findManyMock = vi.fn().mockResolvedValue([
+        {
+          id: 2,
+          employee_id: 'EMP002',
+          name: 'สมหญิง',
+          role: 'user',
+          departments: null,
+          room_participants: [],
+        },
+      ]);
+      const prisma = {
+        users: { findMany: findManyMock },
+      } as unknown as PrismaService;
+
+      const service = new AdminEmployeesService(prisma);
+      const result = await service.findAll({ department: 'ไม่ระบุแผนก' });
+
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            AND: [
+              {
+                OR: [
+                  { department_id: null },
+                  { departments: { is: { name: null } } },
+                  { departments: { is: { name: '' } } },
+                ],
+              },
+            ],
+          },
+        }),
+      );
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].department).toBe('ไม่ระบุแผนก');
+    });
+
+    it('does not apply department filter when department is "all" (case-insensitive)', async () => {
+      const findManyMock = vi.fn().mockResolvedValue([]);
+      const prisma = {
+        users: { findMany: findManyMock },
+      } as unknown as PrismaService;
+
+      const service = new AdminEmployeesService(prisma);
+      await service.findAll({ department: ' ALL ' });
+
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: undefined,
+        }),
+      );
+    });
+
+    it('combines search and department with AND and computes pagination from filtered results', async () => {
+      const findManyMock = vi.fn().mockResolvedValue([
+        {
+          id: 10,
+          employee_id: 'EMP010',
+          name: 'สมศักดิ์ 1',
+          role: 'user',
+          departments: { id: 5, name: 'ฝ่ายไอที' },
+          room_participants: [
+            {
+              score: 500,
+              correct_count: 2,
+              answered_count: 2,
+              room: { status: 'finished' },
+            },
+          ],
+        },
+        {
+          id: 11,
+          employee_id: 'EMP011',
+          name: 'สมศักดิ์ 2',
+          role: 'user',
+          departments: { id: 5, name: 'ฝ่ายไอที' },
+          room_participants: [],
+        },
+      ]);
+      const prisma = {
+        users: { findMany: findManyMock },
+      } as unknown as PrismaService;
+
+      const service = new AdminEmployeesService(prisma);
+      const result = await service.findAll({
+        search: ' สมศักดิ์ ',
+        department: 'ฝ่ายไอที',
+        page: 2,
+        limit: 1,
+      });
+
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            AND: [
+              {
+                OR: [
+                  { name: { contains: 'สมศักดิ์' } },
+                  { employee_id: { contains: 'สมศักดิ์' } },
+                  { departments: { name: { contains: 'สมศักดิ์' } } },
+                ],
+              },
+              { departments: { is: { name: 'ฝ่ายไอที' } } },
+            ],
+          },
+        }),
+      );
+      expect(result.data.map((item) => item.id)).toEqual([11]);
+      expect(result.pagination).toEqual({
+        total: 2,
+        page: 2,
+        limit: 1,
+        total_page: 2,
+      });
+    });
+  });
+
   describe('listDepartments', () => {
     it('returns non-empty trimmed departments ordered by name', async () => {
       const prisma = {

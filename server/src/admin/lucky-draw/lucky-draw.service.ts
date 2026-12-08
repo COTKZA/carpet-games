@@ -47,6 +47,17 @@ export interface EligibleUserRecord {
   wonPrizes: string[];
 }
 
+export interface SelectableUserRecord {
+  id: number;
+  employeeId: string;
+  fullName: string;
+  department: string;
+  role: 'admin' | 'user';
+  isOnline: boolean;
+  alreadyWon: boolean;
+  wonPrizes: string[];
+}
+
 @Injectable()
 export class AdminLuckyDrawService {
   constructor(
@@ -155,7 +166,9 @@ export class AdminLuckyDrawService {
     });
 
     const roleFilteredUsers = params.excludeAdmins
-      ? dbUsers.filter((u) => (u.role ?? 'user') !== 'admin')
+      ? dbUsers.filter(
+          (u) => (u.role ?? 'user') !== 'admin' || includedIdSet.has(u.id),
+        )
       : dbUsers;
 
     const totalOnline = roleFilteredUsers.filter((u) =>
@@ -268,6 +281,85 @@ export class AdminLuckyDrawService {
     return {
       data: result.users,
       summary: result.summary,
+    };
+  }
+
+  async listSelectableUsers(params: {
+    search?: string;
+    department?: string;
+  } = {}) {
+    const onlineIds = new Set(this.gameGateway.getOnlineUserIds());
+
+    const [dbUsers, confirmedDraws] = await Promise.all([
+      this.prisma.users.findMany({
+        include: {
+          departments: { select: { name: true } },
+        },
+        orderBy: [{ id: 'asc' }],
+      }),
+      this.prisma.lucky_draws.findMany({
+        where: { status: 'confirmed' },
+        select: {
+          user_id: true,
+          lucky_prizes: {
+            select: { name: true },
+          },
+        },
+      }),
+    ]);
+
+    const wonPrizesByUserId = new Map<number, string[]>();
+    for (const draw of confirmedDraws) {
+      const list = wonPrizesByUserId.get(draw.user_id) ?? [];
+      list.push(draw.lucky_prizes.name);
+      wonPrizesByUserId.set(draw.user_id, list);
+    }
+
+    const departmentSet = new Set<string>();
+    const records: SelectableUserRecord[] = dbUsers.map((u) => {
+      const deptName = u.departments?.name ?? 'ไม่ระบุแผนก';
+      departmentSet.add(deptName);
+      const wonPrizes = wonPrizesByUserId.get(u.id) ?? [];
+      return {
+        id: u.id,
+        employeeId: u.employee_id ?? '-',
+        fullName: u.name ?? 'ไม่ระบุชื่อ',
+        department: deptName,
+        role: (u.role ?? 'user') as 'admin' | 'user',
+        isOnline: onlineIds.has(u.id),
+        alreadyWon: wonPrizes.length > 0,
+        wonPrizes,
+      };
+    });
+
+    const departments = Array.from(departmentSet).sort((a, b) =>
+      a.localeCompare(b, 'th'),
+    );
+
+    const trimmedDept = params.department?.trim();
+    const trimmedSearch = params.search?.trim().toLowerCase();
+
+    const filteredRecords = records.filter((item) => {
+      if (
+        trimmedDept &&
+        trimmedDept !== 'all' &&
+        item.department !== trimmedDept
+      ) {
+        return false;
+      }
+      if (trimmedSearch) {
+        const haystack =
+          `${item.employeeId} ${item.fullName} ${item.department}`.toLowerCase();
+        if (!haystack.includes(trimmedSearch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    return {
+      data: filteredRecords,
+      departments,
     };
   }
 

@@ -86,6 +86,14 @@ export class AdminLuckyDrawController {
     });
   }
 
+  @Get('users')
+  listSelectableUsers(
+    @Query('search') search?: string,
+    @Query('department') department?: string,
+  ) {
+    return this.luckyDrawService.listSelectableUsers({ search, department });
+  }
+
   @Post('participants')
   createParticipant(@Body() dto: CreateParticipantDto) {
     return this.luckyDrawService.createParticipant(dto);

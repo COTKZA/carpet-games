@@ -277,6 +277,41 @@ export function LuckyDrawStageProvider({
     setDisqualifiedUserIds([]);
   }, []);
 
+  const addManualParticipants = useCallback(
+    (userIds: number[]): number => {
+      const validIds = Array.from(
+        new Set(
+          userIds.filter((id) => Number.isInteger(id) && id > 0),
+        ),
+      );
+      if (validIds.length === 0) return 0;
+
+      const existingManualSet = new Set(manualIncludedUserIds);
+      const disqualifiedSet = new Set(disqualifiedUserIds);
+      const addedCount = validIds.filter(
+        (id) => !existingManualSet.has(id) || disqualifiedSet.has(id),
+      ).length;
+
+      setManualIncludedUserIds((prev) => {
+        const next = new Set(prev);
+        for (const id of validIds) {
+          next.add(id);
+        }
+        return Array.from(next);
+      });
+
+      const validIdSet = new Set(validIds);
+      setDisqualifiedUserIds((prev) =>
+        prev.some((id) => validIdSet.has(id))
+          ? prev.filter((id) => !validIdSet.has(id))
+          : prev,
+      );
+
+      return addedCount;
+    },
+    [disqualifiedUserIds, manualIncludedUserIds],
+  );
+
   const advanceToNextAvailablePrize = useCallback(
     (depletedPrizeId: number) => {
       const nextAvailable = activePrizes.find(
@@ -496,6 +531,8 @@ export function LuckyDrawStageProvider({
       disqualifyUsers,
       restoreDisqualifiedUser,
       clearDisqualifiedUsers,
+      manualIncludedUserIds,
+      addManualParticipants,
       settings,
       updateSettings,
       bigScreenMode,
@@ -553,6 +590,8 @@ export function LuckyDrawStageProvider({
       disqualifyUsers,
       restoreDisqualifiedUser,
       clearDisqualifiedUsers,
+      manualIncludedUserIds,
+      addManualParticipants,
       settings,
       updateSettings,
       bigScreenMode,

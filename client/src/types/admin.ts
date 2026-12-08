@@ -183,6 +183,22 @@ export interface LuckyEligibleResponse {
   summary: LuckyEligibleSummary;
 }
 
+export interface LuckySelectableUser {
+  id: number;
+  employeeId: string;
+  fullName: string;
+  department: string;
+  role: "admin" | "user";
+  isOnline: boolean;
+  alreadyWon: boolean;
+  wonPrizes: string[];
+}
+
+export interface LuckySelectableUsersResponse {
+  data: LuckySelectableUser[];
+  departments: string[];
+}
+
 export interface LuckyPrize {
   id: number;
   name: string;

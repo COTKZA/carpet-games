@@ -4,7 +4,10 @@ import EditEmployeeModal from "@/components/admin/employees/EditEmployeeModal";
 import Pagination from "@/components/common/Pagination";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useAdminEmployees } from "@/services/admin/employees.service";
+import {
+  useAdminDepartments,
+  useAdminEmployees,
+} from "@/services/admin/employees.service";
 import type { EmployeeRecord } from "@/types/admin";
 import {
   Pencil,
@@ -15,12 +18,13 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 const Employees = () => {
   const { user: currentUser } = useAuth();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const debouncedSearch = useDebouncedValue(searchQuery, 300);
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
 
@@ -30,8 +34,22 @@ const Employees = () => {
   const [deletingEmployee, setDeletingEmployee] =
     useState<EmployeeRecord | null>(null);
 
+  const { data: departmentOptions = [] } = useAdminDepartments();
+
+  const departmentNames = useMemo(() => {
+    const unique = new Set<string>();
+    for (const dept of departmentOptions) {
+      const name = dept.name.trim();
+      if (name && name !== "ไม่ระบุแผนก") {
+        unique.add(name);
+      }
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "th"));
+  }, [departmentOptions]);
+
   const { data: response, isLoading, isFetching } = useAdminEmployees({
     search: debouncedSearch,
+    department: departmentFilter,
     page,
     limit,
   });
@@ -44,8 +62,22 @@ const Employees = () => {
     total_page: 0,
   };
 
+  const hasActiveFilter =
+    searchQuery.trim() !== "" || departmentFilter !== "all";
+
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
+    setPage(1);
+  };
+
+  const handleDepartmentChange = (value: string) => {
+    setDepartmentFilter(value);
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setDepartmentFilter("all");
     setPage(1);
   };
 
@@ -107,7 +139,7 @@ const Employees = () => {
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="ค้นหารหัสพนักงาน ชื่อ หรือแผนก..."
                 aria-label="ค้นหาข้อมูลพนักงาน"
-                className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-8 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#7c8499] focus:border-[#323b55] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-8 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#7c8499] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
               />
               {searchQuery && (
                 <button
@@ -120,6 +152,25 @@ const Employees = () => {
                 </button>
               )}
             </div>
+
+            <select
+              value={departmentFilter}
+              onChange={(e) => handleDepartmentChange(e.target.value)}
+              aria-label="กรองตามแผนก"
+              className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] px-3 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 sm:w-48"
+            >
+              <option value="all">
+                {departmentNames.length > 0
+                  ? `ทุกแผนก (${departmentNames.length} แผนก)`
+                  : "ทุกแผนก"}
+              </option>
+              {departmentNames.map((deptName) => (
+                <option key={deptName} value={deptName}>
+                  {deptName}
+                </option>
+              ))}
+              <option value="ไม่ระบุแผนก">ไม่ระบุแผนก</option>
+            </select>
 
             <span className="text-xs font-semibold text-[#525a6e] tabular-nums">
               ทั้งหมด {pagination.total.toLocaleString()} รายการ • หน้า{" "}
@@ -254,7 +305,20 @@ const Employees = () => {
                     colSpan={8}
                     className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
                   >
-                    ไม่พบข้อมูลพนักงานที่ตรงกับคำค้นหา
+                    <p>
+                      {hasActiveFilter
+                        ? "ไม่พบข้อมูลพนักงานที่ตรงกับเงื่อนไขที่เลือก"
+                        : "ยังไม่มีข้อมูลพนักงานในระบบ"}
+                    </p>
+                    {hasActiveFilter && (
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className="mt-3 inline-flex h-9 cursor-pointer items-center rounded-lg border border-[#cbd2e1] bg-white px-3.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55] focus-visible:ring-offset-2"
+                      >
+                        ล้างตัวกรอง
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}

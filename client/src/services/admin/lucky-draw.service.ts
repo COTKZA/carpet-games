@@ -9,6 +9,7 @@ import type {
   LuckyEligibleResponse,
   LuckyParticipantRecord,
   LuckyPrize,
+  LuckySelectableUsersResponse,
   LuckyWinner,
   UpdateLuckyParticipantPayload,
   UpdateLuckyPrizePayload,
@@ -36,6 +37,11 @@ export const ADMIN_LUCKY_WINNERS_KEY = [
   "admin",
   "lucky-draw",
   "winners",
+] as const;
+export const ADMIN_LUCKY_USERS_KEY = [
+  "admin",
+  "lucky-draw",
+  "users",
 ] as const;
 
 export interface GetLuckyEligibleParams {
@@ -71,6 +77,28 @@ export const getLuckyEligible = async (
           : {}),
         ...(params.includedUserIds && params.includedUserIds.length > 0
           ? { includedUserIds: params.includedUserIds.join(",") }
+          : {}),
+      },
+    },
+  );
+  return res.data;
+};
+
+export interface GetLuckySelectableUsersParams {
+  search?: string;
+  department?: string;
+}
+
+export const getLuckySelectableUsers = async (
+  params: GetLuckySelectableUsersParams = {},
+): Promise<LuckySelectableUsersResponse> => {
+  const res = await api.get<LuckySelectableUsersResponse>(
+    "/admin/lucky-draw/users",
+    {
+      params: {
+        ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+        ...(params.department && params.department !== "all"
+          ? { department: params.department }
           : {}),
       },
     },
@@ -244,6 +272,21 @@ export const useLuckyEligible = (params: GetLuckyEligibleParams = {}) => {
   });
 };
 
+export const useLuckySelectableUsers = (
+  params: GetLuckySelectableUsersParams & { enabled?: boolean } = {},
+) => {
+  const search = params.search?.trim() ?? "";
+  const department = params.department ?? "all";
+  const enabled = params.enabled ?? true;
+
+  return useQuery({
+    queryKey: [...ADMIN_LUCKY_USERS_KEY, { search, department }],
+    queryFn: () => getLuckySelectableUsers({ search, department }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+};
+
 export const useLuckyPrizes = () =>
   useQuery({
     queryKey: ADMIN_LUCKY_PRIZES_KEY,
@@ -307,6 +350,7 @@ export const useExecuteLuckyDraw = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
       });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_USERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -325,6 +369,7 @@ export const useCancelLuckyWinner = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
       });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_USERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -343,6 +388,7 @@ export const useCancelLuckyWinnersBatch = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
       });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_USERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -361,6 +407,7 @@ export const useResetLuckyDraws = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
       });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_USERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -436,6 +483,9 @@ export function useAdminPresenceSync() {
     const handlePresenceUpdated = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_USERS_KEY,
       });
     };
 

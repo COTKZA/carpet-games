@@ -44,7 +44,7 @@ export function WinnerSidebar() {
             role="tab"
             aria-selected={filterMode === "all"}
             onClick={() => setFilterMode("all")}
-            className={`cursor-pointer border-b-2 pb-2.5 transition-colors ${
+            className={`cursor-pointer border-b-2 pb-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] ${
               filterMode === "all"
                 ? "border-[var(--wl-accent)] text-[var(--wl-text)] [[data-lucky-theme='light']_&]:border-[#343b53]"
                 : "border-transparent text-[var(--wl-text-muted)] hover:text-[var(--wl-text)]"
@@ -57,7 +57,7 @@ export function WinnerSidebar() {
             role="tab"
             aria-selected={filterMode === "current"}
             onClick={() => setFilterMode("current")}
-            className={`cursor-pointer border-b-2 pb-2.5 transition-colors ${
+            className={`cursor-pointer border-b-2 pb-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] ${
               filterMode === "current"
                 ? "border-[var(--wl-accent)] text-[var(--wl-text)] [[data-lucky-theme='light']_&]:border-[#343b53]"
                 : "border-transparent text-[var(--wl-text-muted)] hover:text-[var(--wl-text)]"
@@ -126,7 +126,7 @@ export function WinnerSidebar() {
       <div className="border-t border-[var(--wl-border)] px-5 py-3">
         <Link
           to="/admin/lucky-draw/results"
-          className="group flex items-center justify-between text-xs font-medium text-[var(--wl-text)] transition-colors hover:text-[var(--wl-accent-text)]"
+          className="group flex items-center justify-between text-xs font-medium text-[var(--wl-text)] transition-colors hover:text-[var(--wl-accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53]"
         >
           <span>สรุปผลทั้งหมด & Export CSV</span>
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

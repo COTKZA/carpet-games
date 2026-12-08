@@ -56,6 +56,8 @@ export interface LuckyDrawStageContextValue {
   disqualifyUsers: (userIds: number[]) => void;
   restoreDisqualifiedUser: (userId: number) => void;
   clearDisqualifiedUsers: () => void;
+  manualIncludedUserIds: number[];
+  addManualParticipants: (userIds: number[]) => number;
 
   settings: LuckyStageSettings;
   updateSettings: (partial: Partial<LuckyStageSettings>) => void;

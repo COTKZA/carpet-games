@@ -29,6 +29,7 @@ export class AdminEmployeesController {
   @Get()
   findAll(
     @Query('search') search?: string,
+    @Query('department') department?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -37,6 +38,7 @@ export class AdminEmployeesController {
 
     return this.employeesService.findAll({
       search,
+      department,
       page: Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
       limit:
         Number.isFinite(parsedLimit) && parsedLimit >= 1

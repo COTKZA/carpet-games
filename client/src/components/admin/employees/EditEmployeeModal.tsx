@@ -6,7 +6,7 @@ import {
 import type { EmployeeRecord } from "@/types/admin";
 import axios from "axios";
 import { Pencil, Save, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 interface EditEmployeeModalProps {
@@ -35,6 +35,25 @@ const EditEmployeeModal = ({
   );
   const [apiError, setApiError] = useState<string | null>(null);
 
+  const initialDepartment =
+    employee.department && employee.department !== "ไม่ระบุแผนก"
+      ? employee.department.trim()
+      : "";
+
+  const departmentOptions = useMemo(() => {
+    const names = new Set<string>();
+    if (initialDepartment) {
+      names.add(initialDepartment);
+    }
+    for (const dept of departments) {
+      const name = dept.name.trim();
+      if (name && name !== "ไม่ระบุแผนก") {
+        names.add(name);
+      }
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b, "th"));
+  }, [departments, initialDepartment]);
+
   const {
     register,
     handleSubmit,
@@ -44,8 +63,7 @@ const EditEmployeeModal = ({
     defaultValues: {
       employeeId: employee.employeeId,
       fullName: employee.fullName,
-      department:
-        employee.department === "ไม่ระบุแผนก" ? "" : employee.department,
+      department: initialDepartment,
       role: employee.role,
     },
   });
@@ -75,6 +93,10 @@ const EditEmployeeModal = ({
     }
     if (!trimmedFullName) {
       setError("fullName", { message: "กรุณากรอกชื่อ - นามสกุล" });
+      return;
+    }
+    if (!trimmedDepartment) {
+      setError("department", { message: "กรุณาเลือกแผนก" });
       return;
     }
 
@@ -240,29 +262,37 @@ const EditEmployeeModal = ({
               htmlFor="edit-employee-department"
               className="mb-1.5 block text-xs font-bold text-[#1f2433]"
             >
-              แผนก
+              แผนก <span className="text-red-600">*</span>
             </label>
-            <input
+            <select
               id="edit-employee-department"
-              type="text"
-              list="edit-employee-departments-list"
               disabled={isSaving}
-              placeholder="เลือกหรือพิมพ์ชื่อแผนก (เช่น ฝ่ายผลิต)"
               {...register("department", {
+                required: "กรุณาเลือกแผนก",
                 onChange: () => {
                   if (apiError) setApiError(null);
                 },
               })}
-              className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 text-sm font-semibold text-[#1f2433] focus:border-[#323b55] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f4f6fb] disabled:text-[#667085]"
-            />
-            <datalist id="edit-employee-departments-list">
-              {departments.map((dept) => (
-                <option key={dept.id} value={dept.name} />
+              className={`h-11 w-full rounded-lg border-2 bg-white px-3.5 text-sm font-semibold text-[#1f2433] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f4f6fb] disabled:text-[#667085] ${
+                errors.department
+                  ? "border-red-500 focus:border-red-600"
+                  : "border-[#cbd2e1] focus:border-[#323b55]"
+              }`}
+            >
+              <option value="" disabled>
+                -- กรุณาเลือกแผนก --
+              </option>
+              {departmentOptions.map((deptName) => (
+                <option key={deptName} value={deptName}>
+                  {deptName}
+                </option>
               ))}
-            </datalist>
-            <p className="mt-1 text-xs font-medium text-[#667085]">
-              ไม่บังคับ — หากปล่อยว่าง ระบบจะบันทึกเป็น &quot;ไม่ระบุแผนก&quot;
-            </p>
+            </select>
+            {errors.department && (
+              <p className="mt-1 text-xs font-semibold text-red-600">
+                {errors.department.message}
+              </p>
+            )}
           </div>
 
           {/* Role */}
