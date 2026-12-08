@@ -1,15 +1,24 @@
 import Pagination from "@/components/common/Pagination";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useAdminRooms } from "@/services/admin/rooms.service";
 import type { AdminOutletContext, RoomStatus } from "@/types/admin";
 import { formatThaiDateTime, STATUS_BADGE } from "@/utils/adminData";
-import { ExternalLink, Lock, Play, Plus, Trash2, Trophy } from "lucide-react";
+import {
+  ExternalLink,
+  Lock,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  Trophy,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useOutletContext } from "react-router";
 
 const Rooms = () => {
   const {
     rooms: allRoomsSummary,
-    searchQuery,
     openCreateModal,
     toggleRoomOpenStatus,
     deleteRoom,
@@ -18,14 +27,10 @@ const Rooms = () => {
   } = useOutletContext<AdminOutletContext>();
 
   const [roomFilter, setRoomFilter] = useState<"all" | RoomStatus>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const [prevSearch, setPrevSearch] = useState(searchQuery);
-
-  if (prevSearch !== searchQuery) {
-    setPrevSearch(searchQuery);
-    setPage(1);
-  }
 
   const {
     data: response,
@@ -33,7 +38,7 @@ const Rooms = () => {
     isFetching,
   } = useAdminRooms({
     status: roomFilter === "all" ? undefined : roomFilter,
-    search: searchQuery,
+    search: debouncedSearch,
     page,
     limit,
   });
@@ -44,6 +49,11 @@ const Rooms = () => {
     page,
     limit,
     total_page: 0,
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPage(1);
   };
 
   const handleFilterChange = (nextFilter: "all" | RoomStatus) => {
@@ -57,7 +67,7 @@ const Rooms = () => {
   };
 
   const totalAllCount =
-    roomFilter === "all" && !searchQuery.trim()
+    roomFilter === "all" && !debouncedSearch.trim()
       ? pagination.total
       : allRoomsSummary.length;
 
@@ -108,14 +118,41 @@ const Rooms = () => {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => openCreateModal()}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px sm:text-sm"
-        >
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>สร้างห้องเล่นเกมใหม่</span>
-        </button>
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+          <div className="relative flex-1 sm:w-64 sm:flex-none">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-3 my-auto h-4 w-4 text-[#667085]"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="ค้นหารหัสห้อง ชื่อห้อง หรือชุดคำถาม..."
+              aria-label="ค้นหาห้องเล่นเกม"
+              className="h-10 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-8 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#7c8499] focus:border-[#323b55] focus:bg-white focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => handleSearchChange("")}
+                aria-label="ล้างคำค้นหาห้องเล่นเกม"
+                className="absolute inset-y-0 right-2 my-auto flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#667085] hover:bg-[#e8ecf5] hover:text-[#1f2433]"
+              >
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openCreateModal()}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px sm:text-sm"
+          >
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            <span>สร้างห้องเล่นเกมใหม่</span>
+          </button>
+        </div>
       </div>
 
       {/* Rooms Table */}

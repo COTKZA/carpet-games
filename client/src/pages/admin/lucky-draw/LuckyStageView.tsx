@@ -7,16 +7,13 @@ import {
 import PrizeManagerModal from "@/components/admin/lucky-draw/PrizeManagerModal";
 import { RevealOverlay } from "@/components/admin/lucky-draw/RevealOverlay";
 import { WinnerSidebar } from "@/components/admin/lucky-draw/WinnerSidebar";
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
-import { useKeyboardShortcuts } from "@/features/lucky-draw/hooks/useKeyboardShortcuts";
-import { fireYarnConfetti } from "@/features/lucky-draw/lib/confetti";
-import { soundManager } from "@/features/lucky-draw/lib/sound";
-import type { DockedBallEvent } from "@/features/lucky-draw/physics/LoomEngine";
-import {
-  toBallLabel,
-  type DrawPhase,
-  type PendingDrawCandidate,
-} from "@/features/lucky-draw/types";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { fireYarnConfetti } from "@/lib/lucky-draw/confetti";
+import { soundManager } from "@/lib/lucky-draw/sound";
+import type { DockedBallEvent } from "@/lib/lucky-draw/physics/LoomEngine";
+import type { DrawPhase, PendingDrawCandidate } from "@/types/lucky-draw";
+import { toBallLabel } from "@/utils/luckyDrawHelpers";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBeforeUnload, useBlocker } from "react-router";
 
@@ -379,7 +376,7 @@ export function LuckyStageView() {
         }`}
       >
         {/* Centerpiece Atelier Display Vitrine */}
-        <div className="flex min-h-[540px] flex-1 flex-col">
+        <div className="flex min-h-135 flex-1 flex-col">
           <LoomCabinet
             ref={cabinetRef}
             eligibleParticipants={stageParticipants}
@@ -398,7 +395,7 @@ export function LuckyStageView() {
         {/* Right Winner Ledger Sidebar (dims smoothly during Auto-Cinema Focus) */}
         {!bigScreenMode && (
           <div
-            className={`min-h-[360px] transition-opacity duration-500 lg:max-h-[calc(100vh-220px)] ${
+            className={`min-h-90 transition-opacity duration-500 lg:max-h-[calc(100vh-220px)] ${
               cinemaFocus ? "opacity-35" : "opacity-100"
             }`}
           >

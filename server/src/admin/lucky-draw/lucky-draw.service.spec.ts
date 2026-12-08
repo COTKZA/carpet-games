@@ -35,7 +35,7 @@ describe('AdminLuckyDrawService', () => {
       },
       lucky_draws: {
         findMany: vi.fn().mockResolvedValue([
-          { user_id: 4, prize: { name: 'บัตรกำนัล 500 บาท' } },
+          { user_id: 4, lucky_prizes: { name: 'บัตรกำนัล 500 บาท' } },
         ]),
       },
       users: {
@@ -110,7 +110,7 @@ describe('AdminLuckyDrawService', () => {
           name: 'ทองคำ 1 สลึง',
           quantity: 1,
           is_active: true,
-          _count: { draws: 1 },
+          _count: { lucky_draws: 1 },
         }),
       },
     } as unknown as PrismaService;
@@ -131,15 +131,15 @@ describe('AdminLuckyDrawService', () => {
       eligibility_source: 'both',
       status: 'confirmed',
       drawn_at: new Date('2026-12-04T09:00:00.000Z'),
-      prize: { id: 7, name: 'บัตรกำนัล 1,000 บาท' },
-      winner: {
+      lucky_prizes: { id: 7, name: 'บัตรกำนัล 1,000 บาท' },
+      users_lucky_draws_user_idTousers: {
         id: 5,
         employee_id: 'EMP005',
         name: 'Online Only',
         departments: { name: 'การตลาด' },
       },
-      room: null,
-      drawn_by: { id: 1, name: 'Admin' },
+      rooms: null,
+      users_lucky_draws_drawn_by_user_idTousers: { id: 1, name: 'Admin' },
     });
 
     const prisma = {
@@ -149,7 +149,7 @@ describe('AdminLuckyDrawService', () => {
           name: 'บัตรกำนัล 1,000 บาท',
           quantity: 2,
           is_active: true,
-          _count: { draws: 0 },
+          _count: { lucky_draws: 0 },
         }),
       },
       room_participants: {
@@ -339,5 +339,135 @@ describe('AdminLuckyDrawService', () => {
       includedUserIds: [42],
     });
     expect(pool.data.map((u) => u.id)).toEqual([42]);
+  });
+
+  it('lists selectable users from users table with departments, online/winner flags, and search/department filters', async () => {
+    const prisma = {
+      users: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 1,
+            employee_id: 'ADM001',
+            name: 'Admin One',
+            role: 'admin',
+            departments: { name: 'ฝ่ายไอที' },
+          },
+          {
+            id: 2,
+            employee_id: 'EMP002',
+            name: 'Somchai',
+            role: 'user',
+            departments: { name: 'การตลาด' },
+          },
+          {
+            id: 3,
+            employee_id: null,
+            name: null,
+            role: null,
+            departments: null,
+          },
+        ]),
+      },
+      lucky_draws: {
+        findMany: vi.fn().mockResolvedValue([
+          { user_id: 2, lucky_prizes: { name: 'ทองคำ 1 สลึง' } },
+        ]),
+      },
+    } as unknown as PrismaService;
+    const gateway = {
+      getOnlineUserIds: vi.fn().mockReturnValue([2]),
+    } as unknown as GameGateway;
+
+    const service = new AdminLuckyDrawService(prisma, gateway);
+
+    const all = await service.listSelectableUsers();
+    expect(all.departments).toEqual(['การตลาด', 'ฝ่ายไอที', 'ไม่ระบุแผนก']);
+    expect(all.data).toEqual([
+      {
+        id: 1,
+        employeeId: 'ADM001',
+        fullName: 'Admin One',
+        department: 'ฝ่ายไอที',
+        role: 'admin',
+        isOnline: false,
+        alreadyWon: false,
+        wonPrizes: [],
+      },
+      {
+        id: 2,
+        employeeId: 'EMP002',
+        fullName: 'Somchai',
+        department: 'การตลาด',
+        role: 'user',
+        isOnline: true,
+        alreadyWon: true,
+        wonPrizes: ['ทองคำ 1 สลึง'],
+      },
+      {
+        id: 3,
+        employeeId: '-',
+        fullName: 'ไม่ระบุชื่อ',
+        department: 'ไม่ระบุแผนก',
+        role: 'user',
+        isOnline: false,
+        alreadyWon: false,
+        wonPrizes: [],
+      },
+    ]);
+
+    const byDept = await service.listSelectableUsers({ department: 'ฝ่ายไอที' });
+    expect(byDept.data.map((u) => u.id)).toEqual([1]);
+    expect(byDept.departments).toEqual(['การตลาด', 'ฝ่ายไอที', 'ไม่ระบุแผนก']);
+
+    const bySearch = await service.listSelectableUsers({
+      search: 'emp002',
+      department: 'all',
+    });
+    expect(bySearch.data.map((u) => u.id)).toEqual([2]);
+    expect(bySearch.departments).toEqual(['การตลาด', 'ฝ่ายไอที', 'ไม่ระบุแผนก']);
+  });
+
+  it('keeps manually included admin users in eligible pool even when excludeAdmins is true', async () => {
+    const prisma = {
+      room_participants: { findMany: vi.fn().mockResolvedValue([]) },
+      lucky_draws: { findMany: vi.fn().mockResolvedValue([]) },
+      users: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 1,
+            employee_id: 'ADM001',
+            name: 'Included Admin',
+            role: 'admin',
+            departments: { name: 'ฝ่ายไอที' },
+          },
+          {
+            id: 2,
+            employee_id: 'ADM002',
+            name: 'Excluded Admin',
+            role: 'admin',
+            departments: { name: 'ฝ่ายไอที' },
+          },
+          {
+            id: 3,
+            employee_id: 'EMP003',
+            name: 'Regular User',
+            role: 'user',
+            departments: { name: 'การตลาด' },
+          },
+        ]),
+      },
+    } as unknown as PrismaService;
+    const gateway = {
+      getOnlineUserIds: vi.fn().mockReturnValue([2, 3]),
+    } as unknown as GameGateway;
+
+    const service = new AdminLuckyDrawService(prisma, gateway);
+    const result = await service.getEligibleUsers({
+      mode: 'both',
+      excludeAdmins: true,
+      includedUserIds: [1],
+    });
+
+    expect(result.data.map((u) => u.id)).toEqual([3, 1]);
   });
 });

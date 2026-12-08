@@ -1,5 +1,5 @@
-import type { PrizeTier } from "@/features/lucky-draw/types";
-import { toBallLabel } from "@/features/lucky-draw/types";
+import type { PrizeTier } from "@/types/lucky-draw";
+import { toBallLabel } from "@/utils/luckyDrawHelpers";
 import type { LuckyWinner } from "@/types/admin";
 
 const UTF8_BOM = "\uFEFF";

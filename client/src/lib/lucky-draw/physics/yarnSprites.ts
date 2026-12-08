@@ -1,4 +1,4 @@
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
 
 interface HexRgb {
   r: number;

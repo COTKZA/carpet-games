@@ -1,15 +1,14 @@
 import {
   LuckyDrawStageContext,
   type LuckyDrawStageContextValue,
-} from "@/features/lucky-draw/context/luckyDrawStageStore";
-import { useFullscreen } from "@/features/lucky-draw/hooks/useFullscreen";
-import { soundManager } from "@/features/lucky-draw/lib/sound";
+} from "@/contexts/luckyDrawStageStore";
+import { useFullscreen } from "@/hooks/useFullscreen";
+import { soundManager } from "@/lib/lucky-draw/sound";
+import type { LuckyStageSettings, PrizeTier } from "@/types/lucky-draw";
 import {
   inferDefaultPrizeTier,
   toStageParticipant,
-  type LuckyStageSettings,
-  type PrizeTier,
-} from "@/features/lucky-draw/types";
+} from "@/utils/luckyDrawHelpers";
 import {
   useAdminPresenceSync,
   useCancelLuckyWinner,
@@ -103,13 +102,11 @@ function loadPreferences(): PersistedPreferences {
 
 interface LuckyDrawStageProviderProps {
   rooms: AdminRoom[];
-  globalSearchQuery: string;
   children: ReactNode;
 }
 
 export function LuckyDrawStageProvider({
   rooms,
-  globalSearchQuery,
   children,
 }: LuckyDrawStageProviderProps) {
   useAdminPresenceSync();
@@ -279,6 +276,41 @@ export function LuckyDrawStageProvider({
   const clearDisqualifiedUsers = useCallback(() => {
     setDisqualifiedUserIds([]);
   }, []);
+
+  const addManualParticipants = useCallback(
+    (userIds: number[]): number => {
+      const validIds = Array.from(
+        new Set(
+          userIds.filter((id) => Number.isInteger(id) && id > 0),
+        ),
+      );
+      if (validIds.length === 0) return 0;
+
+      const existingManualSet = new Set(manualIncludedUserIds);
+      const disqualifiedSet = new Set(disqualifiedUserIds);
+      const addedCount = validIds.filter(
+        (id) => !existingManualSet.has(id) || disqualifiedSet.has(id),
+      ).length;
+
+      setManualIncludedUserIds((prev) => {
+        const next = new Set(prev);
+        for (const id of validIds) {
+          next.add(id);
+        }
+        return Array.from(next);
+      });
+
+      const validIdSet = new Set(validIds);
+      setDisqualifiedUserIds((prev) =>
+        prev.some((id) => validIdSet.has(id))
+          ? prev.filter((id) => !validIdSet.has(id))
+          : prev,
+      );
+
+      return addedCount;
+    },
+    [disqualifiedUserIds, manualIncludedUserIds],
+  );
 
   const advanceToNextAvailablePrize = useCallback(
     (depletedPrizeId: number) => {
@@ -467,7 +499,6 @@ export function LuckyDrawStageProvider({
   const value = useMemo<LuckyDrawStageContextValue>(
     () => ({
       rooms,
-      globalSearchQuery,
       eligibleUsers,
       stageParticipants,
       summary,
@@ -500,6 +531,8 @@ export function LuckyDrawStageProvider({
       disqualifyUsers,
       restoreDisqualifiedUser,
       clearDisqualifiedUsers,
+      manualIncludedUserIds,
+      addManualParticipants,
       settings,
       updateSettings,
       bigScreenMode,
@@ -532,7 +565,6 @@ export function LuckyDrawStageProvider({
     }),
     [
       rooms,
-      globalSearchQuery,
       eligibleUsers,
       stageParticipants,
       summary,
@@ -558,6 +590,8 @@ export function LuckyDrawStageProvider({
       disqualifyUsers,
       restoreDisqualifiedUser,
       clearDisqualifiedUsers,
+      manualIncludedUserIds,
+      addManualParticipants,
       settings,
       updateSettings,
       bigScreenMode,

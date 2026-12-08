@@ -1,11 +1,12 @@
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
-import { soundManager } from "@/features/lucky-draw/lib/sound";
-import type { PendingDrawCandidate } from "@/features/lucky-draw/types";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
+import { soundManager } from "@/lib/lucky-draw/sound";
+import type { PendingDrawCandidate } from "@/types/lucky-draw";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   Check,
   Clock,
+  Loader2,
   Pause,
   Play,
   Plus,
@@ -578,39 +579,55 @@ function RevealModalContent({
               <button
                 type="button"
                 disabled={isSubmitting}
+                aria-busy={isSubmitting}
                 onClick={onRedrawAll}
-                className={`flex cursor-pointer items-center gap-2.5 border px-6 py-3 font-thai text-base transition-colors disabled:opacity-50 ${
+                className={`flex min-w-[220px] cursor-pointer items-center justify-center gap-2.5 border px-6 py-3 font-thai text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] disabled:cursor-not-allowed disabled:opacity-50 ${
                   isExpired
                     ? "border-rose-300 bg-rose-700/85 font-semibold text-white hover:bg-rose-600"
                     : "border-rose-300/60 bg-rose-950/35 font-medium text-white hover:border-rose-300 hover:bg-rose-900/55"
                 }`}
               >
-                <RotateCcw className="h-4 w-4" />
+                {isSubmitting ? (
+                  <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" />
+                )}
                 <span>
-                  {isBatch
-                    ? "สุ่มใหม่ทั้งหมด (ไม่อยู่ในงานทั้งหมด)"
-                    : "สุ่มใหม่ (ไม่อยู่ในงาน)"}
+                  {isSubmitting
+                    ? "กำลังยกเลิก..."
+                    : isBatch
+                      ? "สุ่มใหม่ทั้งหมด (ไม่อยู่ในงานทั้งหมด)"
+                      : "สุ่มใหม่ (ไม่อยู่ในงาน)"}
                 </span>
-                <kbd className="bg-black/30 px-1.5 py-0.5 text-xs">R</kbd>
+                {!isSubmitting && (
+                  <kbd className="bg-black/30 px-1.5 py-0.5 text-xs">R</kbd>
+                )}
               </button>
 
               <button
                 type="button"
                 disabled={isSubmitting}
+                aria-busy={isSubmitting}
                 onClick={() => onConfirmAll(absentDrawIds)}
-                className="btn-atelier-primary flex cursor-pointer items-center gap-2.5 px-8 py-3 font-thai text-base font-semibold disabled:opacity-50"
+                className="btn-atelier-primary flex min-w-[220px] cursor-pointer items-center justify-center gap-2.5 px-8 py-3 font-thai text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Check className="h-4 w-4" />
+                {isSubmitting ? (
+                  <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+                )}
                 <span>
-                  {isBatch
-                    ? presentCount === 0
-                      ? `บันทึกไม่อยู่ในงานทั้งหมด (${candidates.length} คน)`
-                      : absentDrawIds.size > 0
-                        ? `ยืนยัน ${presentCount} คน · ตัดออก ${absentDrawIds.size} คน`
-                        : `ยืนยันผู้โชคดีทั้งหมด (${candidates.length} คน)`
-                    : "ยืนยันผู้โชคดี"}
+                  {isSubmitting
+                    ? "กำลังบันทึก..."
+                    : isBatch
+                      ? presentCount === 0
+                        ? `บันทึกไม่อยู่ในงานทั้งหมด (${candidates.length} คน)`
+                        : absentDrawIds.size > 0
+                          ? `ยืนยัน ${presentCount} คน · ตัดออก ${absentDrawIds.size} คน`
+                          : `ยืนยันผู้โชคดีทั้งหมด (${candidates.length} คน)`
+                      : "ยืนยันผู้โชคดี"}
                 </span>
-                {!isBatch && !isExpired && (
+                {!isSubmitting && !isBatch && !isExpired && (
                   <kbd className="bg-black/15 px-1.5 py-0.5 text-xs">Space</kbd>
                 )}
               </button>

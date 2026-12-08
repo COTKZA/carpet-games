@@ -1,9 +1,10 @@
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
-import type { DrawPhase, PrizeTier } from "@/features/lucky-draw/types";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
+import type { DrawPhase, PrizeTier } from "@/types/lucky-draw";
 import type { LuckyPrize } from "@/types/admin";
 import {
   Clock,
   Expand,
+  Loader2,
   Minimize,
   Moon,
   Play,
@@ -81,7 +82,7 @@ export function DrawControls({
             <button
               type="button"
               onClick={onOpenAddPrize}
-              className="inline-flex cursor-pointer items-center gap-2 border border-[var(--wl-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--wl-accent-text)] transition-colors hover:bg-[var(--wl-accent)]/15"
+              className="inline-flex cursor-pointer items-center gap-2 border border-[var(--wl-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--wl-accent-text)] transition-colors hover:bg-[var(--wl-accent)]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>ยังไม่มีของรางวัล — กดเพิ่มของรางวัล</span>
@@ -161,7 +162,7 @@ export function DrawControls({
                   type="button"
                   disabled={isBusy}
                   onClick={() => updateSettings({ batchSize: qty })}
-                  className={`tabular-nums cursor-pointer px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                  className={`tabular-nums cursor-pointer px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] disabled:opacity-50 ${
                     active
                       ? "bg-[var(--wl-accent)] text-[#1f2235] [[data-lucky-theme='light']_&]:bg-[#343b53] [[data-lucky-theme='light']_&]:text-white"
                       : "text-[var(--wl-text-muted)] hover:bg-[var(--wl-accent)]/12 hover:text-[var(--wl-text)]"
@@ -216,21 +217,25 @@ export function DrawControls({
           type="button"
           onClick={onStartDraw}
           disabled={!canDraw}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-3 px-7 py-3 font-thai text-base font-semibold tracking-wide xl:min-w-[228px] xl:flex-none ${
+          aria-busy={isBusy}
+          className={`flex min-w-[228px] flex-1 cursor-pointer items-center justify-center gap-2.5 px-7 py-3 font-thai text-base font-semibold tracking-wide whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] xl:flex-none ${
             canDraw
               ? "btn-atelier-primary"
               : "cursor-not-allowed border border-[var(--wl-border)] bg-[var(--wl-bg)]/50 text-[var(--wl-text-muted)] opacity-75"
           }`}
         >
           {isBusy ? (
-            <span>
-              {isDrawingApi && phase === "idle"
-                ? "กำลังเชื่อมต่อฐานข้อมูล..."
-                : PHASE_LABELS[phase]}
-            </span>
+            <>
+              <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />
+              <span>
+                {isDrawingApi && phase === "idle"
+                  ? "กำลังเชื่อมต่อฐานข้อมูล..."
+                  : PHASE_LABELS[phase]}
+              </span>
+            </>
           ) : (
             <>
-              <Play className="h-4 w-4 fill-current" />
+              <Play aria-hidden="true" className="h-4 w-4 shrink-0 fill-current" />
               <span>
                 {effectiveBatchCount > 1
                   ? `เริ่มจับ (${effectiveBatchCount} ลูกรวด)`
@@ -253,7 +258,7 @@ export function DrawControls({
                 ? "แสดงเมนูทั้งหมด"
                 : "โหมดจอใหญ่ (ซ่อน Sidebar เพื่อฉายโปรเจกเตอร์)"
             }
-            className={`flex h-10 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium transition-colors ${
+            className={`flex h-10 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53] ${
               bigScreenMode
                 ? "bg-[var(--wl-accent)] text-[#1f2235] [[data-lucky-theme='light']_&]:bg-[#343b53] [[data-lucky-theme='light']_&]:text-white"
                 : "text-[var(--wl-text-muted)] hover:text-[var(--wl-text)]"
@@ -277,7 +282,7 @@ export function DrawControls({
                 ? "สลับเป็นธีมเข้ม"
                 : "สลับเป็นธีมสว่าง"
             }
-            className="flex h-10 w-9 cursor-pointer items-center justify-center text-[var(--wl-text-muted)] transition-colors hover:text-[var(--wl-text)]"
+            className="flex h-10 w-9 cursor-pointer items-center justify-center text-[var(--wl-text-muted)] transition-colors hover:text-[var(--wl-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53]"
           >
             {settings.themeMode === "light" ? (
               <Moon className="h-4 w-4" />
@@ -290,7 +295,7 @@ export function DrawControls({
             type="button"
             onClick={() => updateSettings({ muted: !settings.muted })}
             title="เปิด/ปิดเสียง (M)"
-            className="flex h-10 w-9 cursor-pointer items-center justify-center text-[var(--wl-text-muted)] transition-colors hover:text-[var(--wl-text)]"
+            className="flex h-10 w-9 cursor-pointer items-center justify-center text-[var(--wl-text-muted)] transition-colors hover:text-[var(--wl-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53]"
           >
             {settings.muted ? (
               <VolumeX className="h-4 w-4 text-rose-400" />
@@ -303,7 +308,7 @@ export function DrawControls({
             type="button"
             onClick={() => void toggleFullscreen()}
             title="เต็มหน้าจอ (F)"
-            className="flex h-10 w-9 cursor-pointer items-center justify-center text-[var(--wl-text-muted)] transition-colors hover:text-[var(--wl-text)]"
+            className="flex h-10 w-9 cursor-pointer items-center justify-center text-[var(--wl-text-muted)] transition-colors hover:text-[var(--wl-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfd2b2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#343b53]"
           >
             {isFullscreen ? (
               <Minimize className="h-4 w-4" />

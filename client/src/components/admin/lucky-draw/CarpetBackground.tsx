@@ -1,5 +1,5 @@
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 
 export function CarpetBackground() {
   const { settings } = useLuckyDrawStage();

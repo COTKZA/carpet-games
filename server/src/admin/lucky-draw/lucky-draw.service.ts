@@ -47,6 +47,17 @@ export interface EligibleUserRecord {
   wonPrizes: string[];
 }
 
+export interface SelectableUserRecord {
+  id: number;
+  employeeId: string;
+  fullName: string;
+  department: string;
+  role: 'admin' | 'user';
+  isOnline: boolean;
+  alreadyWon: boolean;
+  wonPrizes: string[];
+}
+
 @Injectable()
 export class AdminLuckyDrawService {
   constructor(
@@ -92,7 +103,7 @@ export class AdminLuckyDrawService {
         where: { status: 'confirmed' },
         select: {
           user_id: true,
-          prize: {
+          lucky_prizes: {
             select: { name: true },
           },
         },
@@ -117,7 +128,7 @@ export class AdminLuckyDrawService {
     const wonPrizesByUserId = new Map<number, string[]>();
     for (const draw of confirmedDraws) {
       const list = wonPrizesByUserId.get(draw.user_id) ?? [];
-      list.push(draw.prize.name);
+      list.push(draw.lucky_prizes.name);
       wonPrizesByUserId.set(draw.user_id, list);
     }
 
@@ -155,7 +166,9 @@ export class AdminLuckyDrawService {
     });
 
     const roleFilteredUsers = params.excludeAdmins
-      ? dbUsers.filter((u) => (u.role ?? 'user') !== 'admin')
+      ? dbUsers.filter(
+          (u) => (u.role ?? 'user') !== 'admin' || includedIdSet.has(u.id),
+        )
       : dbUsers;
 
     const totalOnline = roleFilteredUsers.filter((u) =>
@@ -207,7 +220,11 @@ export class AdminLuckyDrawService {
       if (params.excludePreviousWinners && item.alreadyWon) {
         return false;
       }
-      if (trimmedDept && trimmedDept !== 'all' && item.department !== trimmedDept) {
+      if (
+        trimmedDept &&
+        trimmedDept !== 'all' &&
+        item.department !== trimmedDept
+      ) {
         return false;
       }
       if (trimmedSearch) {
@@ -267,6 +284,85 @@ export class AdminLuckyDrawService {
     };
   }
 
+  async listSelectableUsers(params: {
+    search?: string;
+    department?: string;
+  } = {}) {
+    const onlineIds = new Set(this.gameGateway.getOnlineUserIds());
+
+    const [dbUsers, confirmedDraws] = await Promise.all([
+      this.prisma.users.findMany({
+        include: {
+          departments: { select: { name: true } },
+        },
+        orderBy: [{ id: 'asc' }],
+      }),
+      this.prisma.lucky_draws.findMany({
+        where: { status: 'confirmed' },
+        select: {
+          user_id: true,
+          lucky_prizes: {
+            select: { name: true },
+          },
+        },
+      }),
+    ]);
+
+    const wonPrizesByUserId = new Map<number, string[]>();
+    for (const draw of confirmedDraws) {
+      const list = wonPrizesByUserId.get(draw.user_id) ?? [];
+      list.push(draw.lucky_prizes.name);
+      wonPrizesByUserId.set(draw.user_id, list);
+    }
+
+    const departmentSet = new Set<string>();
+    const records: SelectableUserRecord[] = dbUsers.map((u) => {
+      const deptName = u.departments?.name ?? 'ไม่ระบุแผนก';
+      departmentSet.add(deptName);
+      const wonPrizes = wonPrizesByUserId.get(u.id) ?? [];
+      return {
+        id: u.id,
+        employeeId: u.employee_id ?? '-',
+        fullName: u.name ?? 'ไม่ระบุชื่อ',
+        department: deptName,
+        role: (u.role ?? 'user') as 'admin' | 'user',
+        isOnline: onlineIds.has(u.id),
+        alreadyWon: wonPrizes.length > 0,
+        wonPrizes,
+      };
+    });
+
+    const departments = Array.from(departmentSet).sort((a, b) =>
+      a.localeCompare(b, 'th'),
+    );
+
+    const trimmedDept = params.department?.trim();
+    const trimmedSearch = params.search?.trim().toLowerCase();
+
+    const filteredRecords = records.filter((item) => {
+      if (
+        trimmedDept &&
+        trimmedDept !== 'all' &&
+        item.department !== trimmedDept
+      ) {
+        return false;
+      }
+      if (trimmedSearch) {
+        const haystack =
+          `${item.employeeId} ${item.fullName} ${item.department}`.toLowerCase();
+        if (!haystack.includes(trimmedSearch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    return {
+      data: filteredRecords,
+      departments,
+    };
+  }
+
   async listPrizes() {
     const prizes = await this.prisma.lucky_prizes.findMany({
       where: { deleted_at: null },
@@ -274,7 +370,7 @@ export class AdminLuckyDrawService {
       include: {
         _count: {
           select: {
-            draws: {
+            lucky_draws: {
               where: { status: 'confirmed' },
             },
           },
@@ -284,7 +380,7 @@ export class AdminLuckyDrawService {
 
     return {
       data: prizes.map((prize) => {
-        const awardedCount = prize._count.draws;
+        const awardedCount = prize._count.lucky_draws;
         return {
           id: prize.id,
           name: prize.name,
@@ -335,7 +431,7 @@ export class AdminLuckyDrawService {
       include: {
         _count: {
           select: {
-            draws: { where: { status: 'confirmed' } },
+            lucky_draws: { where: { status: 'confirmed' } },
           },
         },
       },
@@ -347,10 +443,10 @@ export class AdminLuckyDrawService {
 
     if (
       dto.quantity !== undefined &&
-      dto.quantity < existing._count.draws
+      dto.quantity < existing._count.lucky_draws
     ) {
       throw new BadRequestException(
-        `ไม่สามารถตั้งจำนวนรางวัลน้อยกว่าที่แจกไปแล้ว (${existing._count.draws} ชิ้น) ได้`,
+        `ไม่สามารถตั้งจำนวนรางวัลน้อยกว่าที่แจกไปแล้ว (${existing._count.lucky_draws} ชิ้น) ได้`,
       );
     }
 
@@ -367,7 +463,7 @@ export class AdminLuckyDrawService {
       },
     });
 
-    const awardedCount = existing._count.draws;
+    const awardedCount = existing._count.lucky_draws;
 
     return {
       data: {
@@ -422,7 +518,7 @@ export class AdminLuckyDrawService {
       include: {
         _count: {
           select: {
-            draws: { where: { status: 'confirmed' } },
+            lucky_draws: { where: { status: 'confirmed' } },
           },
         },
       },
@@ -436,7 +532,10 @@ export class AdminLuckyDrawService {
       throw new BadRequestException('ของรางวัลนี้ถูกปิดใช้งานอยู่');
     }
 
-    const remainingStock = Math.max(0, prize.quantity - prize._count.draws);
+    const remainingStock = Math.max(
+      0,
+      prize.quantity - prize._count.lucky_draws,
+    );
     if (remainingStock <= 0) {
       throw new BadRequestException('ของรางวัลนี้ถูกแจกครบตามจำนวนแล้ว');
     }
@@ -459,9 +558,7 @@ export class AdminLuckyDrawService {
     });
 
     if (poolResult.users.length === 0) {
-      throw new BadRequestException(
-        'ไม่พบรายชื่อผู้มีสิทธิ์จับรางวัลตามเงื่อนไขที่เลือก',
-      );
+      throw new BadRequestException('ไม่พบรายชื่อผู้มีสิทธิ์จับรางวัลตามเงื่อนไขที่เลือก');
     }
 
     if (poolResult.users.length < count) {
@@ -490,8 +587,8 @@ export class AdminLuckyDrawService {
             drawn_by_user_id: adminUserId,
           },
           include: {
-            prize: { select: { id: true, name: true } },
-            winner: {
+            lucky_prizes: { select: { id: true, name: true } },
+            users_lucky_draws_user_idTousers: {
               select: {
                 id: true,
                 employee_id: true,
@@ -499,8 +596,10 @@ export class AdminLuckyDrawService {
                 departments: { select: { name: true } },
               },
             },
-            room: { select: { id: true, code: true, title: true } },
-            drawn_by: { select: { id: true, name: true } },
+            rooms: { select: { id: true, code: true, title: true } },
+            users_lucky_draws_drawn_by_user_idTousers: {
+              select: { id: true, name: true },
+            },
           },
         }),
       ),
@@ -508,19 +607,21 @@ export class AdminLuckyDrawService {
 
     const winners = createdDraws.map((draw, index) => ({
       drawId: draw.id,
-      userId: draw.winner.id,
-      employeeId: draw.winner.employee_id ?? '-',
-      fullName: draw.winner.name ?? 'ไม่ระบุชื่อ',
-      department: draw.winner.departments?.name ?? 'ไม่ระบุแผนก',
-      prizeId: draw.prize.id,
-      prizeName: draw.prize.name,
-      roomCode: draw.room?.code ?? null,
-      roomTitle: draw.room?.title ?? null,
+      userId: draw.users_lucky_draws_user_idTousers.id,
+      employeeId: draw.users_lucky_draws_user_idTousers.employee_id ?? '-',
+      fullName: draw.users_lucky_draws_user_idTousers.name ?? 'ไม่ระบุชื่อ',
+      department:
+        draw.users_lucky_draws_user_idTousers.departments?.name ?? 'ไม่ระบุแผนก',
+      prizeId: draw.lucky_prizes.id,
+      prizeName: draw.lucky_prizes.name,
+      roomCode: draw.rooms?.code ?? null,
+      roomTitle: draw.rooms?.title ?? null,
       eligibilitySource: draw.eligibility_source,
       status: draw.status,
       isOnline: picked[index].isOnline,
       playedRoomsCount: picked[index].playedRoomsCount,
-      drawnByName: draw.drawn_by?.name ?? 'ผู้ดูแลระบบ',
+      drawnByName:
+        draw.users_lucky_draws_drawn_by_user_idTousers?.name ?? 'ผู้ดูแลระบบ',
       drawnAt: draw.drawn_at.toISOString(),
     }));
 
@@ -530,10 +631,10 @@ export class AdminLuckyDrawService {
           id: prize.id,
           name: prize.name,
           quantity: prize.quantity,
-          awardedCount: prize._count.draws + winners.length,
+          awardedCount: prize._count.lucky_draws + winners.length,
           remainingCount: Math.max(
             0,
-            prize.quantity - (prize._count.draws + winners.length),
+            prize.quantity - (prize._count.lucky_draws + winners.length),
           ),
         },
         winners,
@@ -547,8 +648,8 @@ export class AdminLuckyDrawService {
       where: prizeId ? { prize_id: prizeId } : undefined,
       orderBy: [{ drawn_at: 'desc' }, { id: 'desc' }],
       include: {
-        prize: { select: { id: true, name: true } },
-        winner: {
+        lucky_prizes: { select: { id: true, name: true } },
+        users_lucky_draws_user_idTousers: {
           select: {
             id: true,
             employee_id: true,
@@ -556,8 +657,10 @@ export class AdminLuckyDrawService {
             departments: { select: { name: true } },
           },
         },
-        room: { select: { id: true, code: true, title: true } },
-        drawn_by: { select: { id: true, name: true } },
+        rooms: { select: { id: true, code: true, title: true } },
+        users_lucky_draws_drawn_by_user_idTousers: {
+          select: { id: true, name: true },
+        },
       },
     });
 
@@ -566,18 +669,21 @@ export class AdminLuckyDrawService {
     return {
       data: draws.map((draw) => ({
         drawId: draw.id,
-        userId: draw.winner.id,
-        employeeId: draw.winner.employee_id ?? '-',
-        fullName: draw.winner.name ?? 'ไม่ระบุชื่อ',
-        department: draw.winner.departments?.name ?? 'ไม่ระบุแผนก',
-        prizeId: draw.prize.id,
-        prizeName: draw.prize.name,
-        roomCode: draw.room?.code ?? null,
-        roomTitle: draw.room?.title ?? null,
+        userId: draw.users_lucky_draws_user_idTousers.id,
+        employeeId: draw.users_lucky_draws_user_idTousers.employee_id ?? '-',
+        fullName: draw.users_lucky_draws_user_idTousers.name ?? 'ไม่ระบุชื่อ',
+        department:
+          draw.users_lucky_draws_user_idTousers.departments?.name ??
+          'ไม่ระบุแผนก',
+        prizeId: draw.lucky_prizes.id,
+        prizeName: draw.lucky_prizes.name,
+        roomCode: draw.rooms?.code ?? null,
+        roomTitle: draw.rooms?.title ?? null,
         eligibilitySource: draw.eligibility_source,
         status: draw.status,
-        isOnline: onlineIds.has(draw.winner.id),
-        drawnByName: draw.drawn_by?.name ?? 'ผู้ดูแลระบบ',
+        isOnline: onlineIds.has(draw.users_lucky_draws_user_idTousers.id),
+        drawnByName:
+          draw.users_lucky_draws_drawn_by_user_idTousers?.name ?? 'ผู้ดูแลระบบ',
         drawnAt: draw.drawn_at.toISOString(),
       })),
     };
@@ -776,7 +882,9 @@ export class AdminLuckyDrawService {
     const updated = await this.prisma.users.update({
       where: { id },
       data: {
-        ...(nextEmployeeId !== undefined ? { employee_id: nextEmployeeId } : {}),
+        ...(nextEmployeeId !== undefined
+          ? { employee_id: nextEmployeeId }
+          : {}),
         ...(nextName !== undefined ? { name: nextName } : {}),
         ...(nextDepartmentId !== undefined
           ? { department_id: nextDepartmentId }

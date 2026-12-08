@@ -6,15 +6,21 @@ import type {
   QuizSet,
 } from "@/types/admin";
 import { toastError, toastSuccess } from "@/utils/toast";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { ADMIN_DASHBOARD_KEY } from "./dashboard.service";
 import { ADMIN_ROOMS_KEY } from "./rooms.service";
 
 export const ADMIN_QUIZZES_KEY = ["admin", "quizzes"] as const;
 
 export const getAdminQuizzes = async (search?: string): Promise<QuizSet[]> => {
+  const trimmed = search?.trim();
   const res = await api.get<{ data: QuizSet[] }>("/admin/quizzes", {
-    params: search ? { search } : undefined,
+    params: trimmed ? { search: trimmed } : undefined,
   });
   return res.data.data;
 };
@@ -83,9 +89,11 @@ export const deleteQuestionFromQuiz = async (params: {
 };
 
 export const useAdminQuizzes = (search?: string) => {
+  const trimmed = search?.trim() ?? "";
   return useQuery({
-    queryKey: [...ADMIN_QUIZZES_KEY, search ?? ""],
-    queryFn: () => getAdminQuizzes(search),
+    queryKey: [...ADMIN_QUIZZES_KEY, trimmed],
+    queryFn: () => getAdminQuizzes(trimmed || undefined),
+    placeholderData: keepPreviousData,
   });
 };
 

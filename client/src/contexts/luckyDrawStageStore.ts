@@ -2,7 +2,7 @@ import type {
   LuckyStageSettings,
   PrizeTier,
   StageParticipant,
-} from "@/features/lucky-draw/types";
+} from "@/types/lucky-draw";
 import type {
   AdminRoom,
   CreateLuckyParticipantPayload,
@@ -20,7 +20,6 @@ import { createContext, useContext } from "react";
 
 export interface LuckyDrawStageContextValue {
   rooms: AdminRoom[];
-  globalSearchQuery: string;
 
   eligibleUsers: LuckyEligibleUser[];
   stageParticipants: StageParticipant[];
@@ -57,6 +56,8 @@ export interface LuckyDrawStageContextValue {
   disqualifyUsers: (userIds: number[]) => void;
   restoreDisqualifiedUser: (userId: number) => void;
   clearDisqualifiedUsers: () => void;
+  manualIncludedUserIds: number[];
+  addManualParticipants: (userIds: number[]) => number;
 
   settings: LuckyStageSettings;
   updateSettings: (partial: Partial<LuckyStageSettings>) => void;
@@ -71,7 +72,10 @@ export interface LuckyDrawStageContextValue {
   cancelWinnersBatch: (drawIds: number[]) => Promise<void>;
   isCancelling: boolean;
   createPrize: (payload: CreateLuckyPrizePayload) => Promise<LuckyPrize | null>;
-  updatePrize: (id: number, payload: UpdateLuckyPrizePayload) => Promise<boolean>;
+  updatePrize: (
+    id: number,
+    payload: UpdateLuckyPrizePayload,
+  ) => Promise<boolean>;
   deletePrize: (id: number) => Promise<boolean>;
   movePrizeOrder: (prizeId: number, direction: "up" | "down") => Promise<void>;
   resetAllDraws: (prizeId?: number) => Promise<void>;
