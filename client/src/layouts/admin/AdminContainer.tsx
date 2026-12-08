@@ -10,10 +10,12 @@ import {
 import { useRoomsRealtimeSync } from "@/services/users/game.service";
 import type { AdminOutletContext, AdminRoom } from "@/types/admin";
 import { useState } from "react";
-import { Outlet, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 
 function AdminContainer() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isLuckyDrawRoute = location.pathname.startsWith("/admin/lucky-draw");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -88,7 +90,13 @@ function AdminContainer() {
           onOpenMobileMenu={() => setMobileOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          className={
+            isLuckyDrawRoute
+              ? "flex w-full flex-1 flex-col"
+              : "mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
+          }
+        >
           <Outlet context={outletContext} />
         </main>
       </div>

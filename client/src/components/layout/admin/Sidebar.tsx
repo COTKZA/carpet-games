@@ -2,13 +2,22 @@ import cmtIcon from "@/assets/cmt-icon.png";
 import {
   BarChart3,
   BookOpenCheck,
+  ChevronDown,
+  DoorOpen,
   Gamepad2,
+  Gift,
   LayoutDashboard,
   ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Trophy,
   Users,
+  UserSearch,
   X,
+  type LucideIcon,
 } from "lucide-react";
-import { NavLink } from "react-router";
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -16,21 +25,84 @@ interface SidebarProps {
   openRoomsCount: number;
 }
 
-const NAV_ITEMS = [
-  { to: "/admin", label: "ภาพรวมผู้ดูแลระบบ", icon: LayoutDashboard, end: true },
-  { to: "/admin/rooms", label: "จัดการห้องเล่นเกม", icon: Gamepad2, end: false },
-  { to: "/admin/quizzes", label: "คลังชุดคำถาม", icon: BookOpenCheck, end: false },
+type SidebarGroupId = "game" | "lucky-draw";
+
+interface SidebarSubItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end?: boolean;
+  showOpenRoomsBadge?: boolean;
+}
+
+interface SidebarGroup {
+  id: SidebarGroupId;
+  label: string;
+  icon: LucideIcon;
+  items: SidebarSubItem[];
+}
+
+const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
-    to: "/admin/employees",
-    label: "ข้อมูลพนักงานและผู้เล่น",
-    icon: Users,
-    end: false,
+    id: "game",
+    label: "สร้างเกม",
+    icon: Gamepad2,
+    items: [
+      {
+        to: "/admin",
+        label: "ภาพรวมผู้ดูแลระบบ",
+        icon: LayoutDashboard,
+        end: true,
+      },
+      {
+        to: "/admin/rooms",
+        label: "จัดการห้องเล่นเกม",
+        icon: DoorOpen,
+        showOpenRoomsBadge: true,
+      },
+      {
+        to: "/admin/quizzes",
+        label: "คลังชุดคำถาม",
+        icon: BookOpenCheck,
+      },
+      {
+        to: "/admin/employees",
+        label: "ข้อมูลพนักงานและผู้เล่น",
+        icon: Users,
+      },
+      {
+        to: "/admin/reports",
+        label: "ผลคะแนนและสถิติแผนก",
+        icon: BarChart3,
+      },
+    ],
   },
   {
-    to: "/admin/reports",
-    label: "ผลคะแนนและสถิติแผนก",
-    icon: BarChart3,
-    end: false,
+    id: "lucky-draw",
+    label: "สุ่มรางวัล",
+    icon: Gift,
+    items: [
+      {
+        to: "/admin/lucky-draw/stage",
+        label: "เวทีจับรางวัล",
+        icon: Sparkles,
+      },
+      {
+        to: "/admin/lucky-draw/directory",
+        label: "ตรวจรายชื่อ",
+        icon: UserSearch,
+      },
+      {
+        to: "/admin/lucky-draw/setup",
+        label: "ตั้งค่าและรายชื่อ",
+        icon: SlidersHorizontal,
+      },
+      {
+        to: "/admin/lucky-draw/results",
+        label: "สรุปผลและประวัติ",
+        icon: Trophy,
+      },
+    ],
   },
 ];
 
@@ -39,10 +111,30 @@ const Sidebar = ({
   onCloseMobile,
   openRoomsCount,
 }: SidebarProps) => {
+  const location = useLocation();
+  const isLuckyDrawSection = location.pathname.startsWith("/admin/lucky-draw");
+  const activeGroupId: SidebarGroupId = isLuckyDrawSection
+    ? "lucky-draw"
+    : "game";
+
+  const [expandedGroups, setExpandedGroups] = useState<
+    Record<SidebarGroupId, boolean>
+  >({
+    game: true,
+    "lucky-draw": true,
+  });
+
+  const handleToggleGroup = (groupId: SidebarGroupId) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
+  };
+
   const navContent = (
     <div className="flex h-full flex-col bg-[#1e2436] text-white">
       {/* Official brand header */}
-      <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#a89772]/40 bg-[#283047] p-1.5">
             <img
@@ -72,7 +164,7 @@ const Sidebar = ({
       </div>
 
       {/* Role indicator */}
-      <div className="px-4 pt-4 pb-2">
+      <div className="shrink-0 px-4 pt-4 pb-2">
         <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#283047] px-3.5 py-2.5">
           <ShieldCheck
             aria-hidden="true"
@@ -83,55 +175,112 @@ const Sidebar = ({
               สิทธิ์ผู้ดูแลระบบ
             </p>
             <p className="truncate text-[11px] text-white/65">
-              สร้างและควบคุมห้องเกมได้เท่านั้น
+              สร้างเกมและสุ่มรางวัล
             </p>
           </div>
         </div>
       </div>
 
-      {/* Navigation links */}
+      {/* Unified 2-Section Navigation */}
       <nav
         aria-label="เมนูผู้ดูแลระบบ"
-        className="mt-2 flex-1 space-y-1 px-3 py-2"
+        className="mt-2 flex-1 space-y-2.5 overflow-y-auto px-3 py-2"
       >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
+        {SIDEBAR_GROUPS.map((group) => {
+          const GroupIcon = group.icon;
+          const isGroupActive = activeGroupId === group.id;
+          const isExpanded = expandedGroups[group.id];
+          const panelId = `sidebar-group-${group.id}`;
 
           return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={onCloseMobile}
-              className={({ isActive }) =>
-                `flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-white ${
-                  isActive
+            <div key={group.id}>
+              <button
+                type="button"
+                onClick={() => handleToggleGroup(group.id)}
+                aria-expanded={isExpanded}
+                aria-controls={panelId}
+                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-white ${
+                  isGroupActive
                     ? "bg-[#323b55] text-white shadow-[0_6px_16px_rgba(14,18,30,0.35)] ring-1 ring-[#a89772]/60"
-                    : "text-white/75 hover:bg-white/8 hover:text-white"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </span>
+                    : "bg-white/[0.04] text-white/85 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <GroupIcon
+                    aria-hidden="true"
+                    className={`h-4 w-4 shrink-0 ${
+                      isGroupActive ? "text-[#d4c5a3]" : "text-white/75"
+                    }`}
+                  />
+                  <span className="truncate">{group.label}</span>
+                </span>
 
-                  {item.to === "/admin/rooms" && (
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                        isActive
-                          ? "bg-white text-[#323b55]"
-                          : "bg-white/12 text-white/90"
-                      }`}
-                    >
+                <span className="flex shrink-0 items-center gap-2">
+                  {group.id === "game" && !isExpanded && openRoomsCount > 0 && (
+                    <span className="rounded-full bg-[#a89772]/25 px-2 py-0.5 text-[11px] font-bold text-[#f3e6c8] tabular-nums">
                       {openRoomsCount}
                     </span>
                   )}
-                </>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`h-4 w-4 text-white/60 transition-transform duration-200 ${
+                      isExpanded ? "rotate-180 text-[#d4c5a3]" : ""
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {isExpanded && (
+                <div
+                  id={panelId}
+                  className="mt-1.5 ml-4 space-y-1 border-l border-[#a89772]/35 pl-2.5"
+                >
+                  {group.items.map((item) => {
+                    const SubIcon = item.icon;
+
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        onClick={onCloseMobile}
+                        className={({ isActive }) =>
+                          `flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-white ${
+                            isActive
+                              ? "bg-[#a89772]/20 text-[#f3e6c8] ring-1 ring-[#a89772]/45"
+                              : "text-white/75 hover:bg-white/8 hover:text-white"
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <SubIcon
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 shrink-0"
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+
+                            {item.showOpenRoomsBadge && (
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                                  isActive
+                                    ? "bg-[#f3e6c8] text-[#1e2436]"
+                                    : "bg-white/12 text-white/90"
+                                }`}
+                              >
+                                {openRoomsCount}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
               )}
-            </NavLink>
+            </div>
           );
         })}
       </nav>

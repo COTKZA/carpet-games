@@ -2,6 +2,11 @@ import { GameSessionProvider } from "@/contexts/GameSessionProvider";
 import AdminContainer from "@/layouts/admin/AdminContainer";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminEmployees from "@/pages/admin/Employees";
+import AdminLuckyDraw from "@/pages/admin/LuckyDraw";
+import { LuckyDirectoryView } from "@/pages/admin/lucky-draw/LuckyDirectoryView";
+import { LuckyResultsView } from "@/pages/admin/lucky-draw/LuckyResultsView";
+import { LuckySetupView } from "@/pages/admin/lucky-draw/LuckySetupView";
+import { LuckyStageView } from "@/pages/admin/lucky-draw/LuckyStageView";
 import AdminQuizzes from "@/pages/admin/Quizzes";
 import AdminReports from "@/pages/admin/Reports";
 import AdminRooms from "@/pages/admin/Rooms";
@@ -55,6 +60,36 @@ const router = createBrowserRouter([
           {
             path: "reports",
             Component: AdminReports,
+          },
+          {
+            path: "lucky-draw",
+            Component: AdminLuckyDraw,
+            children: [
+              {
+                index: true,
+                element: <Navigate to="stage" replace />,
+              },
+              {
+                path: "welcome",
+                element: <Navigate to="/admin/lucky-draw/stage" replace />,
+              },
+              {
+                path: "stage",
+                Component: LuckyStageView,
+              },
+              {
+                path: "directory",
+                Component: LuckyDirectoryView,
+              },
+              {
+                path: "setup",
+                Component: LuckySetupView,
+              },
+              {
+                path: "results",
+                Component: LuckyResultsView,
+              },
+            ],
           },
         ],
       },
