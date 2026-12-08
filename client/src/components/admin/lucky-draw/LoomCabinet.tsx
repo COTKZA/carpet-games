@@ -1,10 +1,10 @@
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
 import {
   LoomEngine,
   type DockedBallEvent,
   type SetPhaseOptions,
-} from "@/features/lucky-draw/physics/LoomEngine";
-import type { DrawPhase, StageParticipant } from "@/features/lucky-draw/types";
+} from "@/lib/lucky-draw/physics/LoomEngine";
+import type { DrawPhase, StageParticipant } from "@/types/lucky-draw";
 import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
 import {

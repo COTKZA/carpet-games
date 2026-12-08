@@ -1,7 +1,8 @@
 import PrizeManagerModal from "@/components/admin/lucky-draw/PrizeManagerModal";
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
-import { soundManager } from "@/features/lucky-draw/lib/sound";
-import { toBallLabel, type PrizeTier } from "@/features/lucky-draw/types";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
+import { soundManager } from "@/lib/lucky-draw/sound";
+import { toBallLabel } from "@/utils/luckyDrawHelpers";
+import type { PrizeTier } from "@/types/lucky-draw";
 import type {
   LuckyEligibilityMode,
   LuckyEligibleUser,

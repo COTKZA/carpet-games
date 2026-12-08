@@ -2,7 +2,7 @@ import type {
   LuckyStageSettings,
   PrizeTier,
   StageParticipant,
-} from "@/features/lucky-draw/types";
+} from "@/types/lucky-draw";
 import type {
   AdminRoom,
   CreateLuckyParticipantPayload,
@@ -71,7 +71,10 @@ export interface LuckyDrawStageContextValue {
   cancelWinnersBatch: (drawIds: number[]) => Promise<void>;
   isCancelling: boolean;
   createPrize: (payload: CreateLuckyPrizePayload) => Promise<LuckyPrize | null>;
-  updatePrize: (id: number, payload: UpdateLuckyPrizePayload) => Promise<boolean>;
+  updatePrize: (
+    id: number,
+    payload: UpdateLuckyPrizePayload,
+  ) => Promise<boolean>;
   deletePrize: (id: number) => Promise<boolean>;
   movePrizeOrder: (prizeId: number, direction: "up" | "down") => Promise<void>;
   resetAllDraws: (prizeId?: number) => Promise<void>;

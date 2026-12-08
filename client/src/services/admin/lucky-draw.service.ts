@@ -22,9 +22,21 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-export const ADMIN_LUCKY_ELIGIBLE_KEY = ["admin", "lucky-draw", "eligible"] as const;
-export const ADMIN_LUCKY_PRIZES_KEY = ["admin", "lucky-draw", "prizes"] as const;
-export const ADMIN_LUCKY_WINNERS_KEY = ["admin", "lucky-draw", "winners"] as const;
+export const ADMIN_LUCKY_ELIGIBLE_KEY = [
+  "admin",
+  "lucky-draw",
+  "eligible",
+] as const;
+export const ADMIN_LUCKY_PRIZES_KEY = [
+  "admin",
+  "lucky-draw",
+  "prizes",
+] as const;
+export const ADMIN_LUCKY_WINNERS_KEY = [
+  "admin",
+  "lucky-draw",
+  "winners",
+] as const;
 
 export interface GetLuckyEligibleParams {
   mode?: LuckyEligibilityMode;
@@ -41,25 +53,28 @@ export interface GetLuckyEligibleParams {
 export const getLuckyEligible = async (
   params: GetLuckyEligibleParams = {},
 ): Promise<LuckyEligibleResponse> => {
-  const res = await api.get<LuckyEligibleResponse>("/admin/lucky-draw/eligible", {
-    params: {
-      mode: params.mode ?? "both",
-      includeAllUsers: params.includeAllUsers ?? false,
-      ...(params.roomId ? { roomId: params.roomId } : {}),
-      excludeAdmins: params.excludeAdmins ?? true,
-      excludePreviousWinners: params.excludePreviousWinners ?? true,
-      ...(params.department && params.department !== "all"
-        ? { department: params.department }
-        : {}),
-      ...(params.search?.trim() ? { search: params.search.trim() } : {}),
-      ...(params.excludedUserIds && params.excludedUserIds.length > 0
-        ? { excludedUserIds: params.excludedUserIds.join(",") }
-        : {}),
-      ...(params.includedUserIds && params.includedUserIds.length > 0
-        ? { includedUserIds: params.includedUserIds.join(",") }
-        : {}),
+  const res = await api.get<LuckyEligibleResponse>(
+    "/admin/lucky-draw/eligible",
+    {
+      params: {
+        mode: params.mode ?? "both",
+        includeAllUsers: params.includeAllUsers ?? false,
+        ...(params.roomId ? { roomId: params.roomId } : {}),
+        excludeAdmins: params.excludeAdmins ?? true,
+        excludePreviousWinners: params.excludePreviousWinners ?? true,
+        ...(params.department && params.department !== "all"
+          ? { department: params.department }
+          : {}),
+        ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+        ...(params.excludedUserIds && params.excludedUserIds.length > 0
+          ? { excludedUserIds: params.excludedUserIds.join(",") }
+          : {}),
+        ...(params.includedUserIds && params.includedUserIds.length > 0
+          ? { includedUserIds: params.includedUserIds.join(",") }
+          : {}),
+      },
     },
-  });
+  );
   return res.data;
 };
 
@@ -138,16 +153,24 @@ export const executeLuckyDraw = async (
   return res.data;
 };
 
-export const getLuckyWinners = async (prizeId?: number): Promise<LuckyWinner[]> => {
-  const res = await api.get<{ data: LuckyWinner[] }>("/admin/lucky-draw/winners", {
-    params: prizeId ? { prizeId } : undefined,
-  });
+export const getLuckyWinners = async (
+  prizeId?: number,
+): Promise<LuckyWinner[]> => {
+  const res = await api.get<{ data: LuckyWinner[] }>(
+    "/admin/lucky-draw/winners",
+    {
+      params: prizeId ? { prizeId } : undefined,
+    },
+  );
   return res.data.data;
 };
 
 export const cancelLuckyWinner = async (
   drawId: number,
-): Promise<{ data: { drawId: number; status: "cancelled" }; message: string }> => {
+): Promise<{
+  data: { drawId: number; status: "cancelled" };
+  message: string;
+}> => {
   const res = await api.patch<{
     data: { drawId: number; status: "cancelled" };
     message: string;
@@ -171,10 +194,10 @@ export const cancelLuckyWinnersBatch = async (
 export const resetLuckyDraws = async (
   prizeId?: number,
 ): Promise<{ data: { deletedCount: number }; message: string }> => {
-  const res = await api.post<{ data: { deletedCount: number }; message: string }>(
-    "/admin/lucky-draw/reset",
-    prizeId ? { prizeId } : {},
-  );
+  const res = await api.post<{
+    data: { deletedCount: number };
+    message: string;
+  }>("/admin/lucky-draw/reset", prizeId ? { prizeId } : {});
   return res.data;
 };
 
@@ -281,7 +304,9 @@ export const useExecuteLuckyDraw = () => {
   return useMutation({
     mutationFn: executeLuckyDraw,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -297,7 +322,9 @@ export const useCancelLuckyWinner = () => {
     mutationFn: cancelLuckyWinner,
     onSuccess: (res) => {
       toastSuccess(res.message || "ยกเลิกผลรางวัลสำเร็จ");
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -313,7 +340,9 @@ export const useCancelLuckyWinnersBatch = () => {
     mutationFn: cancelLuckyWinnersBatch,
     onSuccess: (res) => {
       toastSuccess(res.message || "ยกเลิกและคืนสิทธิ์รางวัลสำเร็จ");
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -329,7 +358,9 @@ export const useResetLuckyDraws = () => {
     mutationFn: resetLuckyDraws,
     onSuccess: (res) => {
       toastSuccess(res.message || "รีเซ็ตประวัติการสุ่มสำเร็จ");
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_PRIZES_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
     },
@@ -345,7 +376,9 @@ export const useCreateLuckyParticipant = () => {
     mutationFn: createLuckyParticipant,
     onSuccess: (res) => {
       toastSuccess(res.message || "เพิ่มรายชื่อผู้มีสิทธิ์สำเร็จ");
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
     },
     onError: (error) => {
@@ -360,7 +393,9 @@ export const useUpdateLuckyParticipant = () => {
     mutationFn: updateLuckyParticipant,
     onSuccess: (res) => {
       toastSuccess(res.message || "อัปเดตข้อมูลรายชื่อสำเร็จ");
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
     },
@@ -376,7 +411,9 @@ export const useDeleteLuckyParticipant = () => {
     mutationFn: deleteLuckyParticipant,
     onSuccess: (res) => {
       toastSuccess(res.message || "ลบรายชื่อสำเร็จ");
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
     },
@@ -397,7 +434,9 @@ export function useAdminPresenceSync() {
     };
 
     const handlePresenceUpdated = () => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_ELIGIBLE_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
+      });
     };
 
     socket.on("connect", subscribe);

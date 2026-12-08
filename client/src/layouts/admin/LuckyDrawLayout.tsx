@@ -1,6 +1,6 @@
 import { CarpetBackground } from "@/components/admin/lucky-draw/CarpetBackground";
-import { LuckyDrawStageProvider } from "@/features/lucky-draw/context/LuckyDrawStageContext";
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
+import { LuckyDrawStageProvider } from "@/contexts/LuckyDrawStageContext";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 import type { AdminOutletContext } from "@/types/admin";
 import { Outlet, useOutletContext } from "react-router";
 
@@ -25,7 +25,7 @@ function LuckyDrawWorkspaceShell() {
   );
 }
 
-const LuckyDraw = () => {
+const LuckyDrawLayout = () => {
   const { rooms, searchQuery } = useOutletContext<AdminOutletContext>();
 
   return (
@@ -35,4 +35,4 @@ const LuckyDraw = () => {
   );
 };
 
-export default LuckyDraw;
+export default LuckyDrawLayout;

@@ -1,15 +1,15 @@
 import { GameSessionProvider } from "@/contexts/GameSessionProvider";
 import AdminContainer from "@/layouts/admin/AdminContainer";
+import LuckyDrawLayout from "@/layouts/admin/LuckyDrawLayout";
 import AdminDashboard from "@/pages/admin/Dashboard";
-import AdminEmployees from "@/pages/admin/Employees";
-import AdminLuckyDraw from "@/pages/admin/LuckyDraw";
+import AdminEmployees from "@/pages/admin/games/Employees";
 import { LuckyDirectoryView } from "@/pages/admin/lucky-draw/LuckyDirectoryView";
 import { LuckyResultsView } from "@/pages/admin/lucky-draw/LuckyResultsView";
 import { LuckySetupView } from "@/pages/admin/lucky-draw/LuckySetupView";
 import { LuckyStageView } from "@/pages/admin/lucky-draw/LuckyStageView";
-import AdminQuizzes from "@/pages/admin/Quizzes";
-import AdminReports from "@/pages/admin/Reports";
-import AdminRooms from "@/pages/admin/Rooms";
+import AdminQuizzes from "@/pages/admin/games/Quizzes";
+import AdminReports from "@/pages/admin/games/Reports";
+import AdminRooms from "@/pages/admin/games/Rooms";
 import Login from "@/pages/auth/Login";
 import NotFound from "@/pages/NotFound";
 import Game from "@/pages/users/Game";
@@ -63,7 +63,7 @@ const router = createBrowserRouter([
           },
           {
             path: "lucky-draw",
-            Component: AdminLuckyDraw,
+            Component: LuckyDrawLayout,
             children: [
               {
                 index: true,

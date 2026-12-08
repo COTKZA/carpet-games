@@ -1,6 +1,6 @@
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
-import { soundManager } from "@/features/lucky-draw/lib/sound";
-import type { PendingDrawCandidate } from "@/features/lucky-draw/types";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
+import { soundManager } from "@/lib/lucky-draw/sound";
+import type { PendingDrawCandidate } from "@/types/lucky-draw";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,

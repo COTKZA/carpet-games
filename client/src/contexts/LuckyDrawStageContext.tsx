@@ -1,15 +1,14 @@
 import {
   LuckyDrawStageContext,
   type LuckyDrawStageContextValue,
-} from "@/features/lucky-draw/context/luckyDrawStageStore";
-import { useFullscreen } from "@/features/lucky-draw/hooks/useFullscreen";
-import { soundManager } from "@/features/lucky-draw/lib/sound";
+} from "@/contexts/luckyDrawStageStore";
+import { useFullscreen } from "@/hooks/useFullscreen";
+import { soundManager } from "@/lib/lucky-draw/sound";
+import type { LuckyStageSettings, PrizeTier } from "@/types/lucky-draw";
 import {
   inferDefaultPrizeTier,
   toStageParticipant,
-  type LuckyStageSettings,
-  type PrizeTier,
-} from "@/features/lucky-draw/types";
+} from "@/utils/luckyDrawHelpers";
 import {
   useAdminPresenceSync,
   useCancelLuckyWinner,

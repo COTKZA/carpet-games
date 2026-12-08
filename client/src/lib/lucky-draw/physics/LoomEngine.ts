@@ -1,6 +1,6 @@
 import Matter from "matter-js";
-import { YarnSpriteCache } from "@/features/lucky-draw/physics/yarnSprites";
-import type { DrawPhase, StageParticipant } from "@/features/lucky-draw/types";
+import { YarnSpriteCache } from "@/lib/lucky-draw/physics/yarnSprites";
+import type { DrawPhase, StageParticipant } from "@/types/lucky-draw";
 
 const { Bodies, Body, Composite, Engine } = Matter;
 

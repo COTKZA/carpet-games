@@ -1,6 +1,6 @@
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
-import type { StageParticipant } from "@/features/lucky-draw/types";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
+import type { StageParticipant } from "@/types/lucky-draw";
 import {
   ArrowRight,
   Check,

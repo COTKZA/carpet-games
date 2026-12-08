@@ -35,7 +35,7 @@ describe('AdminLuckyDrawService', () => {
       },
       lucky_draws: {
         findMany: vi.fn().mockResolvedValue([
-          { user_id: 4, prize: { name: 'บัตรกำนัล 500 บาท' } },
+          { user_id: 4, lucky_prizes: { name: 'บัตรกำนัล 500 บาท' } },
         ]),
       },
       users: {
@@ -110,7 +110,7 @@ describe('AdminLuckyDrawService', () => {
           name: 'ทองคำ 1 สลึง',
           quantity: 1,
           is_active: true,
-          _count: { draws: 1 },
+          _count: { lucky_draws: 1 },
         }),
       },
     } as unknown as PrismaService;
@@ -131,15 +131,15 @@ describe('AdminLuckyDrawService', () => {
       eligibility_source: 'both',
       status: 'confirmed',
       drawn_at: new Date('2026-12-04T09:00:00.000Z'),
-      prize: { id: 7, name: 'บัตรกำนัล 1,000 บาท' },
-      winner: {
+      lucky_prizes: { id: 7, name: 'บัตรกำนัล 1,000 บาท' },
+      users_lucky_draws_user_idTousers: {
         id: 5,
         employee_id: 'EMP005',
         name: 'Online Only',
         departments: { name: 'การตลาด' },
       },
-      room: null,
-      drawn_by: { id: 1, name: 'Admin' },
+      rooms: null,
+      users_lucky_draws_drawn_by_user_idTousers: { id: 1, name: 'Admin' },
     });
 
     const prisma = {
@@ -149,7 +149,7 @@ describe('AdminLuckyDrawService', () => {
           name: 'บัตรกำนัล 1,000 บาท',
           quantity: 2,
           is_active: true,
-          _count: { draws: 0 },
+          _count: { lucky_draws: 0 },
         }),
       },
       room_participants: {

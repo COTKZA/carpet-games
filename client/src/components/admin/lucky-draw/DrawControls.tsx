@@ -1,5 +1,5 @@
-import { useLuckyDrawStage } from "@/features/lucky-draw/context/luckyDrawStageStore";
-import type { DrawPhase, PrizeTier } from "@/features/lucky-draw/types";
+import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
+import type { DrawPhase, PrizeTier } from "@/types/lucky-draw";
 import type { LuckyPrize } from "@/types/admin";
 import {
   Clock,

@@ -1,5 +1,5 @@
 import confetti from "canvas-confetti";
-import { THEME_CONFIG } from "@/features/lucky-draw/config/theme";
+import { THEME_CONFIG } from "@/config/lucky-draw/theme";
 
 const STANDARD_COLORS = [
   ...THEME_CONFIG.yarnBalls.regularColors,
