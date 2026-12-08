@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 143.14.147.149:3306
--- Generation Time: Dec 04, 2026 at 06:32 AM
+-- Generation Time: Dec 08, 2026 at 06:14 AM
 -- Server version: 8.4.11
 -- PHP Version: 8.3.35
 
@@ -70,6 +70,48 @@ INSERT INTO `departments` (`id`, `name`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `lucky_draws`
+--
+
+CREATE TABLE `lucky_draws` (
+  `id` int NOT NULL,
+  `prize_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `room_id` int DEFAULT NULL,
+  `eligibility_source` enum('online','participants','both') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'both',
+  `status` enum('confirmed','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'confirmed',
+  `drawn_by_user_id` int DEFAULT NULL,
+  `drawn_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `lucky_prizes`
+--
+
+CREATE TABLE `lucky_prizes` (
+  `id` int NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `quantity` int UNSIGNED NOT NULL DEFAULT '1',
+  `sort_order` int UNSIGNED NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `lucky_prizes`
+--
+
+INSERT INTO `lucky_prizes` (`id`, `name`, `description`, `quantity`, `sort_order`, `is_active`, `deleted_at`, `created_at`, `updated_at`) VALUES
+(1, 'ทอง', NULL, 6, 0, 0, '2026-12-08 04:59:53', '2026-12-04 02:59:15', '2026-12-08 04:59:52');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `player_answers`
 --
 
@@ -94,8 +136,8 @@ CREATE TABLE `player_answers` (
 CREATE TABLE `questions` (
   `id` int NOT NULL,
   `quiz_set_id` int NOT NULL,
-  `question_text` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `question_text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `image_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `time_limit_sec` smallint UNSIGNED NOT NULL DEFAULT '20',
   `base_points` int UNSIGNED NOT NULL DEFAULT '1000',
   `order_no` smallint UNSIGNED NOT NULL DEFAULT '1',
@@ -103,6 +145,13 @@ CREATE TABLE `questions` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `questions`
+--
+
+INSERT INTO `questions` (`id`, `quiz_set_id`, `question_text`, `image_url`, `time_limit_sec`, `base_points`, `order_no`, `deleted_at`, `created_at`, `updated_at`) VALUES
+(12, 4, 'dsa', NULL, 20, 1000, 1, '2026-12-08 04:52:14', '2026-12-08 04:50:55', '2026-12-08 04:52:14');
 
 -- --------------------------------------------------------
 
@@ -114,9 +163,19 @@ CREATE TABLE `question_choices` (
   `id` int NOT NULL,
   `question_id` int NOT NULL,
   `choice_index` tinyint UNSIGNED NOT NULL,
-  `choice_text` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `choice_text` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_correct` tinyint(1) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `question_choices`
+--
+
+INSERT INTO `question_choices` (`id`, `question_id`, `choice_index`, `choice_text`, `is_correct`) VALUES
+(45, 12, 0, '32', 1),
+(46, 12, 1, 'das', 0),
+(47, 12, 2, 'dsa', 0),
+(48, 12, 3, 'da', 0);
 
 -- --------------------------------------------------------
 
@@ -126,9 +185,9 @@ CREATE TABLE `question_choices` (
 
 CREATE TABLE `quiz_sets` (
   `id` int NOT NULL,
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `category` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ทั่วไป',
-  `description` text COLLATE utf8mb4_unicode_ci,
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `category` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ทั่วไป',
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `default_time_sec` smallint UNSIGNED NOT NULL DEFAULT '20',
   `created_by` int DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
@@ -141,7 +200,7 @@ CREATE TABLE `quiz_sets` (
 --
 
 INSERT INTO `quiz_sets` (`id`, `title`, `category`, `description`, `default_time_sec`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(4, 'test', 'test', NULL, 20, 2, NULL, '2026-12-04 06:31:17', '2026-12-04 06:31:17');
+(4, 'test', 'test', NULL, 20, 2, NULL, '2026-12-04 06:31:17', '2026-12-08 04:52:14');
 
 -- --------------------------------------------------------
 
@@ -151,17 +210,17 @@ INSERT INTO `quiz_sets` (`id`, `title`, `category`, `description`, `default_time
 
 CREATE TABLE `rooms` (
   `id` int NOT NULL,
-  `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
+  `code` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `quiz_set_id` int NOT NULL,
   `host_user_id` int DEFAULT NULL,
   `max_players` int UNSIGNED DEFAULT NULL,
   `time_per_question` smallint UNSIGNED DEFAULT NULL,
-  `status` enum('upcoming','open','playing','finished') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'upcoming',
+  `status` enum('upcoming','open','playing','finished') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'upcoming',
   `is_locked` tinyint(1) NOT NULL DEFAULT '0',
-  `cover_theme` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `icon` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cover_theme` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `icon` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `current_question_index` smallint UNSIGNED NOT NULL DEFAULT '0',
   `question_started_at` timestamp(3) NULL DEFAULT NULL,
   `started_at` timestamp NULL DEFAULT NULL,
@@ -217,7 +276,7 @@ INSERT INTO `users` (`id`, `employee_id`, `name`, `department_id`, `role`, `crea
 (2, '6750127', 'จิระศักดิ์ สุขตะกั่ว', 2, 'admin', '2026-12-02 04:24:08', '2026-12-03 09:24:28'),
 (3, '6750128', 'รพีพัฒน์ ลือคำหาญ', 2, 'admin', '2026-12-02 04:24:08', '2026-12-03 09:24:30'),
 (4, '6910002', 'ฉายกริช หุ่นจำลอง', 3, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
-(5, '6850001', 'สักกฉัฐ ศิวะบวร', 4, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
+(5, '6850001', 'สักกฉัฐ ศิวะบวร', 4, 'user', '2026-12-02 04:24:08', '2026-12-08 06:13:34'),
 (6, '6850003', 'สรณัฐ ไกรตระกูล', 4, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (7, '6820023', 'วิภาวี หนูพิศ', 4, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (8, '6920082', 'กัญญาพรภัทร์ ดาทอง', 4, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
@@ -759,6 +818,25 @@ ALTER TABLE `departments`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `lucky_draws`
+--
+ALTER TABLE `lucky_draws`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `lucky_draws_prize_id_status_idx` (`prize_id`,`status`),
+  ADD KEY `lucky_draws_user_id_status_idx` (`user_id`,`status`),
+  ADD KEY `lucky_draws_room_id_idx` (`room_id`),
+  ADD KEY `lucky_draws_drawn_at_idx` (`drawn_at`),
+  ADD KEY `lucky_draws_drawn_by_user_id_fkey` (`drawn_by_user_id`);
+
+--
+-- Indexes for table `lucky_prizes`
+--
+ALTER TABLE `lucky_prizes`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `lucky_prizes_is_active_sort_order_idx` (`is_active`,`sort_order`),
+  ADD KEY `lucky_prizes_deleted_at_idx` (`deleted_at`);
+
+--
 -- Indexes for table `player_answers`
 --
 ALTER TABLE `player_answers`
@@ -831,6 +909,18 @@ ALTER TABLE `departments`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
 
 --
+-- AUTO_INCREMENT for table `lucky_draws`
+--
+ALTER TABLE `lucky_draws`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `lucky_prizes`
+--
+ALTER TABLE `lucky_prizes`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
 -- AUTO_INCREMENT for table `player_answers`
 --
 ALTER TABLE `player_answers`
@@ -840,13 +930,13 @@ ALTER TABLE `player_answers`
 -- AUTO_INCREMENT for table `questions`
 --
 ALTER TABLE `questions`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `question_choices`
 --
 ALTER TABLE `question_choices`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=45;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
 
 --
 -- AUTO_INCREMENT for table `quiz_sets`
@@ -875,6 +965,15 @@ ALTER TABLE `users`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `lucky_draws`
+--
+ALTER TABLE `lucky_draws`
+  ADD CONSTRAINT `lucky_draws_drawn_by_user_id_fkey` FOREIGN KEY (`drawn_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `lucky_draws_prize_id_fkey` FOREIGN KEY (`prize_id`) REFERENCES `lucky_prizes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `lucky_draws_room_id_fkey` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `lucky_draws_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Constraints for table `player_answers`
@@ -922,54 +1021,6 @@ ALTER TABLE `room_participants`
 --
 ALTER TABLE `users`
   ADD CONSTRAINT `users_ibfk_1` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`);
-
--- --------------------------------------------------------
-
---
--- Table structure for table `lucky_prizes`
---
-
-CREATE TABLE `lucky_prizes` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `quantity` int UNSIGNED NOT NULL DEFAULT '1',
-  `sort_order` int UNSIGNED NOT NULL DEFAULT '0',
-  `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `deleted_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `lucky_prizes_is_active_sort_order_idx` (`is_active`,`sort_order`),
-  KEY `lucky_prizes_deleted_at_idx` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `lucky_draws`
---
-
-CREATE TABLE `lucky_draws` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `prize_id` int NOT NULL,
-  `user_id` int NOT NULL,
-  `room_id` int DEFAULT NULL,
-  `eligibility_source` enum('online','participants','both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'both',
-  `status` enum('confirmed','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'confirmed',
-  `drawn_by_user_id` int DEFAULT NULL,
-  `drawn_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `lucky_draws_prize_id_status_idx` (`prize_id`,`status`),
-  KEY `lucky_draws_user_id_status_idx` (`user_id`,`status`),
-  KEY `lucky_draws_room_id_idx` (`room_id`),
-  KEY `lucky_draws_drawn_at_idx` (`drawn_at`),
-  CONSTRAINT `lucky_draws_prize_id_fkey` FOREIGN KEY (`prize_id`) REFERENCES `lucky_prizes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `lucky_draws_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `lucky_draws_drawn_by_user_id_fkey` FOREIGN KEY (`drawn_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
-  CONSTRAINT `lucky_draws_room_id_fkey` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
