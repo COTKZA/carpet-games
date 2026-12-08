@@ -20,7 +20,6 @@ import { createContext, useContext } from "react";
 
 export interface LuckyDrawStageContextValue {
   rooms: AdminRoom[];
-  globalSearchQuery: string;
 
   eligibleUsers: LuckyEligibleUser[];
   stageParticipants: StageParticipant[];

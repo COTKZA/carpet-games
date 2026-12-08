@@ -26,10 +26,10 @@ function LuckyDrawWorkspaceShell() {
 }
 
 const LuckyDrawLayout = () => {
-  const { rooms, searchQuery } = useOutletContext<AdminOutletContext>();
+  const { rooms } = useOutletContext<AdminOutletContext>();
 
   return (
-    <LuckyDrawStageProvider rooms={rooms} globalSearchQuery={searchQuery}>
+    <LuckyDrawStageProvider rooms={rooms}>
       <LuckyDrawWorkspaceShell />
     </LuckyDrawStageProvider>
   );

@@ -17,7 +17,6 @@ function AdminContainer() {
   const location = useLocation();
   const isLuckyDrawRoute = location.pathname.startsWith("/admin/lucky-draw");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [presetQuizSetId, setPresetQuizSetId] = useState<number | undefined>(
     undefined,
@@ -66,7 +65,6 @@ function AdminContainer() {
     quizSets,
     isRoomsLoading,
     isQuizzesLoading,
-    searchQuery,
     openRoomsCount,
     openCreateModal,
     toggleRoomOpenStatus,
@@ -84,11 +82,7 @@ function AdminContainer() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onOpenMobileMenu={() => setMobileOpen(true)}
-        />
+        <Topbar onOpenMobileMenu={() => setMobileOpen(true)} />
 
         <main
           className={

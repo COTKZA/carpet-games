@@ -102,13 +102,11 @@ function loadPreferences(): PersistedPreferences {
 
 interface LuckyDrawStageProviderProps {
   rooms: AdminRoom[];
-  globalSearchQuery: string;
   children: ReactNode;
 }
 
 export function LuckyDrawStageProvider({
   rooms,
-  globalSearchQuery,
   children,
 }: LuckyDrawStageProviderProps) {
   useAdminPresenceSync();
@@ -466,7 +464,6 @@ export function LuckyDrawStageProvider({
   const value = useMemo<LuckyDrawStageContextValue>(
     () => ({
       rooms,
-      globalSearchQuery,
       eligibleUsers,
       stageParticipants,
       summary,
@@ -531,7 +528,6 @@ export function LuckyDrawStageProvider({
     }),
     [
       rooms,
-      globalSearchQuery,
       eligibleUsers,
       stageParticipants,
       summary,

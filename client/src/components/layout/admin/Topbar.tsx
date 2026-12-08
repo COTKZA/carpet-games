@@ -6,23 +6,16 @@ import {
   IdCard,
   LogOut,
   Menu,
-  Search,
   User,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 interface TopbarProps {
-  searchQuery: string;
-  onSearchChange: (value: string) => void;
   onOpenMobileMenu: () => void;
 }
 
-const Topbar = ({
-  searchQuery,
-  onSearchChange,
-  onOpenMobileMenu,
-}: TopbarProps) => {
+const Topbar = ({ onOpenMobileMenu }: TopbarProps) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -62,7 +55,7 @@ const Topbar = ({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-white/10 bg-[#262d42] px-4 text-white sm:px-6">
-      {/* Left: Mobile drawer trigger + Search */}
+      {/* Left: Mobile drawer trigger */}
       <div className="flex flex-1 items-center gap-3">
         <button
           type="button"
@@ -72,21 +65,6 @@ const Topbar = ({
         >
           <Menu aria-hidden="true" className="h-5 w-5" />
         </button>
-
-        <div className="relative hidden max-w-xs flex-1 md:block">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-3 my-auto h-4 w-4 text-white/50"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="ค้นหาห้องเกม ชุดคำถาม หรือพนักงาน..."
-            aria-label="ค้นหาข้อมูลในระบบแอดมิน"
-            className="h-9 w-full rounded-lg border border-white/12 bg-white/8 pr-3 pl-9 text-xs font-medium text-white placeholder:text-white/50 focus:border-[#9aa8cc] focus:bg-white/12 focus:outline-none"
-          />
-        </div>
       </div>
 
       {/* Right: Circular profile avatar button & popover */}

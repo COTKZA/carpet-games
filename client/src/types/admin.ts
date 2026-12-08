@@ -93,6 +93,25 @@ export interface EmployeeRecord {
   role: "admin" | "user";
 }
 
+export interface DepartmentOption {
+  id: number;
+  name: string;
+}
+
+export interface CreateEmployeePayload {
+  employeeId: string;
+  fullName: string;
+  department?: string;
+  role: "user" | "admin";
+}
+
+export interface UpdateEmployeePayload {
+  employeeId?: string;
+  fullName?: string;
+  department?: string;
+  role?: "user" | "admin";
+}
+
 export interface DepartmentScore {
   id: number;
   name: string;
@@ -120,7 +139,6 @@ export interface AdminOutletContext {
   quizSets: QuizSet[];
   isRoomsLoading: boolean;
   isQuizzesLoading: boolean;
-  searchQuery: string;
   openRoomsCount: number;
   openCreateModal: (presetQuizSetId?: number) => void;
   toggleRoomOpenStatus: (room: AdminRoom) => void;

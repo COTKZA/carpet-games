@@ -3,7 +3,7 @@ import {
   useDeleteQuizSet,
 } from "@/services/admin/quizzes.service";
 import type { QuizQuestion, QuizSet } from "@/types/admin";
-import { AlertTriangle, Trash2, X } from "lucide-react";
+import { AlertTriangle, Loader2, Trash2, X } from "lucide-react";
 import { useEffect } from "react";
 
 export type QuizDeleteTarget =
@@ -122,10 +122,18 @@ const DeleteQuizModal = ({
             <button
               type="button"
               disabled={isDeleting}
+              aria-busy={isDeleting}
               onClick={handleConfirm}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-red-600 px-5 text-xs font-bold text-white shadow-[0_3px_0_#991b1b] transition hover:bg-red-700 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+              className="inline-flex h-10 min-w-33 cursor-pointer items-center justify-center gap-2 rounded-lg border border-red-700/80 bg-red-600 px-4 text-sm font-semibold whitespace-nowrap text-white shadow-[0_1px_2px_rgba(127,29,29,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] transition-[background-color,box-shadow,transform,opacity] duration-150 ease-out select-none enabled:hover:bg-red-700 enabled:hover:shadow-[0_4px_12px_rgba(185,28,28,0.28),inset_0_1px_0_rgba(255,255,255,0.16)] enabled:active:scale-[0.98] enabled:active:bg-red-800 enabled:active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65 motion-reduce:transition-none motion-reduce:enabled:active:scale-100"
             >
-              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              {isDeleting ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 animate-spin"
+                />
+              ) : (
+                <Trash2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+              )}
               <span>{isDeleting ? "กำลังลบ..." : confirmLabel}</span>
             </button>
           </div>

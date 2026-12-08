@@ -1,23 +1,37 @@
+import CreateEmployeeModal from "@/components/admin/employees/CreateEmployeeModal";
+import DeleteEmployeeModal from "@/components/admin/employees/DeleteEmployeeModal";
+import EditEmployeeModal from "@/components/admin/employees/EditEmployeeModal";
 import Pagination from "@/components/common/Pagination";
+import { useAuth } from "@/contexts/AuthProvider";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useAdminEmployees } from "@/services/admin/employees.service";
-import type { AdminOutletContext } from "@/types/admin";
-import { ShieldCheck, UserCheck } from "lucide-react";
+import type { EmployeeRecord } from "@/types/admin";
+import {
+  Pencil,
+  Search,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { useState } from "react";
-import { useOutletContext } from "react-router";
 
 const Employees = () => {
-  const { searchQuery } = useOutletContext<AdminOutletContext>();
+  const { user: currentUser } = useAuth();
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
-  const [prevSearch, setPrevSearch] = useState<string>(searchQuery);
 
-  if (prevSearch !== searchQuery) {
-    setPrevSearch(searchQuery);
-    setPage(1);
-  }
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] =
+    useState<EmployeeRecord | null>(null);
+  const [deletingEmployee, setDeletingEmployee] =
+    useState<EmployeeRecord | null>(null);
 
   const { data: response, isLoading, isFetching } = useAdminEmployees({
-    search: searchQuery,
+    search: debouncedSearch,
     page,
     limit,
   });
@@ -30,6 +44,11 @@ const Employees = () => {
     total_page: 0,
   };
 
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
   const handleLimitChange = (nextLimit: number) => {
     setLimit(nextLimit);
     setPage(1);
@@ -37,9 +56,14 @@ const Employees = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Title & Breadcrumb */}
+      {/* Page Title & Primary Action */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-[#525a6e]">
+            <span className="text-[#323b55]">Admin</span>
+            <span>/</span>
+            <span className="text-[#1f2433]">ข้อมูลพนักงานและผู้เล่น</span>
+          </div>
           <h1 className="text-2xl font-bold tracking-tight text-[#1f1f24] sm:text-[26px]">
             ข้อมูลพนักงานและผู้เล่น
           </h1>
@@ -48,16 +72,19 @@ const Employees = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#525a6e]">
-          <span className="text-[#323b55]">Admin</span>
-          <span>/</span>
-          <span className="text-[#1f2433]">ข้อมูลพนักงานและผู้เล่น</span>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-5 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+        >
+          <UserPlus aria-hidden="true" className="h-4 w-4" />
+          <span>เพิ่มพนักงาน</span>
+        </button>
       </div>
 
       {/* Employees Table */}
       <section className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e6f0] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e6f0] px-5 py-4">
           <div className="flex items-center gap-2">
             <UserCheck
               aria-hidden="true"
@@ -67,10 +94,38 @@ const Employees = () => {
               รายชื่อพนักงานและประวัติการเข้าร่วม
             </h2>
           </div>
-          <span className="text-xs font-semibold text-[#525a6e] tabular-nums">
-            ทั้งหมด {pagination.total.toLocaleString()} รายการ • หน้า{" "}
-            {pagination.page} / {Math.max(1, pagination.total_page)}
-          </span>
+
+          <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
+            <div className="relative w-full sm:w-64">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-3 my-auto h-4 w-4 text-[#667085]"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="ค้นหารหัสพนักงาน ชื่อ หรือแผนก..."
+                aria-label="ค้นหาข้อมูลพนักงาน"
+                className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-8 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#7c8499] focus:border-[#323b55] focus:bg-white focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange("")}
+                  aria-label="ล้างคำค้นหาพนักงาน"
+                  className="absolute inset-y-0 right-2 my-auto flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#667085] hover:bg-[#e8ecf5] hover:text-[#1f2433]"
+                >
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <span className="text-xs font-semibold text-[#525a6e] tabular-nums">
+              ทั้งหมด {pagination.total.toLocaleString()} รายการ • หน้า{" "}
+              {pagination.page} / {Math.max(1, pagination.total_page)}
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -84,6 +139,7 @@ const Employees = () => {
                 <th className="px-5 py-3.5 text-right">เข้าร่วม</th>
                 <th className="px-5 py-3.5 text-right">ความแม่นยำ</th>
                 <th className="px-5 py-3.5 text-right">คะแนนสะสม</th>
+                <th className="px-5 py-3.5 text-right">จัดการ</th>
               </tr>
             </thead>
             <tbody
@@ -94,7 +150,7 @@ const Employees = () => {
               {isLoading && (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
                   >
                     กำลังโหลดข้อมูลพนักงาน...
@@ -103,48 +159,99 @@ const Employees = () => {
               )}
 
               {!isLoading &&
-                employees.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-[#f7f8fc]">
-                    <td className="px-5 py-3.5 font-bold text-[#323b55]">
-                      {emp.employeeId}
-                    </td>
-                    <td className="px-5 py-3.5 font-bold text-[#1f2433]">
-                      {emp.fullName}
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold text-[#1f2433]">
-                      {emp.department}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      {emp.role === "admin" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#eaedf5] px-2.5 py-1 text-xs font-bold text-[#323b55]">
-                          <ShieldCheck
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5"
-                          />
-                          ผู้ดูแลระบบ
-                        </span>
-                      ) : (
-                        <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                          พนักงาน
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-semibold tabular-nums">
-                      {emp.gamesPlayed} เกม
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-bold text-emerald-700 tabular-nums">
-                      {emp.avgAccuracy}%
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-['Fredoka','Anuphan',system-ui,sans-serif] text-base font-bold text-[#1f1f24] tabular-nums">
-                      {emp.totalScore.toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
+                employees.map((emp) => {
+                  const isSelf = emp.id === currentUser?.id;
+
+                  return (
+                    <tr key={emp.id} className="hover:bg-[#f7f8fc]">
+                      <td className="px-5 py-3.5 font-bold text-[#323b55]">
+                        {emp.employeeId}
+                      </td>
+                      <td className="px-5 py-3.5 font-bold text-[#1f2433]">
+                        <span>{emp.fullName}</span>
+                        {isSelf && (
+                          <span className="ml-1.5 inline-flex rounded-full bg-[#eaedf5] px-2 py-0.5 text-[11px] font-bold text-[#323b55]">
+                            (คุณ)
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 font-semibold text-[#1f2433]">
+                        {emp.department}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {emp.role === "admin" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#eaedf5] px-2.5 py-1 text-xs font-bold text-[#323b55]">
+                            <ShieldCheck
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                            />
+                            ผู้ดูแลระบบ
+                          </span>
+                        ) : (
+                          <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                            พนักงาน
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-semibold tabular-nums">
+                        {emp.gamesPlayed} เกม
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-bold text-emerald-700 tabular-nums">
+                        {emp.avgAccuracy}%
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-['Fredoka','Anuphan',system-ui,sans-serif] text-base font-bold text-[#1f1f24] tabular-nums">
+                        {emp.totalScore.toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setEditingEmployee(emp)}
+                            title="แก้ไขข้อมูลพนักงาน"
+                            aria-label={`แก้ไขข้อมูล ${emp.fullName}`}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#525a6e] transition hover:bg-[#eef1f8] hover:text-[#323b55]"
+                          >
+                            <Pencil
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isSelf}
+                            onClick={() => setDeletingEmployee(emp)}
+                            title={
+                              isSelf
+                                ? "ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้"
+                                : "ลบพนักงาน"
+                            }
+                            aria-label={
+                              isSelf
+                                ? "ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้"
+                                : `ลบพนักงาน ${emp.fullName}`
+                            }
+                            className={
+                              isSelf
+                                ? "flex h-7 w-7 cursor-not-allowed items-center justify-center rounded-lg text-[#7c7c8d] opacity-35 hover:bg-transparent hover:text-[#7c7c8d]"
+                                : "flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600"
+                            }
+                          >
+                            <Trash2
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                            />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
 
               {!isLoading && employees.length === 0 && (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
                   >
                     ไม่พบข้อมูลพนักงานที่ตรงกับคำค้นหา
@@ -162,6 +269,30 @@ const Employees = () => {
           isLoading={isFetching}
         />
       </section>
+
+      {isCreateModalOpen && (
+        <CreateEmployeeModal onClose={() => setIsCreateModalOpen(false)} />
+      )}
+
+      {editingEmployee && (
+        <EditEmployeeModal
+          employee={editingEmployee}
+          isCurrentUser={editingEmployee.id === currentUser?.id}
+          onClose={() => setEditingEmployee(null)}
+        />
+      )}
+
+      {deletingEmployee && (
+        <DeleteEmployeeModal
+          employee={deletingEmployee}
+          onClose={() => setDeletingEmployee(null)}
+          onDeleted={() => {
+            if (employees.length === 1 && page > 1) {
+              setPage((prev) => Math.max(1, prev - 1));
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

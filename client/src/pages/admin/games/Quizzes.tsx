@@ -3,6 +3,8 @@ import DeleteQuizModal, {
 } from "@/components/admin/quizzes/DeleteQuizModal";
 import QuestionModal from "@/components/admin/quizzes/QuestionModal";
 import QuizSetModal from "@/components/admin/quizzes/QuizSetModal";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useAdminQuizzes } from "@/services/admin/quizzes.service";
 import type { AdminOutletContext, QuizQuestion, QuizSet } from "@/types/admin";
 import { formatThaiDateTime } from "@/utils/adminData";
 import {
@@ -14,7 +16,9 @@ import {
   HelpCircle,
   Pencil,
   Plus,
+  Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import { useOutletContext } from "react-router";
@@ -43,10 +47,18 @@ const CHOICE_STYLES = [
 ] as const;
 
 const Quizzes = () => {
-  const { quizSets, isQuizzesLoading, searchQuery, openCreateModal } =
+  const { quizSets: allQuizSets, openCreateModal } =
     useOutletContext<AdminOutletContext>();
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [selectedQuizId, setSelectedQuizId] = useState<number | null>(null);
+
+  const {
+    data: quizzes = [],
+    isLoading: isQuizzesLoading,
+    isFetching: isQuizzesFetching,
+  } = useAdminQuizzes(debouncedSearch);
 
   // Modal states (delegated to dedicated modal components)
   const [quizModalState, setQuizModalState] = useState<{
@@ -64,19 +76,8 @@ const Quizzes = () => {
     null,
   );
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  const filteredQuizzes = quizSets.filter((quiz) => {
-    if (!normalizedQuery) return true;
-    return (
-      quiz.title.toLowerCase().includes(normalizedQuery) ||
-      quiz.category.toLowerCase().includes(normalizedQuery) ||
-      quiz.questions.some((q) => q.text.toLowerCase().includes(normalizedQuery))
-    );
-  });
-
   const activeQuiz =
-    quizSets.find((q) => q.id === selectedQuizId) ?? quizSets[0] ?? null;
+    quizzes.find((q) => q.id === selectedQuizId) ?? quizzes[0] ?? null;
 
   return (
     <div className="space-y-6">
@@ -113,7 +114,7 @@ const Quizzes = () => {
                 editingQuestion: null,
               })
             }
-            disabled={quizSets.length === 0}
+            disabled={allQuizSets.length === 0}
             className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
@@ -122,10 +123,43 @@ const Quizzes = () => {
         </div>
       </div>
 
+      {/* Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2e6f0] bg-white px-4 py-3 shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
+        <div className="relative w-full max-w-md flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-3 my-auto h-4 w-4 text-[#667085]"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ค้นหาชื่อชุดคำถาม หมวดหมู่ หรือคำถาม..."
+            aria-label="ค้นหาชุดคำถาม"
+            className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-8 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#7c8499] focus:border-[#323b55] focus:bg-white focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="ล้างคำค้นหาชุดคำถาม"
+              className="absolute inset-y-0 right-2 my-auto flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#667085] hover:bg-[#e8ecf5] hover:text-[#1f2433]"
+            >
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <span className="text-xs font-semibold text-[#525a6e] tabular-nums">
+          พบ {quizzes.length.toLocaleString()} ชุดคำถาม
+        </span>
+      </div>
+
       {/* Quiz Sets Selection Grid */}
       <section
         aria-label="รายการชุดคำถามทั้งหมด"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        className={`grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 ${
+          isQuizzesFetching && !isQuizzesLoading ? "opacity-60" : "opacity-100"
+        }`}
       >
         {isQuizzesLoading && (
           <div className="rounded-2xl border border-[#e2e6f0] bg-white p-10 text-center text-sm font-medium text-[#667085] sm:col-span-2">
@@ -134,7 +168,7 @@ const Quizzes = () => {
         )}
 
         {!isQuizzesLoading &&
-          filteredQuizzes.map((quiz) => {
+          quizzes.map((quiz) => {
             const isSelected = activeQuiz?.id === quiz.id;
 
             return (
@@ -245,9 +279,9 @@ const Quizzes = () => {
             );
           })}
 
-        {!isQuizzesLoading && filteredQuizzes.length === 0 && (
+        {!isQuizzesLoading && quizzes.length === 0 && (
           <div className="rounded-2xl border border-[#e2e6f0] bg-white p-10 text-center text-sm font-medium text-[#667085] sm:col-span-2">
-            {quizSets.length === 0
+            {!debouncedSearch.trim()
               ? 'ยังไม่มีชุดคำถามในระบบ กดปุ่ม "สร้างชุดคำถามใหม่" เพื่อเริ่มต้น'
               : "ไม่พบชุดคำถามที่ตรงกับคำค้นหา"}
           </div>
@@ -444,7 +478,7 @@ const Quizzes = () => {
 
       {questionModalState.open && (
         <QuestionModal
-          quizSets={quizSets}
+          quizSets={allQuizSets}
           initialQuizSetId={questionModalState.initialQuizSetId}
           editingQuestion={questionModalState.editingQuestion}
           onClose={() =>
