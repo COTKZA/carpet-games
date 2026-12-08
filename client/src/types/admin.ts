@@ -128,3 +128,133 @@ export interface AdminOutletContext {
   isTogglingRoom: boolean;
   isDeletingRoom: boolean;
 }
+
+export type LuckyEligibilityMode = "both" | "online" | "participants";
+
+export interface LuckyEligibleRoomTag {
+  id: number;
+  code: string;
+  title: string;
+  status: string;
+}
+
+export interface LuckyEligibleUser {
+  id: number;
+  employeeId: string;
+  fullName: string;
+  department: string;
+  role: "admin" | "user";
+  isOnline: boolean;
+  playedRoomsCount: number;
+  playedRooms: LuckyEligibleRoomTag[];
+  alreadyWon: boolean;
+  wonPrizes: string[];
+}
+
+export interface LuckyEligibleSummary {
+  totalOnline: number;
+  totalParticipants: number;
+  totalCombined: number;
+  eligibleCount: number;
+  confirmedWinnersCount: number;
+  departments: string[];
+}
+
+export interface LuckyEligibleResponse {
+  data: LuckyEligibleUser[];
+  summary: LuckyEligibleSummary;
+}
+
+export interface LuckyPrize {
+  id: number;
+  name: string;
+  description: string;
+  quantity: number;
+  awardedCount: number;
+  remainingCount: number;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateLuckyPrizePayload {
+  name: string;
+  description?: string;
+  quantity: number;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateLuckyPrizePayload {
+  name?: string;
+  description?: string;
+  quantity?: number;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface LuckyWinner {
+  drawId: number;
+  userId: number;
+  employeeId: string;
+  fullName: string;
+  department: string;
+  prizeId: number;
+  prizeName: string;
+  roomCode: string | null;
+  roomTitle: string | null;
+  eligibilitySource: LuckyEligibilityMode;
+  status: "confirmed" | "cancelled";
+  isOnline: boolean;
+  playedRoomsCount?: number;
+  drawnByName: string;
+  drawnAt: string;
+}
+
+export interface LuckyParticipantRecord {
+  id: number;
+  employeeId: string;
+  fullName: string;
+  department: string;
+  role: "admin" | "user";
+}
+
+export interface CreateLuckyParticipantPayload {
+  employeeId?: string;
+  fullName: string;
+  department?: string;
+}
+
+export interface UpdateLuckyParticipantPayload {
+  employeeId?: string;
+  fullName?: string;
+  department?: string;
+}
+
+export interface ExecuteLuckyDrawPayload {
+  prizeId: number;
+  count?: number;
+  mode?: LuckyEligibilityMode;
+  includeAllUsers?: boolean;
+  roomId?: number | null;
+  excludeAdmins?: boolean;
+  excludePreviousWinners?: boolean;
+  department?: string;
+  excludedUserIds?: number[];
+  includedUserIds?: number[];
+}
+
+export interface ExecuteLuckyDrawResponse {
+  data: {
+    prize: {
+      id: number;
+      name: string;
+      quantity: number;
+      awardedCount: number;
+      remainingCount: number;
+    };
+    winners: LuckyWinner[];
+  };
+  message: string;
+}

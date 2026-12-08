@@ -30,6 +30,7 @@ interface AuthenticatedSocket extends Socket {
 type RoomPhase = 'lobby' | 'question' | 'reveal' | 'scoreboard' | 'finished';
 
 const ROOMS_LIST_CHANNEL = 'rooms:list';
+const ADMIN_PRESENCE_CHANNEL = 'admin:presence';
 
 function extractCookie(
   cookieHeader: string | undefined,
@@ -76,6 +77,7 @@ export class GameGateway
   private readonly roomPhases = new Map<string, RoomPhase>();
   private readonly lastEndedPayloads = new Map<string, QuestionEndedPayload>();
   private readonly lastScoreboards = new Map<string, ScoreboardPayload>();
+  private readonly onlineUserSockets = new Map<number, Set<string>>();
 
   constructor(
     private readonly gameService: GameService,
@@ -106,6 +108,20 @@ export class GameGateway
   broadcastRoomsUpdated() {
     if (!this.server) return;
     this.server.to(ROOMS_LIST_CHANNEL).emit('rooms:updated', {
+      timestamp: Date.now(),
+    });
+  }
+
+  getOnlineUserIds(): number[] {
+    return Array.from(this.onlineUserSockets.keys());
+  }
+
+  broadcastPresenceUpdated() {
+    if (!this.server) return;
+    const onlineUserIds = this.getOnlineUserIds();
+    this.server.to(ADMIN_PRESENCE_CHANNEL).emit('presence:updated', {
+      onlineUserIds,
+      onlineCount: onlineUserIds.length,
       timestamp: Date.now(),
     });
   }
@@ -159,6 +175,12 @@ export class GameGateway
         department: user.departments?.name ?? 'ไม่ระบุแผนก',
         role: (user.role ?? 'user') as 'user' | 'admin',
       };
+
+      const socketsForUser =
+        this.onlineUserSockets.get(user.id) ?? new Set<string>();
+      socketsForUser.add(client.id);
+      this.onlineUserSockets.set(user.id, socketsForUser);
+      this.broadcastPresenceUpdated();
     } catch {
       client.emit('room:error', {
         message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
@@ -170,7 +192,18 @@ export class GameGateway
   async handleDisconnect(client: AuthenticatedSocket) {
     const user = client.data.user;
     const roomCode = client.data.roomCode;
-    if (!user || !roomCode) return;
+    if (!user) return;
+
+    const socketsForUser = this.onlineUserSockets.get(user.id);
+    if (socketsForUser) {
+      socketsForUser.delete(client.id);
+      if (socketsForUser.size === 0) {
+        this.onlineUserSockets.delete(user.id);
+      }
+      this.broadcastPresenceUpdated();
+    }
+
+    if (!roomCode) return;
 
     try {
       const sockets = await this.server
@@ -212,6 +245,29 @@ export class GameGateway
     return { subscribed: false };
   }
 
+  @SubscribeMessage('admin:presence_subscribe')
+  async handleSubscribeAdminPresence(
+    @ConnectedSocket() client: AuthenticatedSocket,
+  ) {
+    const user = client.data.user;
+    if (!user || user.role !== 'admin') {
+      return { subscribed: false };
+    }
+    await client.join(ADMIN_PRESENCE_CHANNEL);
+    return {
+      subscribed: true,
+      onlineUserIds: this.getOnlineUserIds(),
+    };
+  }
+
+  @SubscribeMessage('admin:presence_unsubscribe')
+  async handleUnsubscribeAdminPresence(
+    @ConnectedSocket() client: AuthenticatedSocket,
+  ) {
+    await client.leave(ADMIN_PRESENCE_CHANNEL);
+    return { subscribed: false };
+  }
+
   @SubscribeMessage('room:join')
   async handleJoinRoom(
     @ConnectedSocket() client: AuthenticatedSocket,
@@ -241,6 +297,7 @@ export class GameGateway
 
       this.server.to(this.roomChannel(code)).emit('lobby:updated', lobbyState);
       this.broadcastRoomsUpdated();
+      this.broadcastPresenceUpdated();
 
       if (lobbyState.room.status === 'finished') {
         this.roomPhases.set(code, 'finished');
@@ -315,6 +372,7 @@ export class GameGateway
           .emit('lobby:updated', lobbyState);
       }
       this.broadcastRoomsUpdated();
+      this.broadcastPresenceUpdated();
     } catch (error) {
       client.emit('room:error', {
         message: this.getErrorMessage(error, 'ไม่สามารถออกจากห้องได้'),
@@ -340,6 +398,7 @@ export class GameGateway
       const lobbyState = await this.gameService.toggleLock(code);
       this.server.to(this.roomChannel(code)).emit('lobby:updated', lobbyState);
       this.broadcastRoomsUpdated();
+      this.broadcastPresenceUpdated();
     } catch (error) {
       client.emit('room:error', {
         message: this.getErrorMessage(error, 'ไม่สามารถเปลี่ยนสถานะล็อกห้องได้'),

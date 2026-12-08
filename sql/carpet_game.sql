@@ -922,6 +922,54 @@ ALTER TABLE `room_participants`
 --
 ALTER TABLE `users`
   ADD CONSTRAINT `users_ibfk_1` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `lucky_prizes`
+--
+
+CREATE TABLE `lucky_prizes` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `quantity` int UNSIGNED NOT NULL DEFAULT '1',
+  `sort_order` int UNSIGNED NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `lucky_prizes_is_active_sort_order_idx` (`is_active`,`sort_order`),
+  KEY `lucky_prizes_deleted_at_idx` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `lucky_draws`
+--
+
+CREATE TABLE `lucky_draws` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `prize_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `room_id` int DEFAULT NULL,
+  `eligibility_source` enum('online','participants','both') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'both',
+  `status` enum('confirmed','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'confirmed',
+  `drawn_by_user_id` int DEFAULT NULL,
+  `drawn_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `lucky_draws_prize_id_status_idx` (`prize_id`,`status`),
+  KEY `lucky_draws_user_id_status_idx` (`user_id`,`status`),
+  KEY `lucky_draws_room_id_idx` (`room_id`),
+  KEY `lucky_draws_drawn_at_idx` (`drawn_at`),
+  CONSTRAINT `lucky_draws_prize_id_fkey` FOREIGN KEY (`prize_id`) REFERENCES `lucky_prizes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `lucky_draws_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `lucky_draws_drawn_by_user_id_fkey` FOREIGN KEY (`drawn_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `lucky_draws_room_id_fkey` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
