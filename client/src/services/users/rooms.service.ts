@@ -48,26 +48,26 @@ export const useUserRooms = () => {
   });
 };
 
-export const useUserRoomDetail = (code?: string) => {
+export const useUserRoomDetail = (code?: string, enabled = true) => {
   return useQuery({
     queryKey: [...USER_ROOMS_KEY, "detail", code ?? ""],
     queryFn: () => getUserRoomDetail(code!),
-    enabled: Boolean(code),
+    enabled: Boolean(code) && enabled,
   });
 };
 
-export const useUserRoomLeaderboard = (code?: string) => {
+export const useUserRoomLeaderboard = (code?: string, enabled = true) => {
   return useQuery({
     queryKey: [...USER_ROOMS_KEY, "leaderboard", code ?? ""],
     queryFn: () => getUserRoomLeaderboard(code!),
-    enabled: Boolean(code),
+    enabled: Boolean(code) && enabled,
   });
 };
 
-export const useUserRoomResult = (code?: string) => {
+export const useUserRoomResult = (code?: string, enabled = true) => {
   return useQuery({
     queryKey: [...USER_ROOMS_KEY, "result", code ?? ""],
     queryFn: () => getUserRoomResult(code!),
-    enabled: Boolean(code),
+    enabled: Boolean(code) && enabled,
   });
 };

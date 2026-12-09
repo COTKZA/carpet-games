@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma/client.js';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
@@ -48,6 +49,7 @@ export interface LiveQuestionPayload {
     }[];
   };
   questionStartedAt: string;
+  serverNow: string;
   answersCount: number;
   totalPlayers: number;
 }
@@ -96,6 +98,7 @@ export interface QuestionEndedPayload {
   totalQuestions: number;
   correctChoiceId: number | null;
   choiceStats: { choiceId: number; count: number }[];
+  correctCount: number;
   correctPlayers: QuestionCorrectPlayerPayload[];
   playerResults: QuestionPlayerResultPayload[];
   totalPlayers: number;
@@ -112,9 +115,206 @@ export interface ScoreboardPayload {
   hasNextQuestion: boolean;
 }
 
+export interface GameFinishedPodiumEntry {
+  id: number;
+  userId: number;
+  rank: number;
+  name: string;
+  department: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  isCurrentUser: boolean;
+}
+
+export interface GameFinishedResultPayload {
+  room: {
+    id: number;
+    code: string;
+    title: string;
+    status: 'finished';
+    totalQuestions: number;
+    finishedAt: string | null;
+  };
+  podium: GameFinishedPodiumEntry[];
+  totalPlayers: number;
+}
+
+interface ActiveQuestionCache {
+  roomId: number;
+  code: string;
+  questionId: number;
+  basePoints: number;
+  timeLimitSec: number;
+  questionStartedAt: Date;
+  choicesMap: Map<number, { id: number; isCorrect: boolean }>;
+  answeredParticipantIds: Set<number>;
+  expectedParticipantIds: Set<number>;
+  totalPlayers: number;
+}
+
+const TOP_CORRECT_PLAYERS_LIMIT = 20;
+
+function isPrismaUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2002'
+  );
+}
+
 @Injectable()
 export class GameService {
+  private readonly activeQuestions = new Map<string, ActiveQuestionCache>();
+
   constructor(private readonly prisma: PrismaService) {}
+
+  clearActiveQuestionCache(rawCode: string): void {
+    this.activeQuestions.delete(this.normalizeCode(rawCode));
+  }
+
+  private buildExpectedParticipantIds(
+    participants: {
+      id: number;
+      is_connected: boolean;
+      user: { role: string | null };
+    }[],
+  ): Set<number> {
+    const connected = participants.filter((p) => p.is_connected);
+    const connectedNonAdmins = connected.filter(
+      (p) => p.user.role !== 'admin',
+    );
+    const pool =
+      connectedNonAdmins.length > 0 ? connectedNonAdmins : connected;
+    return new Set(pool.map((p) => p.id));
+  }
+
+  private setActiveQuestionCache(params: {
+    roomId: number;
+    code: string;
+    questionId: number;
+    basePoints: number;
+    timeLimitSec: number;
+    questionStartedAt: Date;
+    choices: { id: number; is_correct: boolean }[];
+    participants: {
+      id: number;
+      is_connected: boolean;
+      user: { role: string | null };
+    }[];
+    answeredParticipantIds?: Iterable<number>;
+  }): ActiveQuestionCache {
+    const cache: ActiveQuestionCache = {
+      roomId: params.roomId,
+      code: params.code,
+      questionId: params.questionId,
+      basePoints: params.basePoints,
+      timeLimitSec: params.timeLimitSec,
+      questionStartedAt: params.questionStartedAt,
+      choicesMap: new Map(
+        params.choices.map((c) => [
+          c.id,
+          { id: c.id, isCorrect: c.is_correct },
+        ]),
+      ),
+      answeredParticipantIds: new Set(params.answeredParticipantIds ?? []),
+      expectedParticipantIds: this.buildExpectedParticipantIds(
+        params.participants,
+      ),
+      totalPlayers: params.participants.length,
+    };
+    this.activeQuestions.set(params.code, cache);
+    return cache;
+  }
+
+  private async loadActiveQuestionCache(
+    code: string,
+  ): Promise<ActiveQuestionCache | null> {
+    const room = await this.prisma.rooms.findUnique({
+      where: { code },
+      include: {
+        quiz_set: {
+          include: {
+            questions: {
+              where: { deleted_at: null },
+              orderBy: [{ order_no: 'asc' }, { id: 'asc' }],
+              include: {
+                choices: true,
+              },
+            },
+          },
+        },
+        participants: {
+          where: { left_at: null },
+          select: {
+            id: true,
+            is_connected: true,
+            user: {
+              select: { role: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!room || room.status !== 'playing') {
+      return null;
+    }
+
+    const activeQuestion = room.quiz_set.questions[room.current_question_index];
+    if (!activeQuestion) {
+      return null;
+    }
+
+    const answeredRecords = await this.prisma.player_answers.findMany({
+      where: {
+        room_id: room.id,
+        question_id: activeQuestion.id,
+      },
+      select: { participant_id: true },
+    });
+
+    return this.setActiveQuestionCache({
+      roomId: room.id,
+      code: room.code,
+      questionId: activeQuestion.id,
+      basePoints: activeQuestion.base_points,
+      timeLimitSec: room.time_per_question ?? activeQuestion.time_limit_sec,
+      questionStartedAt: room.question_started_at ?? new Date(),
+      choices: activeQuestion.choices,
+      participants: room.participants,
+      answeredParticipantIds: answeredRecords.map((r) => r.participant_id),
+    });
+  }
+
+  private buildBulkRankUpdateQueries(
+    column: 'final_rank' | 'previous_rank',
+    rankedParticipantIds: number[],
+  ) {
+    const queries: ReturnType<PrismaService['$executeRaw']>[] = [];
+    const columnSql = Prisma.raw(column);
+    const chunkSize = 500;
+
+    for (
+      let offset = 0;
+      offset < rankedParticipantIds.length;
+      offset += chunkSize
+    ) {
+      const chunk = rankedParticipantIds.slice(offset, offset + chunkSize);
+      const caseClauses = chunk.map(
+        (id, idx) => Prisma.sql`WHEN ${id} THEN ${offset + idx + 1}`,
+      );
+      const query = Prisma.sql`
+        UPDATE room_participants
+        SET ${columnSql} = CASE id ${Prisma.join(caseClauses, ' ')} END
+        WHERE id IN (${Prisma.join(chunk)})
+      `;
+      queries.push(this.prisma.$executeRaw(query));
+    }
+
+    return queries;
+  }
 
   normalizeCode(code: string): string {
     return code.trim().toUpperCase();
@@ -274,7 +474,7 @@ export class GameService {
       }
     }
 
-    await this.prisma.room_participants.upsert({
+    const upserted = await this.prisma.room_participants.upsert({
       where: {
         room_id_user_id: {
           room_id: room.id,
@@ -290,7 +490,13 @@ export class GameService {
         user_id: user.id,
         is_connected: true,
       },
+      select: { id: true },
     });
+
+    const activeCache = this.activeQuestions.get(code);
+    if (activeCache && user.role !== 'admin') {
+      activeCache.expectedParticipantIds.add(upserted.id);
+    }
 
     return this.getLobbyState(code);
   }
@@ -326,6 +532,7 @@ export class GameService {
             : {}),
         },
       });
+      this.activeQuestions.get(code)?.expectedParticipantIds.delete(existing.id);
     }
 
     return this.getLobbyState(code);
@@ -402,9 +609,12 @@ export class GameService {
             },
           },
         },
-        _count: {
+        participants: {
+          where: { left_at: null },
           select: {
-            participants: { where: { left_at: null } },
+            id: true,
+            is_connected: true,
+            user: { select: { role: true } },
           },
         },
       },
@@ -425,6 +635,7 @@ export class GameService {
 
     const now = new Date();
     const firstQuestion = questions[0];
+    const timeLimitSec = room.time_per_question ?? firstQuestion.time_limit_sec;
 
     await this.prisma.$transaction([
       this.prisma.rooms.update({
@@ -454,6 +665,18 @@ export class GameService {
       }),
     ]);
 
+    this.setActiveQuestionCache({
+      roomId: room.id,
+      code: room.code,
+      questionId: firstQuestion.id,
+      basePoints: firstQuestion.base_points,
+      timeLimitSec,
+      questionStartedAt: now,
+      choices: firstQuestion.choices,
+      participants: room.participants,
+    });
+
+    const nowIso = now.toISOString();
     return {
       code: room.code,
       roomTitle: room.title,
@@ -464,16 +687,17 @@ export class GameService {
         id: firstQuestion.id,
         text: firstQuestion.question_text,
         imageUrl: firstQuestion.image_url,
-        timeLimitSec: room.time_per_question ?? firstQuestion.time_limit_sec,
+        timeLimitSec,
         choices: firstQuestion.choices.map((c) => ({
           id: c.id,
           choiceIndex: c.choice_index,
           text: c.choice_text,
         })),
       },
-      questionStartedAt: now.toISOString(),
+      questionStartedAt: nowIso,
+      serverNow: nowIso,
       answersCount: 0,
-      totalPlayers: room._count.participants,
+      totalPlayers: room.participants.length,
     };
   }
 
@@ -573,6 +797,7 @@ export class GameService {
         questionStartedAt: (
           room.question_started_at ?? new Date()
         ).toISOString(),
+        serverNow: new Date().toISOString(),
         answersCount,
         totalPlayers: room.participants.length,
       },
@@ -593,143 +818,118 @@ export class GameService {
   }> {
     const code = this.normalizeCode(params.code);
 
-    const room = await this.prisma.rooms.findUnique({
-      where: { code },
-      include: {
-        quiz_set: {
-          include: {
-            questions: {
-              where: { deleted_at: null },
-              orderBy: [{ order_no: 'asc' }, { id: 'asc' }],
-              include: {
-                choices: true,
-              },
-            },
-          },
-        },
-        participants: {
-          where: { left_at: null },
-          include: {
-            user: {
-              select: { id: true, role: true },
-            },
-          },
-        },
-      },
-    });
+    let cache = this.activeQuestions.get(code) ?? null;
+    if (!cache || cache.questionId !== params.questionId) {
+      cache = await this.loadActiveQuestionCache(code);
+    }
 
-    if (!room || room.status !== 'playing') {
+    if (!cache) {
       throw new Error('ห้องนี้ไม่ได้อยู่ในสถานะกำลังแข่งขัน');
     }
 
-    const activeQuestion = room.quiz_set.questions[room.current_question_index];
-    if (!activeQuestion || activeQuestion.id !== params.questionId) {
+    if (cache.questionId !== params.questionId) {
       throw new Error('หมดเวลาสำหรับคำถามข้อนี้แล้ว');
     }
 
-    const selectedChoice = activeQuestion.choices.find(
-      (c) => c.id === params.choiceId,
-    );
+    const selectedChoice = cache.choicesMap.get(params.choiceId);
     if (!selectedChoice) {
       throw new Error('ตัวเลือกคำตอบไม่ถูกต้อง');
     }
 
-    const participant = room.participants.find(
-      (p) => p.user_id === params.userId,
-    );
-    if (!participant) {
-      throw new Error('คุณยังไม่ได้เข้าร่วมห้องนี้');
-    }
-
-    const existingAnswer = await this.prisma.player_answers.findUnique({
+    const participant = await this.prisma.room_participants.findUnique({
       where: {
-        participant_id_question_id: {
-          participant_id: participant.id,
-          question_id: activeQuestion.id,
+        room_id_user_id: {
+          room_id: cache.roomId,
+          user_id: params.userId,
         },
+      },
+      select: {
+        id: true,
+        left_at: true,
+        score: true,
+        current_streak: true,
+        max_streak: true,
       },
     });
 
-    if (existingAnswer) {
+    if (!participant || participant.left_at !== null) {
+      throw new Error('คุณยังไม่ได้เข้าร่วมห้องนี้');
+    }
+
+    if (cache.answeredParticipantIds.has(participant.id)) {
       throw new Error('คุณได้ส่งคำตอบสำหรับข้อนี้ไปแล้ว');
     }
 
-    const startedAt = room.question_started_at ?? new Date();
-    const responseTimeMs = Math.max(0, Date.now() - startedAt.getTime());
-    const timeLimitSec =
-      room.time_per_question ?? activeQuestion.time_limit_sec;
+    const responseTimeMs = Math.max(
+      0,
+      Date.now() - cache.questionStartedAt.getTime(),
+    );
 
     const { pointsEarned, nextStreak } = this.calculateScore({
-      isCorrect: selectedChoice.is_correct,
-      basePoints: activeQuestion.base_points,
+      isCorrect: selectedChoice.isCorrect,
+      basePoints: cache.basePoints,
       responseTimeMs,
-      timeLimitSec,
+      timeLimitSec: cache.timeLimitSec,
       currentStreak: participant.current_streak,
     });
 
     const nextTotalScore = participant.score + pointsEarned;
     const nextMaxStreak = Math.max(participant.max_streak, nextStreak);
 
-    await this.prisma.$transaction([
-      this.prisma.player_answers.create({
-        data: {
-          room_id: room.id,
-          participant_id: participant.id,
-          question_id: activeQuestion.id,
-          choice_id: selectedChoice.id,
-          is_correct: selectedChoice.is_correct,
-          response_time_ms: responseTimeMs,
-          points_earned: pointsEarned,
-        },
-      }),
-      this.prisma.room_participants.update({
-        where: { id: participant.id },
-        data: {
-          score: nextTotalScore,
-          correct_count: selectedChoice.is_correct
-            ? { increment: 1 }
-            : undefined,
-          answered_count: { increment: 1 },
-          current_streak: nextStreak,
-          max_streak: nextMaxStreak,
-        },
-      }),
-    ]);
+    try {
+      await this.prisma.$transaction([
+        this.prisma.player_answers.create({
+          data: {
+            room_id: cache.roomId,
+            participant_id: participant.id,
+            question_id: cache.questionId,
+            choice_id: selectedChoice.id,
+            is_correct: selectedChoice.isCorrect,
+            response_time_ms: responseTimeMs,
+            points_earned: pointsEarned,
+          },
+        }),
+        this.prisma.room_participants.update({
+          where: { id: participant.id },
+          data: {
+            score: nextTotalScore,
+            correct_count: selectedChoice.isCorrect
+              ? { increment: 1 }
+              : undefined,
+            answered_count: { increment: 1 },
+            current_streak: nextStreak,
+            max_streak: nextMaxStreak,
+          },
+        }),
+      ]);
+    } catch (error) {
+      if (isPrismaUniqueConstraintError(error)) {
+        cache.answeredParticipantIds.add(participant.id);
+        throw new Error('คุณได้ส่งคำตอบสำหรับข้อนี้ไปแล้ว');
+      }
+      throw error;
+    }
 
-    const answeredRecords = await this.prisma.player_answers.findMany({
-      where: {
-        room_id: room.id,
-        question_id: activeQuestion.id,
-      },
-      select: { participant_id: true },
-    });
+    cache.answeredParticipantIds.add(participant.id);
 
-    const answeredParticipantIds = new Set(
-      answeredRecords.map((r) => r.participant_id),
-    );
-
-    const connectedParticipants = room.participants.filter(
-      (p) => p.is_connected,
-    );
-    const connectedNonAdmins = connectedParticipants.filter(
-      (p) => p.user.role !== 'admin',
-    );
-    const expectedPool =
-      connectedNonAdmins.length > 0
-        ? connectedNonAdmins
-        : connectedParticipants;
-
-    const allAnswered =
-      expectedPool.length > 0 &&
-      expectedPool.every((p) => answeredParticipantIds.has(p.id));
+    let allAnswered = false;
+    if (cache.expectedParticipantIds.size > 0) {
+      allAnswered = true;
+      for (const expectedId of cache.expectedParticipantIds) {
+        if (!cache.answeredParticipantIds.has(expectedId)) {
+          allAnswered = false;
+          break;
+        }
+      }
+    }
 
     return {
       ack: {
-        questionId: activeQuestion.id,
+        questionId: cache.questionId,
         choiceId: selectedChoice.id,
       },
-      answersCount: answeredRecords.length,
-      totalPlayers: room.participants.length,
+      answersCount: cache.answeredParticipantIds.size,
+      totalPlayers: cache.totalPlayers,
       allAnswered,
     };
   }
@@ -807,12 +1007,15 @@ export class GameService {
       },
     });
 
+    this.activeQuestions.delete(code);
+
     const answerByParticipantId = new Map(
       answersForQuestion.map((a) => [a.participant_id, a]),
     );
     const unansweredParticipantIds = room.participants
       .filter((p) => !answerByParticipantId.has(p.id))
       .map((p) => p.id);
+    const unansweredSet = new Set(unansweredParticipantIds);
 
     if (unansweredParticipantIds.length > 0) {
       await this.prisma.room_participants.updateMany({
@@ -842,14 +1045,12 @@ export class GameService {
           isCorrect: ans?.is_correct ?? false,
           pointsEarned: ans?.points_earned ?? 0,
           responseTimeMs: ans?.response_time_ms ?? null,
-          streak: unansweredParticipantIds.includes(p.id)
-            ? 0
-            : p.current_streak,
+          streak: unansweredSet.has(p.id) ? 0 : p.current_streak,
         };
       },
     );
 
-    const correctPlayers: QuestionCorrectPlayerPayload[] = room.participants
+    const allCorrectPlayers: QuestionCorrectPlayerPayload[] = room.participants
       .map((p) => {
         const ans = answerByParticipantId.get(p.id);
         if (!ans || !ans.is_correct) return null;
@@ -869,6 +1070,12 @@ export class GameService {
           b.pointsEarned - a.pointsEarned,
       );
 
+    const correctCount = allCorrectPlayers.length;
+    const correctPlayers = allCorrectPlayers.slice(
+      0,
+      TOP_CORRECT_PLAYERS_LIMIT,
+    );
+
     const leaderboard: LeaderboardEntryPayload[] = room.participants.map(
       (p, index) => {
         const rank = index + 1;
@@ -881,9 +1088,7 @@ export class GameService {
           score: p.score,
           correctCount: p.correct_count,
           answeredCount: p.answered_count,
-          streak: unansweredParticipantIds.includes(p.id)
-            ? 0
-            : p.current_streak,
+          streak: unansweredSet.has(p.id) ? 0 : p.current_streak,
           climbed: p.previous_rank !== null && rank < p.previous_rank,
         };
       },
@@ -900,6 +1105,7 @@ export class GameService {
         choiceId: c.id,
         count: choiceCounts.get(c.id) ?? 0,
       })),
+      correctCount,
       correctPlayers,
       playerResults,
       totalPlayers: room.participants.length,
@@ -909,7 +1115,7 @@ export class GameService {
   }
 
   async advanceToNextQuestion(rawCode: string): Promise<
-    | { finished: true; code: string }
+    | { finished: true; code: string; result: GameFinishedResultPayload }
     | { finished: false; questionPayload: LiveQuestionPayload }
   > {
     const code = this.normalizeCode(rawCode);
@@ -937,7 +1143,20 @@ export class GameService {
             { correct_count: 'desc' },
             { joined_at: 'asc' },
           ],
-          select: { id: true },
+          select: {
+            id: true,
+            score: true,
+            correct_count: true,
+            is_connected: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+                departments: { select: { name: true } },
+              },
+            },
+          },
         },
       },
     });
@@ -948,9 +1167,12 @@ export class GameService {
 
     const questions = room.quiz_set.questions;
     const nextIndex = room.current_question_index + 1;
+    const rankedParticipantIds = room.participants.map((p) => p.id);
 
     if (nextIndex >= questions.length) {
       const now = new Date();
+      this.activeQuestions.delete(code);
+
       await this.prisma.$transaction([
         this.prisma.rooms.update({
           where: { id: room.id },
@@ -959,27 +1181,41 @@ export class GameService {
             finished_at: now,
           },
         }),
-        ...room.participants.map((p, idx) =>
-          this.prisma.room_participants.update({
-            where: { id: p.id },
-            data: { final_rank: idx + 1 },
-          }),
-        ),
+        ...this.buildBulkRankUpdateQueries('final_rank', rankedParticipantIds),
       ]);
 
-      return { finished: true, code: room.code };
+      const result: GameFinishedResultPayload = {
+        room: {
+          id: room.id,
+          code: room.code,
+          title: room.title,
+          status: 'finished',
+          totalQuestions: questions.length,
+          finishedAt: now.toISOString(),
+        },
+        podium: room.participants.slice(0, 3).map((p, idx) => ({
+          id: p.id,
+          userId: p.user.id,
+          rank: idx + 1,
+          name: p.user.name ?? 'ไม่ระบุชื่อ',
+          department: p.user.departments?.name ?? 'ไม่ระบุแผนก',
+          score: p.score,
+          correctCount: p.correct_count,
+          totalQuestions: questions.length,
+          isCurrentUser: false,
+        })),
+        totalPlayers: room.participants.length,
+      };
+
+      return { finished: true, code: room.code, result };
     }
 
     const nextQuestion = questions[nextIndex];
     const now = new Date();
+    const timeLimitSec = room.time_per_question ?? nextQuestion.time_limit_sec;
 
     await this.prisma.$transaction([
-      ...room.participants.map((p, idx) =>
-        this.prisma.room_participants.update({
-          where: { id: p.id },
-          data: { previous_rank: idx + 1 },
-        }),
-      ),
+      ...this.buildBulkRankUpdateQueries('previous_rank', rankedParticipantIds),
       this.prisma.rooms.update({
         where: { id: room.id },
         data: {
@@ -989,6 +1225,18 @@ export class GameService {
       }),
     ]);
 
+    this.setActiveQuestionCache({
+      roomId: room.id,
+      code: room.code,
+      questionId: nextQuestion.id,
+      basePoints: nextQuestion.base_points,
+      timeLimitSec,
+      questionStartedAt: now,
+      choices: nextQuestion.choices,
+      participants: room.participants,
+    });
+
+    const nowIso = now.toISOString();
     return {
       finished: false,
       questionPayload: {
@@ -1001,14 +1249,15 @@ export class GameService {
           id: nextQuestion.id,
           text: nextQuestion.question_text,
           imageUrl: nextQuestion.image_url,
-          timeLimitSec: room.time_per_question ?? nextQuestion.time_limit_sec,
+          timeLimitSec,
           choices: nextQuestion.choices.map((c) => ({
             id: c.id,
             choiceIndex: c.choice_index,
             text: c.choice_text,
           })),
         },
-        questionStartedAt: now.toISOString(),
+        questionStartedAt: nowIso,
+        serverNow: nowIso,
         answersCount: 0,
         totalPlayers: room.participants.length,
       },

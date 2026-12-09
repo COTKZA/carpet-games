@@ -84,6 +84,7 @@ export interface LiveQuestionPayload {
     choices: LiveQuestionChoice[];
   };
   questionStartedAt: string;
+  serverNow?: string;
   answersCount: number;
   totalPlayers: number;
 }
@@ -139,6 +140,7 @@ export interface QuestionEndedPayload {
   totalQuestions: number;
   correctChoiceId: number | null;
   choiceStats: { choiceId: number; count: number }[];
+  correctCount?: number;
   correctPlayers: QuestionCorrectPlayer[];
   playerResults: QuestionPlayerResult[];
   totalPlayers: number;
@@ -192,6 +194,24 @@ export interface RoomResultResponse {
   podium: PodiumWinner[];
   totalPlayers: number;
   myResult: PodiumWinner | null;
+}
+
+export interface GameFinishedResultPayload {
+  room: {
+    id: number;
+    code: string;
+    title: string;
+    status: RoomStatus;
+    totalQuestions: number;
+    finishedAt: string | null;
+  };
+  podium: PodiumWinner[];
+  totalPlayers: number;
+}
+
+export interface GameFinishedPayload {
+  code: string;
+  result?: GameFinishedResultPayload;
 }
 
 export type GameSessionPhase =

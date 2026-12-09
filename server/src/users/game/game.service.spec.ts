@@ -99,10 +99,109 @@ describe('GameService', () => {
     });
   });
 
-  it('submits answer and updates score inside transaction', async () => {
+  it('submits answer and updates score inside transaction (and reuses active question cache)', async () => {
     const txAnswerCreate = vi.fn().mockResolvedValue({ id: 1 });
     const txParticipantUpdate = vi.fn().mockResolvedValue({ id: 10 });
     const transactionMock = vi.fn().mockResolvedValue([]);
+    const roomsFindUnique = vi.fn().mockResolvedValue({
+      id: 5,
+      code: 'RM-101',
+      status: 'playing',
+      current_question_index: 0,
+      question_started_at: new Date(Date.now() - 5000),
+      time_per_question: 20,
+      quiz_set: {
+        questions: [
+          {
+            id: 99,
+            base_points: 1000,
+            time_limit_sec: 20,
+            choices: [
+              { id: 1001, is_correct: true },
+              { id: 1002, is_correct: false },
+            ],
+          },
+        ],
+      },
+      participants: [
+        {
+          id: 10,
+          is_connected: true,
+          user: { role: 'user' },
+        },
+        {
+          id: 11,
+          is_connected: true,
+          user: { role: 'user' },
+        },
+      ],
+    });
+    const participantFindUnique = vi
+      .fn()
+      .mockResolvedValueOnce({
+        id: 10,
+        left_at: null,
+        score: 500,
+        current_streak: 1,
+        max_streak: 1,
+      })
+      .mockResolvedValueOnce({
+        id: 11,
+        left_at: null,
+        score: 0,
+        current_streak: 0,
+        max_streak: 0,
+      });
+    const answersFindMany = vi.fn().mockResolvedValue([]);
+
+    const prisma = {
+      rooms: {
+        findUnique: roomsFindUnique,
+      },
+      player_answers: {
+        create: txAnswerCreate,
+        findMany: answersFindMany,
+      },
+      room_participants: {
+        findUnique: participantFindUnique,
+        update: txParticipantUpdate,
+      },
+      $transaction: transactionMock,
+    } as unknown as PrismaService;
+
+    const svc = new GameService(prisma);
+    const res1 = await svc.submitAnswer({
+      code: 'rm-101',
+      userId: 42,
+      questionId: 99,
+      choiceId: 1001,
+    });
+
+    expect(res1.ack).toEqual({
+      questionId: 99,
+      choiceId: 1001,
+    });
+    expect(res1.answersCount).toBe(1);
+    expect(res1.totalPlayers).toBe(2);
+    expect(res1.allAnswered).toBe(false);
+    expect(transactionMock).toHaveBeenCalledTimes(1);
+
+    // Second answer in the same question should hit active question cache (no extra rooms.findUnique or player_answers.findMany)
+    const res2 = await svc.submitAnswer({
+      code: 'RM-101',
+      userId: 43,
+      questionId: 99,
+      choiceId: 1002,
+    });
+
+    expect(res2.answersCount).toBe(2);
+    expect(res2.allAnswered).toBe(true);
+    expect(roomsFindUnique).toHaveBeenCalledTimes(1);
+    expect(answersFindMany).toHaveBeenCalledTimes(1);
+    expect(participantFindUnique).toHaveBeenCalledTimes(2);
+  });
+
+  it('maps Prisma P2002 unique constraint error to duplicate answer message', async () => {
     const prisma = {
       rooms: {
         findUnique: vi.fn().mockResolvedValue({
@@ -110,7 +209,7 @@ describe('GameService', () => {
           code: 'RM-101',
           status: 'playing',
           current_question_index: 0,
-          question_started_at: new Date(Date.now() - 5000),
+          question_started_at: new Date(),
           time_per_question: 20,
           quiz_set: {
             questions: [
@@ -118,55 +217,67 @@ describe('GameService', () => {
                 id: 99,
                 base_points: 1000,
                 time_limit_sec: 20,
-                choices: [
-                  { id: 1001, is_correct: true },
-                  { id: 1002, is_correct: false },
-                ],
+                choices: [{ id: 1001, is_correct: true }],
               },
             ],
           },
           participants: [
-            {
-              id: 10,
-              user_id: 42,
-              score: 500,
-              current_streak: 1,
-              max_streak: 1,
-              is_connected: true,
-              user: { id: 42, role: 'user' },
-            },
+            { id: 10, is_connected: true, user: { role: 'user' } },
           ],
         }),
       },
       player_answers: {
-        findUnique: vi.fn().mockResolvedValue(null),
-        create: txAnswerCreate,
-        findMany: vi.fn().mockResolvedValue([{ participant_id: 10 }]),
+        create: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
       },
       room_participants: {
-        update: txParticipantUpdate,
+        findUnique: vi.fn().mockResolvedValue({
+          id: 10,
+          left_at: null,
+          score: 0,
+          current_streak: 0,
+          max_streak: 0,
+        }),
+        update: vi.fn(),
       },
-      $transaction: transactionMock,
+      $transaction: vi.fn().mockRejectedValue({ code: 'P2002' }),
     } as unknown as PrismaService;
 
     const svc = new GameService(prisma);
-    const res = await svc.submitAnswer({
-      code: 'rm-101',
-      userId: 42,
-      questionId: 99,
-      choiceId: 1001,
-    });
-
-    expect(res.ack).toEqual({
-      questionId: 99,
-      choiceId: 1001,
-    });
-    expect(res.answersCount).toBe(1);
-    expect(res.allAnswered).toBe(true);
-    expect(transactionMock).toHaveBeenCalledTimes(1);
+    await expect(
+      svc.submitAnswer({
+        code: 'RM-101',
+        userId: 42,
+        questionId: 99,
+        choiceId: 1001,
+      }),
+    ).rejects.toThrow('คุณได้ส่งคำตอบสำหรับข้อนี้ไปแล้ว');
   });
 
-  it('reveals correctPlayers sorted fastest-first when finishing a question', async () => {
+  it('reveals correctCount and caps correctPlayers to top 20 sorted fastest-first', async () => {
+    const participants = Array.from({ length: 25 }, (_, i) => ({
+      id: i + 1,
+      user_id: i + 100,
+      score: 1000 - i * 10,
+      correct_count: 1,
+      answered_count: 1,
+      current_streak: 1,
+      previous_rank: null,
+      user: {
+        id: i + 100,
+        name: `ผู้เล่น ${i + 1}`,
+        departments: { name: 'IT' },
+      },
+    }));
+
+    const answers = participants.map((p, i) => ({
+      participant_id: p.id,
+      choice_id: 1001,
+      is_correct: true,
+      points_earned: 1000 - i * 10,
+      response_time_ms: (25 - i) * 100,
+    }));
+
     const prisma = {
       rooms: {
         findUnique: vi.fn().mockResolvedValue({
@@ -186,76 +297,11 @@ describe('GameService', () => {
               },
             ],
           },
-          participants: [
-            {
-              id: 10,
-              user_id: 1,
-              score: 1200,
-              correct_count: 1,
-              answered_count: 1,
-              current_streak: 1,
-              previous_rank: null,
-              user: {
-                id: 1,
-                name: 'สมชาย',
-                departments: { name: 'ออกแบบ' },
-              },
-            },
-            {
-              id: 11,
-              user_id: 2,
-              score: 950,
-              correct_count: 1,
-              answered_count: 1,
-              current_streak: 1,
-              previous_rank: null,
-              user: {
-                id: 2,
-                name: 'สมหญิง',
-                departments: { name: 'QC' },
-              },
-            },
-            {
-              id: 12,
-              user_id: 3,
-              score: 0,
-              correct_count: 0,
-              answered_count: 1,
-              current_streak: 0,
-              previous_rank: null,
-              user: {
-                id: 3,
-                name: 'สมปอง',
-                departments: { name: 'HR' },
-              },
-            },
-          ],
+          participants,
         }),
       },
       player_answers: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            participant_id: 11,
-            choice_id: 1001,
-            is_correct: true,
-            points_earned: 950,
-            response_time_ms: 4200,
-          },
-          {
-            participant_id: 10,
-            choice_id: 1001,
-            is_correct: true,
-            points_earned: 1200,
-            response_time_ms: 1800,
-          },
-          {
-            participant_id: 12,
-            choice_id: 1002,
-            is_correct: false,
-            points_earned: 0,
-            response_time_ms: 3000,
-          },
-        ]),
+        findMany: vi.fn().mockResolvedValue(answers),
       },
       room_participants: {
         updateMany: vi.fn(),
@@ -267,9 +313,93 @@ describe('GameService', () => {
 
     expect(ended).not.toBeNull();
     expect(ended!.correctChoiceId).toBe(1001);
-    expect(ended!.correctPlayers).toHaveLength(2);
-    expect(ended!.correctPlayers[0].name).toBe('สมชาย');
-    expect(ended!.correctPlayers[1].name).toBe('สมหญิง');
-    expect(ended!.totalPlayers).toBe(3);
+    expect(ended!.correctCount).toBe(25);
+    expect(ended!.correctPlayers).toHaveLength(20);
+    expect(ended!.correctPlayers[0].name).toBe('ผู้เล่น 25');
+    expect(ended!.correctPlayers[0].responseTimeMs).toBe(100);
+    expect(ended!.totalPlayers).toBe(25);
+  });
+
+  it('uses bulk rank update and returns podium result when finishing the last question', async () => {
+    const executeRawMock = vi.fn().mockResolvedValue(4);
+    const roomUpdateMock = vi.fn().mockResolvedValue({});
+    const transactionMock = vi.fn().mockResolvedValue([]);
+
+    const prisma = {
+      rooms: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 5,
+          code: 'RM-101',
+          title: 'ทายลายพรม',
+          status: 'playing',
+          current_question_index: 0,
+          time_per_question: 20,
+          quiz_set: {
+            questions: [
+              {
+                id: 99,
+                question_text: 'Q1',
+                image_url: null,
+                base_points: 1000,
+                time_limit_sec: 20,
+                choices: [{ id: 1001, choice_index: 0, choice_text: 'A', is_correct: true }],
+              },
+            ],
+          },
+          participants: [
+            {
+              id: 10,
+              score: 3000,
+              correct_count: 3,
+              is_connected: true,
+              user: { id: 1, name: 'หนึ่ง', role: 'user', departments: { name: 'ออกแบบ' } },
+            },
+            {
+              id: 11,
+              score: 2500,
+              correct_count: 2,
+              is_connected: true,
+              user: { id: 2, name: 'สอง', role: 'user', departments: { name: 'QC' } },
+            },
+            {
+              id: 12,
+              score: 2000,
+              correct_count: 2,
+              is_connected: true,
+              user: { id: 3, name: 'สาม', role: 'user', departments: { name: 'HR' } },
+            },
+            {
+              id: 13,
+              score: 1000,
+              correct_count: 1,
+              is_connected: true,
+              user: { id: 4, name: 'สี่', role: 'user', departments: { name: 'IT' } },
+            },
+          ],
+        }),
+        update: roomUpdateMock,
+      },
+      $executeRaw: executeRawMock,
+      $transaction: transactionMock,
+    } as unknown as PrismaService;
+
+    const svc = new GameService(prisma);
+    const next = await svc.advanceToNextQuestion('RM-101');
+
+    expect(next.finished).toBe(true);
+    if (next.finished) {
+      expect(next.code).toBe('RM-101');
+      expect(next.result.room.status).toBe('finished');
+      expect(next.result.totalPlayers).toBe(4);
+      expect(next.result.podium).toHaveLength(3);
+      expect(next.result.podium[0]).toMatchObject({
+        rank: 1,
+        name: 'หนึ่ง',
+        score: 3000,
+        isCurrentUser: false,
+      });
+    }
+    expect(executeRawMock).toHaveBeenCalledTimes(1);
+    expect(transactionMock).toHaveBeenCalledTimes(1);
   });
 });
