@@ -1,0 +1,95 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: carpet-games-mysql
+    restart: unless-stopped
+    command:
+      - --max-connections=${MYSQL_MAX_CONNECTIONS:-500}
+      - --innodb-buffer-pool-size=${MYSQL_INNODB_BUFFER_POOL_SIZE:-256M}
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-carpet_game}
+      MYSQL_USER: ${MYSQL_USER:-carpet_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/carpet_game.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --protocol=tcp -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - carpet-network
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: carpet-games-server
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: mysql://${MYSQL_USER:-carpet_user}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-carpet_game}?allowPublicKeyRetrieval=true
+      DB_POOL_LIMIT: ${DB_POOL_LIMIT:-35}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+    expose:
+      - "3000"
+    networks:
+      - carpet-network
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    container_name: carpet-games-client
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    ports:
+      - "${CLIENT_PORT:-80}:80"
+    networks:
+      - carpet-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: carpet-games-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - "${PHPMYADMIN_BIND:-127.0.0.1}:${PHPMYADMIN_PORT:-8080}:80"
+    networks:
+      - carpet-network
+
+volumes:
+  mysql_data:
+
+networks:
+  carpet-network:
+    driver: bridge

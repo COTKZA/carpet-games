@@ -1,8 +1,11 @@
+import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import ResultContaniner from "@/layouts/users/ResultContaniner";
 import { useUserRoomResult } from "@/services/users/rooms.service";
+import type { PodiumWinner, RoomResultResponse } from "@/types/users";
 import { getAvatarBg } from "@/utils/adminData";
 import { CheckCircle2, Crown, Home, Trophy } from "lucide-react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
 const renderMedalBadge = (rank: 1 | 2 | 3) => {
@@ -37,17 +40,65 @@ const renderMedalBadge = (rank: 1 | 2 | 3) => {
 
 const Result = () => {
   const navigate = useNavigate();
-  const { code } = useGameSession();
-  const { data: result, isLoading } = useUserRoomResult(code);
+  const { user } = useAuth();
+  const { code, finishedResult, scoreboard } = useGameSession();
+  const { data: apiResult, isLoading } = useUserRoomResult(
+    code,
+    !finishedResult,
+  );
+
+  const currentUserId = user?.id;
+  const scoreboardEntries = scoreboard?.leaderboard;
+
+  const result = useMemo<RoomResultResponse | null>(() => {
+    if (finishedResult) {
+      const podium: PodiumWinner[] = finishedResult.podium.map((winner) => ({
+        ...winner,
+        isCurrentUser: winner.userId === currentUserId,
+      }));
+
+      let myResult: PodiumWinner | null =
+        podium.find((winner) => winner.isCurrentUser) ?? null;
+
+      if (!myResult && currentUserId && scoreboardEntries) {
+        const entry = scoreboardEntries.find(
+          (item) => item.userId === currentUserId || item.isCurrentUser,
+        );
+        if (entry) {
+          myResult = {
+            id: entry.id,
+            userId: entry.userId,
+            rank: entry.rank,
+            name: entry.name,
+            department: entry.department,
+            score: entry.score,
+            correctCount: entry.correctCount,
+            totalQuestions: finishedResult.room.totalQuestions,
+            isCurrentUser: true,
+          };
+        }
+      }
+
+      return {
+        room: finishedResult.room,
+        podium,
+        totalPlayers: finishedResult.totalPlayers,
+        myResult,
+      };
+    }
+
+    return apiResult ?? null;
+  }, [finishedResult, apiResult, scoreboardEntries, currentUserId]);
 
   const first = result?.podium.find((p) => p.rank === 1) ?? null;
   const second = result?.podium.find((p) => p.rank === 2) ?? null;
   const third = result?.podium.find((p) => p.rank === 3) ?? null;
+  const myResult = result?.myResult ?? null;
 
   return (
     <ResultContaniner>
       <section aria-label="แท่นรับรางวัลผู้ชนะ 3 อันดับแรก" className="w-full">
-        {isLoading ? (
+        {isLoading && !result ? (
           <div className="mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#1e2436]/80 p-10 text-center text-sm font-semibold text-white/85">
             กำลังโหลดผลสรุปรางวัล...
           </div>
@@ -180,11 +231,30 @@ const Result = () => {
           </div>
         )}
 
+        {/* Personal Summary Pill */}
+        {myResult && (
+          <div className="mt-5 flex justify-center">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/20 bg-[#1e2436]/85 px-4 py-1.5 text-xs font-bold text-white shadow-sm sm:text-sm">
+              <span className="text-amber-300">อันดับของคุณ #{myResult.rank}</span>
+              <span className="text-white/40">•</span>
+              <span className="tabular-nums">
+                {myResult.score.toLocaleString()} คะแนน
+              </span>
+              <span className="text-white/40">•</span>
+              <span className="text-emerald-300 tabular-nums">
+                ถูก {myResult.correctCount}/{myResult.totalQuestions} ข้อ
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Bottom Action Buttons */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => void navigate(`/score/${code}`)}
+            onClick={() =>
+              void navigate(`/score/${code}`, { state: { from: "result" } })
+            }
             className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Trophy aria-hidden="true" className="h-4 w-4 text-amber-600" />

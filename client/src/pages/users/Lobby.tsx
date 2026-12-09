@@ -1,4 +1,5 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import { useUserRoomDetail } from "@/services/users/rooms.service";
@@ -34,7 +35,12 @@ const Lobby = () => {
   };
 
   return (
-    <header className="relative z-20 mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+    <header className="relative z-30 mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+      {/* Top-right profile avatar button */}
+      <div className="mb-3 flex w-full justify-end lg:absolute lg:top-6 lg:right-8 lg:mb-0 lg:w-auto">
+        <UserProfileMenu />
+      </div>
+
       {/* Top Room Banner matching Kahoot lobby top card */}
       <div className="flex flex-col items-center">
         <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white text-[#1f2433] shadow-[0_16px_40px_rgba(14,18,30,0.38)] sm:flex-row">

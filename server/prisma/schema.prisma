@@ -14,17 +14,19 @@ model departments {
 }
 
 model users {
-  id                Int                 @id @default(autoincrement())
-  employee_id       String?             @unique(map: "employee_id") @db.VarChar(10)
-  name              String?             @db.VarChar(255)
-  department_id     Int?
-  role              users_role?         @default(user)
-  created_at        DateTime            @default(now()) @db.Timestamp(0)
-  updated_at        DateTime            @default(now()) @updatedAt @db.Timestamp(0)
-  quiz_sets         quiz_sets[]
-  room_participants room_participants[]
-  hosted_rooms      rooms[]             @relation("RoomHost")
-  departments       departments?        @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_1")
+  id                                              Int                 @id @default(autoincrement())
+  employee_id                                     String?             @unique(map: "employee_id") @db.VarChar(10)
+  name                                            String?             @db.VarChar(255)
+  department_id                                   Int?
+  role                                            users_role?         @default(user)
+  created_at                                      DateTime            @default(now()) @db.Timestamp(0)
+  updated_at                                      DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+  lucky_draws_lucky_draws_drawn_by_user_idTousers lucky_draws[]       @relation("lucky_draws_drawn_by_user_idTousers")
+  lucky_draws_lucky_draws_user_idTousers          lucky_draws[]       @relation("lucky_draws_user_idTousers")
+  quiz_sets                                       quiz_sets[]
+  room_participants                               room_participants[]
+  hosted_rooms                                    rooms[]             @relation("RoomHost")
+  departments                                     departments?        @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_1")
 
   @@index([department_id], map: "department_id")
 }
@@ -98,6 +100,7 @@ model rooms {
   finished_at            DateTime?           @db.Timestamp(0)
   created_at             DateTime            @default(now()) @db.Timestamp(0)
   updated_at             DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+  lucky_draws            lucky_draws[]
   answers                player_answers[]
   participants           room_participants[]
   host                   users?              @relation("RoomHost", fields: [host_user_id], references: [id])
@@ -153,6 +156,43 @@ model player_answers {
   @@index([choice_id], map: "player_answers_choice_id_fkey")
 }
 
+model lucky_draws {
+  id                                        Int                            @id @default(autoincrement())
+  prize_id                                  Int
+  user_id                                   Int
+  room_id                                   Int?
+  eligibility_source                        lucky_draws_eligibility_source @default(both)
+  status                                    lucky_draws_status             @default(confirmed)
+  drawn_by_user_id                          Int?
+  drawn_at                                  DateTime                       @default(now()) @db.Timestamp(0)
+  users_lucky_draws_drawn_by_user_idTousers users?                         @relation("lucky_draws_drawn_by_user_idTousers", fields: [drawn_by_user_id], references: [id])
+  lucky_prizes                              lucky_prizes                   @relation(fields: [prize_id], references: [id], onDelete: Cascade)
+  rooms                                     rooms?                         @relation(fields: [room_id], references: [id])
+  users_lucky_draws_user_idTousers          users                          @relation("lucky_draws_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([drawn_at])
+  @@index([drawn_by_user_id], map: "lucky_draws_drawn_by_user_id_fkey")
+  @@index([prize_id, status])
+  @@index([room_id])
+  @@index([user_id, status])
+}
+
+model lucky_prizes {
+  id          Int           @id @default(autoincrement())
+  name        String        @db.VarChar(255)
+  description String?       @db.Text
+  quantity    Int           @default(1) @db.UnsignedInt
+  sort_order  Int           @default(0) @db.UnsignedInt
+  is_active   Boolean       @default(true)
+  deleted_at  DateTime?     @db.Timestamp(0)
+  created_at  DateTime      @default(now()) @db.Timestamp(0)
+  updated_at  DateTime      @default(now()) @db.Timestamp(0)
+  lucky_draws lucky_draws[]
+
+  @@index([deleted_at])
+  @@index([is_active, sort_order])
+}
+
 enum users_role {
   user
   admin
@@ -163,4 +203,15 @@ enum room_status {
   open
   playing
   finished
+}
+
+enum lucky_draws_eligibility_source {
+  online
+  participants
+  both
+}
+
+enum lucky_draws_status {
+  confirmed
+  cancelled
 }

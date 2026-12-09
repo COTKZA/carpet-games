@@ -1,4 +1,5 @@
 import cmtLogo from "@/assets/cmt-logo.png";
+import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import GameContaniner from "@/layouts/users/GameContaniner";
@@ -8,8 +9,10 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  Loader2,
   Maximize2,
   Trophy,
+  WifiOff,
   XCircle,
 } from "lucide-react";
 
@@ -84,10 +87,12 @@ const renderShape = (shape: (typeof CHOICE_THEMES)[number]["shape"]) => {
 const Game = () => {
   const { user } = useAuth();
   const {
+    isConnected,
     activeQuestion,
     timeLeft,
     answersCount,
     myAnswer,
+    pendingChoiceId,
     questionEnded,
     phase,
     submitAnswer,
@@ -109,6 +114,9 @@ const Game = () => {
   if (!activeQuestion) {
     return (
       <GameContaniner>
+        <header className="relative z-30 flex justify-end px-4 pt-4 sm:px-6">
+          <UserProfileMenu />
+        </header>
         <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#323b55] border-t-transparent" />
           <p className="mt-4 text-base font-bold text-[#1f2433]">
@@ -124,16 +132,33 @@ const Game = () => {
 
   const { question, questionNumber, totalQuestions } = activeQuestion;
   const hasAnswered = myAnswer !== null && myAnswer.questionId === question.id;
+  const isSubmitting = pendingChoiceId !== null && !hasAnswered;
 
   const myRevealResult = isRevealing
     ? (questionEnded.playerResults.find((r) => r.userId === user?.id) ?? null)
     : null;
-  const correctPlayers = isRevealing ? questionEnded.correctPlayers : [];
+  const totalCorrectCount = isRevealing
+    ? (questionEnded.correctCount ?? questionEnded.correctPlayers.length)
+    : 0;
+  const visibleCorrectPlayers = isRevealing
+    ? questionEnded.correctPlayers.slice(0, 20)
+    : [];
 
   return (
     <GameContaniner>
+      {/* Reconnecting Banner */}
+      {!isConnected && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="relative z-40 flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-bold text-[#1f2433]"
+        >
+          <WifiOff aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span>กำลังเชื่อมต่อห้องแข่งขันใหม่...</span>
+        </div>
+      )}
       {/* Top Question Header Bar */}
-      <header className="relative flex min-h-18 items-center justify-center border-b border-[#dfe3ee] bg-white px-14 py-4 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-20">
+      <header className="relative z-30 flex min-h-18 items-center justify-center border-b border-[#dfe3ee] bg-white py-4 pr-28 pl-4 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-32">
         <span className="absolute left-4 hidden rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55] sm:inline-flex">
           ข้อ {questionNumber} / {totalQuestions}
         </span>
@@ -142,14 +167,18 @@ const Game = () => {
           {question.text}
         </h1>
 
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          aria-label="ขยายเต็มหน้าจอ"
-          className="absolute right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
-        >
-          <Maximize2 aria-hidden="true" className="h-4 w-4" />
-        </button>
+        <div className="absolute right-4 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label="ขยายเต็มหน้าจอ"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
+          >
+            <Maximize2 aria-hidden="true" className="h-4 w-4" />
+          </button>
+
+          <UserProfileMenu />
+        </div>
       </header>
 
       {/* Center Arena: Timer | Media Frame or Correct Players Reveal | Action & Answers Count */}
@@ -220,15 +249,20 @@ const Game = () => {
               <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#dfe3ee] bg-white shadow-[0_14px_34px_rgba(16,24,40,0.14)]">
                 {/* Reveal Header: Personal Result + Correct Count */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8ebf4] bg-[#f4f6fb] px-5 py-3.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Trophy
                       aria-hidden="true"
                       className="h-5 w-5 text-amber-500"
                     />
                     <h2 className="text-sm font-bold text-[#1f2433] sm:text-base">
-                      ผู้ตอบถูกในข้อนี้ ({correctPlayers.length} /{" "}
-                      {questionEnded.totalPlayers} คน)
+                      ผู้ตอบถูกในข้อนี้ ({totalCorrectCount.toLocaleString()} /{" "}
+                      {questionEnded.totalPlayers.toLocaleString()} คน)
                     </h2>
+                    {totalCorrectCount > 20 && (
+                      <span className="rounded-full bg-[#e6eaf4] px-2 py-0.5 text-[11px] font-bold text-[#323b55]">
+                        Top 20 ที่ตอบเร็วที่สุด
+                      </span>
+                    )}
                   </div>
 
                   {myRevealResult?.isCorrect ? (
@@ -258,15 +292,15 @@ const Game = () => {
                   )}
                 </div>
 
-                {/* List of Players Who Answered Correctly */}
+                {/* List of Players Who Answered Correctly (Top 20 Fastest) */}
                 <div className="max-h-60 overflow-y-auto p-4">
-                  {correctPlayers.length === 0 ? (
+                  {visibleCorrectPlayers.length === 0 ? (
                     <p className="py-6 text-center text-sm font-semibold text-[#667085]">
                       ยังไม่มีผู้ตอบถูกในข้อนี้
                     </p>
                   ) : (
                     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {correctPlayers.map((player, idx) => {
+                      {visibleCorrectPlayers.map((player, idx) => {
                         const isMe = player.userId === user?.id;
                         const speedSec = (player.responseTimeMs / 1000).toFixed(
                           1,
@@ -399,16 +433,26 @@ const Game = () => {
                   </div>
                 </div>
 
-                {hasAnswered && (
+                {isSubmitting ? (
                   <div className="inline-flex items-center gap-2 rounded-full bg-[#323b55] px-5 py-2 text-xs font-bold text-white shadow-sm sm:text-sm">
-                    <CheckCircle2
+                    <Loader2
                       aria-hidden="true"
-                      className="h-4 w-4 text-emerald-300"
+                      className="h-4 w-4 animate-spin text-amber-300"
                     />
-                    <span>
-                      บันทึกคำตอบแล้ว รอทุกคนตอบครบหรือหมดเวลาเพื่อดูเฉลย...
-                    </span>
+                    <span>กำลังส่งคำตอบ...</span>
                   </div>
+                ) : (
+                  hasAnswered && (
+                    <div className="inline-flex items-center gap-2 rounded-full bg-[#323b55] px-5 py-2 text-xs font-bold text-white shadow-sm sm:text-sm">
+                      <CheckCircle2
+                        aria-hidden="true"
+                        className="h-4 w-4 text-emerald-300"
+                      />
+                      <span>
+                        บันทึกคำตอบแล้ว รอทุกคนตอบครบหรือหมดเวลาเพื่อดูเฉลย...
+                      </span>
+                    </div>
+                  )
                 )}
               </>
             )}
@@ -454,12 +498,14 @@ const Game = () => {
             {question.choices.map((choice) => {
               const theme =
                 CHOICE_THEMES[choice.choiceIndex % CHOICE_THEMES.length];
-              const isSelected = hasAnswered && myAnswer.choiceId === choice.id;
+              const isSelected =
+                (hasAnswered && myAnswer.choiceId === choice.id) ||
+                (isSubmitting && pendingChoiceId === choice.id);
               const isCorrectChoice =
                 isRevealing && questionEnded.correctChoiceId === choice.id;
               const isDimmed =
                 (isRevealing && !isCorrectChoice) ||
-                (!isRevealing && hasAnswered && !isSelected);
+                (!isRevealing && (hasAnswered || isSubmitting) && !isSelected);
               const statCount = isRevealing
                 ? (questionEnded.choiceStats.find(
                     (s) => s.choiceId === choice.id,
@@ -470,10 +516,12 @@ const Game = () => {
                 <button
                   key={choice.id}
                   type="button"
-                  disabled={hasAnswered || isRevealing || timeLeft <= 0}
+                  disabled={
+                    hasAnswered || isSubmitting || isRevealing || timeLeft <= 0
+                  }
                   onClick={() => submitAnswer(question.id, choice.id)}
                   className={`flex min-h-20 w-full items-center justify-between gap-4 rounded-md px-5 py-4 text-left text-white transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1f24] sm:min-h-24 sm:px-6 ${theme.bgClass} ${theme.shadowClass} ${
-                    hasAnswered || isRevealing
+                    hasAnswered || isSubmitting || isRevealing
                       ? "cursor-default"
                       : "cursor-pointer active:translate-y-0.5"
                   } ${isDimmed ? "opacity-45" : "opacity-100"} ${

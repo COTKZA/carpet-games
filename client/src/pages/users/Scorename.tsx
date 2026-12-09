@@ -14,14 +14,52 @@ import { useState } from "react";
 
 const PAGE_SIZE = 5;
 
+type PaginationItem = number | "ellipsis-left" | "ellipsis-right";
+
+const getPaginationItems = (
+  currentPage: number,
+  totalPages: number,
+): PaginationItem[] => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items: PaginationItem[] = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+
+  if (windowStart > 2) {
+    items.push("ellipsis-left");
+  }
+
+  for (let page = windowStart; page <= windowEnd; page++) {
+    items.push(page);
+  }
+
+  if (windowEnd < totalPages - 1) {
+    items.push("ellipsis-right");
+  }
+
+  items.push(totalPages);
+  return items;
+};
+
 const Score = () => {
   const { user } = useAuth();
   const { code, scoreboard } = useGameSession();
-  const { data: fallback, isLoading } = useUserRoomLeaderboard(code);
+  const { data: fallback, isLoading } = useUserRoomLeaderboard(
+    code,
+    !scoreboard,
+  );
   const [currentPage, setCurrentPage] = useState(1);
 
   const players = scoreboard?.leaderboard ?? fallback?.players ?? [];
   const roomTitle = scoreboard?.roomTitle ?? fallback?.room.title ?? "";
+
+  const currentUserEntry =
+    players.find(
+      (player) => player.isCurrentUser || player.userId === user?.id,
+    ) ?? null;
 
   const totalPages = Math.max(1, Math.ceil(players.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -29,6 +67,7 @@ const Score = () => {
   const visiblePlayers = players.slice(startIndex, startIndex + PAGE_SIZE);
   const rangeStart = players.length > 0 ? startIndex + 1 : 0;
   const rangeEnd = Math.min(startIndex + PAGE_SIZE, players.length);
+  const paginationItems = getPaginationItems(safePage, totalPages);
 
   const handlePrevPage = () => {
     setCurrentPage((prev) => Math.max(1, prev - 1));
@@ -47,9 +86,49 @@ const Score = () => {
           <span>สรุปผลคะแนนสูงสุด{roomTitle ? ` — ${roomTitle}` : ""}</span>
         </span>
         <span className="text-white/80 tabular-nums">
-          อันดับที่ {rangeStart}–{rangeEnd} จาก {players.length} คน
+          อันดับที่ {rangeStart}–{rangeEnd} จาก{" "}
+          {players.length.toLocaleString()} คน
         </span>
       </div>
+
+      {/* Pinned Current User Rank Card */}
+      {currentUserEntry && (
+        <div
+          aria-label="อันดับของคุณ"
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-300/60 bg-[#323b55]/95 px-4 py-3 text-white shadow-[0_10px_26px_rgba(14,18,30,0.36)] sm:px-5"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="rounded-lg bg-amber-300 px-2.5 py-1 font-['Fredoka','Anuphan',system-ui,sans-serif] text-sm font-bold text-[#1f2433] tabular-nums">
+              #{currentUserEntry.rank}
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold tracking-wide text-amber-200">
+                  อันดับของคุณ
+                </span>
+                <span className="truncate text-sm font-bold text-white sm:text-base">
+                  {currentUserEntry.name}
+                </span>
+              </div>
+              <p className="truncate text-[11px] font-medium text-white/75">
+                {currentUserEntry.department}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-lg font-bold text-amber-200 tabular-nums sm:text-xl">
+              {currentUserEntry.score.toLocaleString()}
+            </span>
+            {currentUserEntry.climbed && (
+              <ArrowUp
+                aria-label="อันดับเพิ่มขึ้น"
+                className="h-4 w-4 stroke-[2.75] text-emerald-300"
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 5-Row Scoreboard Stack */}
       <section aria-label="อันดับผู้ได้คะแนนสูงสุด">
@@ -193,25 +272,40 @@ const Score = () => {
             <span>ก่อนหน้า</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            {Array.from({ length: totalPages }, (_, index) => {
-              const pageNumber = index + 1;
-              const isActive = pageNumber === safePage;
+          <span className="rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white tabular-nums sm:hidden">
+            หน้า {safePage} / {totalPages}
+          </span>
+
+          <div className="hidden items-center gap-1.5 sm:flex">
+            {paginationItems.map((item) => {
+              if (typeof item !== "number") {
+                return (
+                  <span
+                    key={item}
+                    aria-hidden="true"
+                    className="flex h-9 w-7 items-center justify-center text-sm font-bold text-white/65"
+                  >
+                    ...
+                  </span>
+                );
+              }
+
+              const isActive = item === safePage;
 
               return (
                 <button
-                  key={pageNumber}
+                  key={item}
                   type="button"
-                  onClick={() => setCurrentPage(pageNumber)}
+                  onClick={() => setCurrentPage(item)}
                   aria-current={isActive ? "page" : undefined}
-                  aria-label={`หน้า ${pageNumber}`}
-                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  aria-label={`หน้า ${item}`}
+                  className={`flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     isActive
                       ? "bg-white text-[#323b55] shadow-[0_4px_12px_rgba(14,18,30,0.34)]"
                       : "bg-white/15 text-white/90 hover:bg-white/25"
                   }`}
                 >
-                  {pageNumber}
+                  {item}
                 </button>
               );
             })}
