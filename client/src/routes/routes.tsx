@@ -1,15 +1,4 @@
 import { GameSessionProvider } from "@/contexts/GameSessionProvider";
-import AdminContainer from "@/layouts/admin/AdminContainer";
-import LuckyDrawLayout from "@/layouts/admin/LuckyDrawLayout";
-import AdminDashboard from "@/pages/admin/Dashboard";
-import AdminEmployees from "@/pages/admin/games/Employees";
-import { LuckyDirectoryView } from "@/pages/admin/lucky-draw/LuckyDirectoryView";
-import { LuckyResultsView } from "@/pages/admin/lucky-draw/LuckyResultsView";
-import { LuckySetupView } from "@/pages/admin/lucky-draw/LuckySetupView";
-import { LuckyStageView } from "@/pages/admin/lucky-draw/LuckyStageView";
-import AdminQuizzes from "@/pages/admin/games/Quizzes";
-import AdminReports from "@/pages/admin/games/Reports";
-import AdminRooms from "@/pages/admin/games/Rooms";
 import Login from "@/pages/auth/Login";
 import NotFound from "@/pages/NotFound";
 import Game from "@/pages/users/Game";
@@ -17,9 +6,33 @@ import Home from "@/pages/users/Home";
 import LobbyPlay from "@/pages/users/LobbyPlay";
 import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
+import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
+import {
+  AdminContainer,
+  AdminDashboard,
+  AdminEmployees,
+  AdminQuizzes,
+  AdminReports,
+  AdminRooms,
+  LuckyDirectoryView,
+  LuckyDrawLayout,
+  LuckyResultsView,
+  LuckySetupView,
+  LuckyStageView,
+} from "./adminLazyPages";
 import GuestGuard from "./GuestGuard";
 import ProtectedRoute from "./ProtectedRoute";
+
+const routeFallback = (
+  <div className="flex min-h-screen items-center justify-center bg-[#f4f6fb]">
+    <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#323b55] border-t-transparent" />
+  </div>
+);
+
+const withSuspense = (node: ReactNode) => (
+  <Suspense fallback={routeFallback}>{node}</Suspense>
+);
 
 const router = createBrowserRouter([
   {
@@ -33,37 +46,37 @@ const router = createBrowserRouter([
     children: [{ path: "/login", Component: Login }],
   },
 
-  // Routes Admin
+  // Routes Admin (lazy-loaded chunks separate from player bundle)
   {
     element: <ProtectedRoute requiredRole="admin" />,
     children: [
       {
         path: "/admin",
-        Component: AdminContainer,
+        element: withSuspense(<AdminContainer />),
         children: [
           {
             index: true,
-            Component: AdminDashboard,
+            element: withSuspense(<AdminDashboard />),
           },
           {
             path: "rooms",
-            Component: AdminRooms,
+            element: withSuspense(<AdminRooms />),
           },
           {
             path: "quizzes",
-            Component: AdminQuizzes,
+            element: withSuspense(<AdminQuizzes />),
           },
           {
             path: "employees",
-            Component: AdminEmployees,
+            element: withSuspense(<AdminEmployees />),
           },
           {
             path: "reports",
-            Component: AdminReports,
+            element: withSuspense(<AdminReports />),
           },
           {
             path: "lucky-draw",
-            Component: LuckyDrawLayout,
+            element: withSuspense(<LuckyDrawLayout />),
             children: [
               {
                 index: true,
@@ -75,19 +88,19 @@ const router = createBrowserRouter([
               },
               {
                 path: "stage",
-                Component: LuckyStageView,
+                element: withSuspense(<LuckyStageView />),
               },
               {
                 path: "directory",
-                Component: LuckyDirectoryView,
+                element: withSuspense(<LuckyDirectoryView />),
               },
               {
                 path: "setup",
-                Component: LuckySetupView,
+                element: withSuspense(<LuckySetupView />),
               },
               {
                 path: "results",
-                Component: LuckyResultsView,
+                element: withSuspense(<LuckyResultsView />),
               },
             ],
           },
