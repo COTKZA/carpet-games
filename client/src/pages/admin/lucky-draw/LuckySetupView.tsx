@@ -30,8 +30,21 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link } from "react-router";
+
+interface QuickAddPrizeFormValues {
+  name: string;
+  quantity: number;
+  tier: PrizeTier;
+}
+
+interface EditParticipantFormValues {
+  employeeId: string;
+  fullName: string;
+  department: string;
+}
 
 type SetupTab = "participants" | "prizes" | "rules";
 
@@ -116,17 +129,34 @@ export function LuckySetupView() {
   // Add / Edit / Delete participant state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
-  const [editEmpId, setEditEmpId] = useState("");
-  const [editFullName, setEditFullName] = useState("");
-  const [editDepartment, setEditDepartment] = useState("");
+  const {
+    register: registerEditParticipant,
+    handleSubmit: handleEditParticipantSubmit,
+    reset: resetEditParticipant,
+  } = useForm<EditParticipantFormValues>({
+    defaultValues: {
+      employeeId: "",
+      fullName: "",
+      department: "",
+    },
+  });
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<number | null>(
     null,
   );
 
-  // Add prize form state
-  const [newPrizeName, setNewPrizeName] = useState("");
-  const [newPrizeCount, setNewPrizeCount] = useState(3);
-  const [newPrizeTier, setNewPrizeTier] = useState<PrizeTier>("small");
+  // Add prize form (react-hook-form)
+  const {
+    register: registerQuickPrize,
+    handleSubmit: handleQuickPrizeSubmit,
+    reset: resetQuickPrize,
+    formState: { errors: quickPrizeErrors },
+  } = useForm<QuickAddPrizeFormValues>({
+    defaultValues: {
+      name: "",
+      quantity: 3,
+      tier: "small",
+    },
+  });
   const [editingPrize, setEditingPrize] = useState<LuckyPrize | null>(null);
   const [confirmDeletePrizeId, setConfirmDeletePrizeId] = useState<
     number | null
@@ -171,40 +201,46 @@ export function LuckySetupView() {
   const startEditParticipant = (user: LuckyEligibleUser) => {
     setConfirmDeleteUserId(null);
     setEditingUserId(user.id);
-    setEditEmpId(user.employeeId === "-" ? "" : user.employeeId);
-    setEditFullName(user.fullName);
-    setEditDepartment(
-      user.department === "ไม่ระบุแผนก" ? "" : user.department,
-    );
+    resetEditParticipant({
+      employeeId: user.employeeId === "-" ? "" : user.employeeId,
+      fullName: user.fullName,
+      department: user.department === "ไม่ระบุแผนก" ? "" : user.department,
+    });
   };
 
-  const handleSaveEditParticipant = async () => {
-    if (editingUserId === null || !editFullName.trim()) return;
+  const handleSaveEditParticipant = async (
+    values: EditParticipantFormValues,
+  ) => {
+    if (editingUserId === null || !values.fullName.trim()) return;
     const ok = await updateParticipant(editingUserId, {
-      employeeId: editEmpId.trim() || undefined,
-      fullName: editFullName.trim(),
-      department: editDepartment.trim(),
+      employeeId: values.employeeId.trim() || undefined,
+      fullName: values.fullName.trim(),
+      department: values.department.trim(),
     });
     if (ok) {
       setEditingUserId(null);
     }
   };
 
-  const handleAddPrize = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = newPrizeName.trim();
+  const handleAddPrize = async (values: QuickAddPrizeFormValues) => {
+    const trimmed = values.name.trim();
     if (!trimmed) return;
+    const parsedQuantity = Number.isFinite(values.quantity)
+      ? Math.max(1, Math.floor(values.quantity))
+      : 1;
     const created = await createPrize({
       name: trimmed,
-      quantity: Math.max(1, newPrizeCount),
+      quantity: parsedQuantity,
       sortOrder: prizes.length,
       isActive: true,
     });
     if (created) {
-      setPrizeTier(created.id, newPrizeTier);
-      setNewPrizeName("");
-      setNewPrizeCount(3);
-      setNewPrizeTier("small");
+      setPrizeTier(created.id, values.tier);
+      resetQuickPrize({
+        name: "",
+        quantity: 3,
+        tier: "small",
+      });
     }
   };
 
@@ -545,8 +581,7 @@ export function LuckySetupView() {
                                   type="text"
                                   maxLength={10}
                                   aria-label="แก้ไขรหัสพนักงาน"
-                                  value={editEmpId}
-                                  onChange={(e) => setEditEmpId(e.target.value)}
+                                  {...registerEditParticipant("employeeId")}
                                   className="h-8 w-28 rounded-lg border border-[#cbd2e1] bg-white px-2 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none"
                                 />
                               ) : (
@@ -559,10 +594,10 @@ export function LuckySetupView() {
                                   type="text"
                                   maxLength={255}
                                   aria-label="แก้ไขชื่อ-นามสกุล"
-                                  value={editFullName}
-                                  onChange={(e) =>
-                                    setEditFullName(e.target.value)
-                                  }
+                                  {...registerEditParticipant("fullName", {
+                                    required: true,
+                                    validate: (v) => v.trim().length > 0,
+                                  })}
                                   className="h-8 w-full min-w-[160px] rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none"
                                 />
                               ) : (
@@ -585,10 +620,7 @@ export function LuckySetupView() {
                                   list="lucky-departments-datalist"
                                   maxLength={255}
                                   aria-label="แก้ไขแผนก"
-                                  value={editDepartment}
-                                  onChange={(e) =>
-                                    setEditDepartment(e.target.value)
-                                  }
+                                  {...registerEditParticipant("department")}
                                   className="h-8 w-full min-w-[140px] rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none"
                                 />
                               ) : (
@@ -645,12 +677,11 @@ export function LuckySetupView() {
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
                                     type="button"
-                                    disabled={
-                                      isMutatingParticipant ||
-                                      !editFullName.trim()
-                                    }
+                                    disabled={isMutatingParticipant}
                                     onClick={() =>
-                                      void handleSaveEditParticipant()
+                                      void handleEditParticipantSubmit(
+                                        handleSaveEditParticipant,
+                                      )()
                                     }
                                     title="บันทึกการแก้ไข"
                                     aria-label="บันทึกการแก้ไข"
@@ -779,36 +810,51 @@ export function LuckySetupView() {
         <div className="space-y-5">
           {/* Quick Add Prize Form */}
           <form
-            onSubmit={(e) => void handleAddPrize(e)}
+            onSubmit={(e) => void handleQuickPrizeSubmit(handleAddPrize)(e)}
+            noValidate
             className="rounded-2xl border border-[#e2e6f0] bg-white p-5 shadow-[0_4px_18px_rgba(14,18,30,0.05)]"
           >
             <div className="mb-3.5 text-sm font-bold text-[#1f2433]">
               เพิ่มรายการรางวัล
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-              <input
-                type="text"
-                value={newPrizeName}
-                onChange={(e) => setNewPrizeName(e.target.value)}
-                placeholder="ชื่อรางวัล เช่น ทองคำ 1 สลึง, iPad Air, บัตรกำนัล 1,000 บาท..."
-                required
-                className="h-10 rounded-lg border border-[#d6dce8] bg-[#f8f9fc] px-3.5 text-xs font-medium text-[#1f2433] placeholder:text-[#8a94a6] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 sm:col-span-5"
-              />
+              <div className="sm:col-span-5">
+                <input
+                  type="text"
+                  placeholder="ชื่อรางวัล เช่น ทองคำ 1 สลึง, iPad Air, บัตรกำนัล 1,000 บาท..."
+                  aria-invalid={Boolean(quickPrizeErrors.name)}
+                  {...registerQuickPrize("name", {
+                    required: "กรุณาระบุชื่อรางวัล",
+                    validate: (value) =>
+                      value.trim().length > 0 || "กรุณาระบุชื่อรางวัล",
+                  })}
+                  className={`h-10 w-full rounded-lg border bg-[#f8f9fc] px-3.5 text-xs font-medium text-[#1f2433] placeholder:text-[#8a94a6] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 ${
+                    quickPrizeErrors.name
+                      ? "border-rose-400 focus:border-rose-500"
+                      : "border-[#d6dce8] focus:border-[#323b55]"
+                  }`}
+                />
+                {quickPrizeErrors.name && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    {quickPrizeErrors.name.message}
+                  </p>
+                )}
+              </div>
               <input
                 type="number"
                 min={1}
                 max={1000}
-                value={newPrizeCount}
-                onChange={(e) =>
-                  setNewPrizeCount(Math.max(1, Number(e.target.value) || 1))
-                }
                 aria-label="จำนวนรางวัล"
+                {...registerQuickPrize("quantity", {
+                  valueAsNumber: true,
+                  min: 1,
+                  max: 1000,
+                })}
                 className="tabular-nums h-10 rounded-lg border border-[#d6dce8] bg-[#f8f9fc] px-3 text-xs font-semibold text-[#1f2433] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 sm:col-span-2"
               />
               <select
-                value={newPrizeTier}
-                onChange={(e) => setNewPrizeTier(e.target.value as PrizeTier)}
                 aria-label="ระดับเอฟเฟกต์รางวัล"
+                {...registerQuickPrize("tier")}
                 className="h-10 rounded-lg border border-[#d6dce8] bg-[#f8f9fc] px-3 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 sm:col-span-3"
               >
                 <option value="small">เล็ก (Small)</option>
@@ -817,7 +863,7 @@ export function LuckySetupView() {
               </select>
               <button
                 type="submit"
-                disabled={isMutatingPrize || !newPrizeName.trim()}
+                disabled={isMutatingPrize}
                 aria-busy={isMutatingPrize}
                 className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_1px_2px_rgba(14,18,30,0.2)] transition enabled:hover:bg-[#272f45] enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 sm:text-sm"
               >

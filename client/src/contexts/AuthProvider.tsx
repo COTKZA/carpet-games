@@ -1,31 +1,28 @@
-import { disconnectGameSocket } from "@/lib/socket";
-import { loginAuth, logoutAuth, meAuth } from "@/services/auth/auth.service";
+import { getApiErrorMessage } from "@/lib/api";
+import { disconnectGameSocket, disconnectVoteSocket } from "@/lib/socket";
+import {
+  AUTH_ME_KEY,
+  meAuth,
+  useAuthMeQuery,
+  useLoginAuthMutation,
+  useLogoutAuthMutation,
+  type AuthUser,
+  type LoginCredentials,
+} from "@/services/auth/auth.service";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
   type ReactNode,
 } from "react";
 
-interface User {
-  id: number;
-  employee_id: string;
-  name: string;
-  department: string;
-  role: "user" | "admin";
-}
-
 interface AuthState {
   isAuthenticated: boolean;
-  user: User | null;
+  user: AuthUser | null;
   isAuthLoading: boolean;
   error: string | null;
-}
-
-interface LoginCredentials {
-  employee_id: string;
 }
 
 interface AuthContextType extends AuthState {
@@ -41,61 +38,58 @@ interface Props {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 const AuthProvider = ({ children }: Props) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthLoading, setisAuthLoading] = useState<boolean>(true);
+  const queryClient = useQueryClient();
+  const meQuery = useAuthMeQuery();
+  const loginMutation = useLoginAuthMutation();
+  const logoutMutation = useLogoutAuthMutation();
+
   const [error, setError] = useState<string | null>(null);
 
+  const user = meQuery.data ?? null;
+  const isAuthenticated = Boolean(user);
+  const isAuthLoading =
+    meQuery.isPending || loginMutation.isPending || logoutMutation.isPending;
+
   const checkAuth = useCallback(async (): Promise<boolean> => {
-    setisAuthLoading(true);
     try {
-      const res = await meAuth();
-      if (res.data) {
-        setIsAuthenticated(true);
-        setUser(res.data);
-        setisAuthLoading(false);
-        setError(null);
-        return true;
-      }
+      const nextUser = await queryClient.fetchQuery({
+        queryKey: AUTH_ME_KEY,
+        queryFn: meAuth,
+        staleTime: 0,
+      });
+      setError(null);
+      return Boolean(nextUser);
     } catch {
-      setIsAuthenticated(false);
-      setUser(null);
-      setisAuthLoading(false);
       setError(null);
+      return false;
     }
-    return false;
-  }, []);
+  }, [queryClient]);
 
-  useEffect(() => {
-    void checkAuth();
-  }, [checkAuth]);
+  const login = useCallback(
+    async (credentials: LoginCredentials): Promise<void> => {
+      try {
+        setError(null);
+        disconnectGameSocket();
+        disconnectVoteSocket();
+        await loginMutation.mutateAsync(credentials);
+      } catch (err: unknown) {
+        setError(getApiErrorMessage(err, "ไม่สามารถเข้าสู่ระบบได้"));
+        throw err;
+      }
+    },
+    [loginMutation],
+  );
 
-  const login = async (credentials: LoginCredentials): Promise<void> => {
-    setisAuthLoading(true);
+  const logout = useCallback(async (): Promise<void> => {
     try {
-      disconnectGameSocket();
-      await loginAuth(credentials);
-      await checkAuth();
-    } catch (err: any) {
-      setisAuthLoading(false);
-      setError(err.response?.data?.error ?? null);
-      throw err;
-    }
-  };
-
-  const logout = async (): Promise<void> => {
-    try {
-      disconnectGameSocket();
-      await logoutAuth();
-      setIsAuthenticated(false);
-      setUser(null);
-      setisAuthLoading(false);
       setError(null);
-    } catch (err: any) {
-      setisAuthLoading(false);
-      setError(err.response?.data?.error ?? null);
+      disconnectGameSocket();
+      disconnectVoteSocket();
+      await logoutMutation.mutateAsync();
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "ไม่สามารถออกจากระบบได้"));
     }
-  };
+  }, [logoutMutation]);
 
   return (
     <AuthContext.Provider

@@ -33,6 +33,8 @@ COPY --chown=bun:bun --from=builder /app/dist ./dist
 COPY --chown=bun:bun --from=builder /app/prisma ./prisma
 COPY --chown=bun:bun --from=builder /app/prisma7.config.ts ./prisma7.config.ts
 
+RUN mkdir -p /app/uploads/votes && chown -R bun:bun /app/uploads
+
 USER bun
 
 EXPOSE 3000

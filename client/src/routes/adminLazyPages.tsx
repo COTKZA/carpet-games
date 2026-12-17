@@ -33,3 +33,9 @@ export const LuckyResultsView = lazy(() =>
     default: m.LuckyResultsView,
   })),
 );
+export const AdminVoteResults = lazy(
+  () => import("@/pages/admin/vote/VoteResults"),
+);
+export const AdminVoteManage = lazy(
+  () => import("@/pages/admin/vote/VoteManage"),
+);
