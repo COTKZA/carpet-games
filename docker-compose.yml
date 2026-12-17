@@ -12,12 +12,13 @@ services:
         soft: 65535
         hard: 65535
     environment:
-      NODE_ENV: production
+      NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       DB_POOL_LIMIT: ${DB_POOL_LIMIT:-35}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8083}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
     expose:
       - "3000"
     volumes:

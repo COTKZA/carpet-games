@@ -15,10 +15,21 @@ export class AuthService {
   ) {}
 
   private getCookieOptions(): CookieOptions {
-    const isProd = process.env.NODE_ENV === 'production';
+    const secureEnv = process.env.COOKIE_SECURE?.trim().toLowerCase();
+    const isSecure =
+      secureEnv === 'true'
+        ? true
+        : secureEnv === 'false'
+          ? false
+          : process.env.FRONTEND_URL
+            ? process.env.FRONTEND_URL.trim()
+                .toLowerCase()
+                .startsWith('https://')
+            : process.env.NODE_ENV === 'production';
+
     return {
       httpOnly: true,
-      secure: isProd,
+      secure: isSecure,
       sameSite: 'lax',
       path: '/',
     };
