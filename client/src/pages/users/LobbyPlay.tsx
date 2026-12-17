@@ -2,15 +2,59 @@ import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import LobbyContaniner from "@/layouts/users/LobbyContaniner";
 import { useUserRoomDetail } from "@/services/users/rooms.service";
+import type { LobbyPlayer } from "@/types/users";
 import { getAvatarBg } from "@/utils/adminData";
+import { Users } from "lucide-react";
+import { useMemo, useState } from "react";
+
+const INITIAL_VISIBLE_OTHERS = 50;
+const LOAD_MORE_STEP = 50;
 
 const LobbyPlay = () => {
   const { user } = useAuth();
   const { code, lobby, isConnected, lastError } = useGameSession();
-  const { data: roomDetail } = useUserRoomDetail(code);
+  const { data: roomDetail } = useUserRoomDetail(code, !lobby);
+  const [visibleOtherLimit, setVisibleOtherLimit] = useState(
+    INITIAL_VISIBLE_OTHERS,
+  );
 
-  const players = lobby?.players ?? roomDetail?.players ?? [];
+  const players = useMemo(
+    () => lobby?.players ?? roomDetail?.players ?? [],
+    [lobby?.players, roomDetail?.players],
+  );
+  const totalPlayerCount =
+    lobby?.playerCount ?? roomDetail?.playerCount ?? players.length;
   const rounds = lobby?.room.rounds ?? roomDetail?.rounds ?? 0;
+
+  const { currentUserPlayer, visibleOtherPlayers, totalOtherPlayers } =
+    useMemo(() => {
+      let mine: LobbyPlayer | null = null;
+      const others: LobbyPlayer[] = [];
+
+      for (const player of players) {
+        if (player.userId === user?.id || player.isCurrentUser) {
+          mine = player;
+        } else {
+          others.push(player);
+        }
+      }
+
+      const latestOthers =
+        others.length > visibleOtherLimit
+          ? others.slice(-visibleOtherLimit).reverse()
+          : [...others].reverse();
+
+      return {
+        currentUserPlayer: mine,
+        visibleOtherPlayers: latestOthers,
+        totalOtherPlayers: others.length,
+      };
+    }, [players, user?.id, visibleOtherLimit]);
+
+  const displayedCount =
+    (currentUserPlayer ? 1 : 0) + visibleOtherPlayers.length;
+  const hiddenCount = Math.max(0, totalPlayerCount - displayedCount);
+  const canLoadMoreLocal = totalOtherPlayers > visibleOtherPlayers.length;
 
   return (
     <LobbyContaniner>
@@ -37,59 +81,111 @@ const LobbyPlay = () => {
             {lastError}
           </p>
         )}
+
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1 text-xs font-bold text-white/95 tabular-nums">
+          <Users aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
+          <span>ผู้เล่นในห้องทั้งหมด {totalPlayerCount.toLocaleString()} คน</span>
+        </div>
       </div>
 
       {/* Joined Players Roster Grid */}
       <section
         aria-label="รายชื่อผู้เล่นในห้อง"
-        className="mt-7 flex flex-1 flex-col justify-center"
+        className="mt-6 flex flex-1 flex-col items-center justify-center gap-5"
       >
-        {players.length === 0 ? (
+        {totalPlayerCount === 0 ? (
           <p className="text-center text-sm font-medium text-white/75">
             ยังไม่มีผู้เล่นเข้าร่วมห้องในขณะนี้
           </p>
         ) : (
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-3.5">
-            {players.map((player) => {
-              const isCurrentUser = player.userId === user?.id;
-              const initial = player.name.trim().charAt(0).toUpperCase();
-              const avatarBg = getAvatarBg(player.userId);
-
-              return (
+          <>
+            {/* Pinned Current User Card */}
+            {currentUserPlayer && (
+              <div className="flex justify-center">
                 <div
-                  key={player.userId}
-                  className={`inline-flex items-center gap-3 rounded-xl border px-4 py-2.5 shadow-[0_8px_22px_rgba(14,18,30,0.3)] transition hover:-translate-y-0.5 ${
-                    isCurrentUser
-                      ? "border-white/70 bg-[#414c6d]/95 ring-2 ring-white/25"
-                      : "border-white/12 bg-[#1e2436]/80 hover:bg-[#272f45]/90"
-                  } ${!player.isConnected ? "opacity-60" : ""}`}
+                  className={`inline-flex items-center gap-3 rounded-xl border border-white/70 bg-[#414c6d]/95 px-4 py-2.5 shadow-[0_8px_22px_rgba(14,18,30,0.3)] ring-2 ring-white/25 ${
+                    !currentUserPlayer.isConnected ? "opacity-60" : ""
+                  }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 text-sm font-bold text-white shadow-sm ${avatarBg}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 text-sm font-bold text-white shadow-sm ${getAvatarBg(currentUserPlayer.userId)}`}
                   >
-                    {initial}
+                    {currentUserPlayer.name.trim().charAt(0).toUpperCase()}
                   </span>
 
                   <div className="min-w-0 text-left">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-white sm:text-base">
-                        {player.name}
+                        {currentUserPlayer.name}
                       </span>
-                      {isCurrentUser && (
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#323b55]">
-                          คุณ
-                        </span>
-                      )}
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#323b55]">
+                        คุณ
+                      </span>
                     </div>
                     <p className="text-[11px] font-medium text-white/75">
-                      {player.department}
+                      {currentUserPlayer.department}
                     </p>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            )}
+
+            {/* Other Players (Capped to 50 Latest by Default) */}
+            {visibleOtherPlayers.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-3.5">
+                {visibleOtherPlayers.map((player) => {
+                  const initial = player.name.trim().charAt(0).toUpperCase();
+                  const avatarBg = getAvatarBg(player.userId);
+
+                  return (
+                    <div
+                      key={player.userId}
+                      className={`inline-flex items-center gap-3 rounded-xl border border-white/12 bg-[#1e2436]/80 px-4 py-2.5 shadow-[0_8px_22px_rgba(14,18,30,0.3)] transition hover:-translate-y-0.5 hover:bg-[#272f45]/90 ${
+                        !player.isConnected ? "opacity-60" : ""
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 text-sm font-bold text-white shadow-sm ${avatarBg}`}
+                      >
+                        {initial}
+                      </span>
+
+                      <div className="min-w-0 text-left">
+                        <span className="block text-sm font-bold text-white sm:text-base">
+                          {player.name}
+                        </span>
+                        <p className="text-[11px] font-medium text-white/75">
+                          {player.department}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Hidden Players Summary & Optional Load More */}
+            {hiddenCount > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <span className="rounded-full border border-white/20 bg-[#1e2436]/85 px-4 py-1.5 text-xs font-bold text-white/90 tabular-nums">
+                  + อีก {hiddenCount.toLocaleString()} คนในห้อง
+                </span>
+                {canLoadMoreLocal && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleOtherLimit((prev) => prev + LOAD_MORE_STEP)
+                    }
+                    className="cursor-pointer rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
+                  >
+                    ดูเพิ่มเติม (+{LOAD_MORE_STEP})
+                  </button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </section>
     </LobbyContaniner>

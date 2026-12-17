@@ -3,6 +3,13 @@ services:
     image: mysql:8.4
     container_name: carpet-games-mysql
     restart: unless-stopped
+    command:
+      - --max-connections=${MYSQL_MAX_CONNECTIONS:-500}
+      - --innodb-buffer-pool-size=${MYSQL_INNODB_BUFFER_POOL_SIZE:-256M}
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-carpet_game}
       MYSQL_USER: ${MYSQL_USER:-carpet_user}
@@ -29,10 +36,15 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     environment:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: mysql://${MYSQL_USER:-carpet_user}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-carpet_game}?allowPublicKeyRetrieval=true
+      DB_POOL_LIMIT: ${DB_POOL_LIMIT:-35}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
     expose:
@@ -51,6 +63,10 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     ports:
       - "${CLIENT_PORT:-80}:80"
     networks:
@@ -67,7 +83,7 @@ services:
       PMA_HOST: mysql
       PMA_PORT: 3306
     ports:
-      - "${PHPMYADMIN_PORT:-8080}:80"
+      - "${PHPMYADMIN_BIND:-127.0.0.1}:${PHPMYADMIN_PORT:-8080}:80"
     networks:
       - carpet-network
 

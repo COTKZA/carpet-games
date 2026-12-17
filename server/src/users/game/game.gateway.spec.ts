@@ -1,0 +1,291 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { JwtService } from '@nestjs/jwt';
+import type { Server, Socket } from 'socket.io';
+import type { PrismaService } from '../../prisma/prisma.service.js';
+import { GameGateway } from './game.gateway.js';
+import type { GameService, LobbyPayload } from './game.service.js';
+
+function createLobbyPayload(code: string, playerCount: number): LobbyPayload {
+  return {
+    room: {
+      id: 1,
+      code,
+      title: 'Test Room',
+      quizSet: 'Quiz 1',
+      rounds: 3,
+      timePerQuestion: 20,
+      estimatedMinutes: 1,
+      maxPlayers: null,
+      status: 'open',
+      isLocked: false,
+      currentQuestionIndex: 0,
+    },
+    playerCount,
+    players: [],
+  };
+}
+
+describe('GameGateway', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('authenticates socket in afterInit middleware and caches user lookup', async () => {
+    const verifyAsync = vi.fn().mockResolvedValue({
+      sub: 7,
+      employee_id: 'EMP007',
+      role: 'user',
+    });
+    const findUnique = vi.fn().mockResolvedValue({
+      id: 7,
+      employee_id: 'EMP007',
+      name: 'เจมส์',
+      role: 'user',
+      departments: { name: 'IT' },
+    });
+
+    const gateway = new GameGateway(
+      { normalizeCode: (c: string) => c.trim().toUpperCase() } as unknown as GameService,
+      { verifyAsync } as unknown as JwtService,
+      { users: { findUnique } } as unknown as PrismaService,
+    );
+
+    let registeredMiddleware:
+      | ((socket: Socket, next: (err?: Error) => void) => void)
+      | null = null;
+    const mockServer = {
+      use: vi.fn((fn: (socket: Socket, next: (err?: Error) => void) => void) => {
+        registeredMiddleware = fn;
+      }),
+    } as unknown as Server;
+
+    gateway.afterInit(mockServer);
+    expect(registeredMiddleware).not.toBeNull();
+
+    const makeSocket = (cookie?: string) =>
+      ({
+        id: 'sock-1',
+        handshake: { headers: { cookie } },
+        data: {},
+      }) as unknown as Socket;
+
+    // 1) Missing cookie rejects
+    const noCookieErr = await new Promise<Error | undefined>((resolve) => {
+      registeredMiddleware!(makeSocket(undefined), (err) => resolve(err));
+    });
+    expect(noCookieErr).toBeInstanceOf(Error);
+    expect(noCookieErr?.message).toContain('เข้าสู่ระบบ');
+
+    // 2) First valid socket hits DB and attaches user
+    const sock1 = makeSocket('access_token=valid-jwt');
+    const err1 = await new Promise<Error | undefined>((resolve) => {
+      registeredMiddleware!(sock1, (err) => resolve(err));
+    });
+    expect(err1).toBeUndefined();
+    expect((sock1.data as { user?: { id: number } }).user?.id).toBe(7);
+    expect(findUnique).toHaveBeenCalledTimes(1);
+
+    // 3) Second socket for same user hits in-memory cache (no extra DB query)
+    const sock2 = makeSocket('access_token=valid-jwt');
+    const err2 = await new Promise<Error | undefined>((resolve) => {
+      registeredMiddleware!(sock2, (err) => resolve(err));
+    });
+    expect(err2).toBeUndefined();
+    expect((sock2.data as { user?: { id: number } }).user?.id).toBe(7);
+    expect(findUnique).toHaveBeenCalledTimes(1);
+
+    gateway.onModuleDestroy();
+  });
+
+  it('batches lobby:updated broadcasts while sending immediately to joining client', async () => {
+    vi.useFakeTimers();
+
+    const roomEmit = vi.fn();
+    const roomsListEmit = vi.fn();
+    const mockServer = {
+      to: vi.fn((channel: string) => ({
+        emit: channel === 'rooms:list' ? roomsListEmit : roomEmit,
+      })),
+    } as unknown as Server;
+
+    const joinRoom = vi
+      .fn()
+      .mockResolvedValueOnce(createLobbyPayload('RM-101', 1))
+      .mockResolvedValueOnce(createLobbyPayload('RM-101', 2));
+
+    const gateway = new GameGateway(
+      {
+        normalizeCode: (c: string) => c.trim().toUpperCase(),
+        joinRoom,
+      } as unknown as GameService,
+      {} as unknown as JwtService,
+      {} as unknown as PrismaService,
+    );
+    gateway.server = mockServer;
+
+    const makeClient = (id: number) => {
+      const emit = vi.fn();
+      const client = {
+        id: `s-${id}`,
+        data: {
+          user: {
+            id,
+            employee_id: `LOAD00${id}`,
+            name: `Bot ${id}`,
+            department: 'IT',
+            role: 'user',
+          },
+        },
+        join: vi.fn().mockResolvedValue(undefined),
+        leave: vi.fn().mockResolvedValue(undefined),
+        emit,
+      } as unknown as Parameters<GameGateway['handleJoinRoom']>[0];
+      return { client, emit };
+    };
+
+    const { client: c1, emit: c1Emit } = makeClient(1);
+    const { client: c2, emit: c2Emit } = makeClient(2);
+
+    await gateway.handleJoinRoom(c1, { code: 'RM-101' });
+    await gateway.handleJoinRoom(c2, { code: 'RM-101' });
+
+    // Both clients got immediate unicast lobby:updated
+    expect(c1Emit).toHaveBeenCalledWith(
+      'lobby:updated',
+      expect.objectContaining({ playerCount: 1 }),
+    );
+    expect(c2Emit).toHaveBeenCalledWith(
+      'lobby:updated',
+      expect.objectContaining({ playerCount: 2 }),
+    );
+    // Room-wide broadcast has NOT fired yet
+    expect(roomEmit).not.toHaveBeenCalled();
+
+    // After throttle window, room-wide lobby:updated fires ONCE with latest payload
+    vi.advanceTimersByTime(400);
+    expect(roomEmit).toHaveBeenCalledTimes(1);
+    expect(roomEmit).toHaveBeenCalledWith(
+      'lobby:updated',
+      expect.objectContaining({ playerCount: 2 }),
+    );
+
+    gateway.onModuleDestroy();
+  });
+
+  it('throttles game:answers_count and emits game:finished with result payload', async () => {
+    vi.useFakeTimers();
+
+    const roomEmit = vi.fn();
+    const mockServer = {
+      to: vi.fn(() => ({ emit: roomEmit })),
+    } as unknown as Server;
+
+    const submitAnswer = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ack: { questionId: 99, choiceId: 1001 },
+        answersCount: 1,
+        totalPlayers: 10,
+        allAnswered: false,
+      })
+      .mockResolvedValueOnce({
+        ack: { questionId: 99, choiceId: 1002 },
+        answersCount: 2,
+        totalPlayers: 10,
+        allAnswered: false,
+      });
+
+    const finishedResult = {
+      room: {
+        id: 1,
+        code: 'RM-101',
+        title: 'Test Room',
+        status: 'finished' as const,
+        totalQuestions: 3,
+        finishedAt: '2026-12-08T10:00:00.000Z',
+      },
+      podium: [],
+      totalPlayers: 10,
+    };
+
+    const advanceToNextQuestion = vi.fn().mockResolvedValue({
+      finished: true,
+      code: 'RM-101',
+      result: finishedResult,
+    });
+
+    const gateway = new GameGateway(
+      {
+        normalizeCode: (c: string) => c.trim().toUpperCase(),
+        submitAnswer,
+        advanceToNextQuestion,
+      } as unknown as GameService,
+      {} as unknown as JwtService,
+      {} as unknown as PrismaService,
+    );
+    gateway.server = mockServer;
+
+    // Put room in question phase via internal map for test
+    (gateway as unknown as { roomPhases: Map<string, string> }).roomPhases.set(
+      'RM-101',
+      'question',
+    );
+
+    const playerClient = {
+      id: 'p-1',
+      data: {
+        user: {
+          id: 10,
+          employee_id: 'LOAD010',
+          name: 'Bot 10',
+          department: 'IT',
+          role: 'user',
+        },
+      },
+      emit: vi.fn(),
+    } as unknown as Parameters<GameGateway['handleSubmitAnswer']>[0];
+
+    await gateway.handleSubmitAnswer(playerClient, {
+      code: 'RM-101',
+      questionId: 99,
+      choiceId: 1001,
+    });
+    await gateway.handleSubmitAnswer(playerClient, {
+      code: 'RM-101',
+      questionId: 99,
+      choiceId: 1002,
+    });
+
+    expect(roomEmit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
+    expect(roomEmit).toHaveBeenCalledTimes(1);
+    expect(roomEmit).toHaveBeenCalledWith('game:answers_count', {
+      questionId: 99,
+      answersCount: 2,
+      totalPlayers: 10,
+    });
+
+    // Admin finishes game -> game:finished includes result
+    const adminClient = {
+      id: 'admin-1',
+      data: {
+        user: {
+          id: 1,
+          employee_id: 'ADMIN',
+          name: 'Admin',
+          department: 'IT',
+          role: 'admin',
+        },
+      },
+      emit: vi.fn(),
+    } as unknown as Parameters<GameGateway['handleNextQuestion']>[0];
+
+    await gateway.handleNextQuestion(adminClient, { code: 'RM-101' });
+    expect(roomEmit).toHaveBeenCalledWith('game:finished', {
+      code: 'RM-101',
+      result: finishedResult,
+    });
+
+    gateway.onModuleDestroy();
+  });
+});

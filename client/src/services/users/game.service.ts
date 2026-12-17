@@ -5,6 +5,8 @@ import { USER_ROOMS_KEY } from "@/services/users/rooms.service";
 import type {
   AnswerAckPayload,
   AnswersCountPayload,
+  GameFinishedPayload,
+  GameFinishedResultPayload,
   GameSessionPhase,
   LiveQuestionPayload,
   LobbySocketPayload,
@@ -20,13 +22,22 @@ export function useRoomsRealtimeSync() {
 
   useEffect(() => {
     const socket = getGameSocket();
+    let debounceTimer: number | null = null;
+
     const handleConnect = () => {
       socket.emit("rooms:subscribe");
     };
     const handleRoomsUpdated = () => {
-      void queryClient.invalidateQueries({ queryKey: USER_ROOMS_KEY });
-      void queryClient.invalidateQueries({ queryKey: ADMIN_ROOMS_KEY });
-      void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_KEY });
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      const jitterMs = 300 + Math.floor(Math.random() * 1200);
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        void queryClient.invalidateQueries({ queryKey: USER_ROOMS_KEY });
+        void queryClient.invalidateQueries({ queryKey: ADMIN_ROOMS_KEY });
+        void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_KEY });
+      }, jitterMs);
     };
 
     socket.on("connect", handleConnect);
@@ -39,6 +50,9 @@ export function useRoomsRealtimeSync() {
     }
 
     return () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
       socket.off("connect", handleConnect);
       socket.off("rooms:updated", handleRoomsUpdated);
       if (socket.connected) {
@@ -56,8 +70,10 @@ export interface GameSocketState {
   timeLeft: number;
   answersCount: number;
   myAnswer: AnswerAckPayload | null;
+  pendingChoiceId: number | null;
   questionEnded: QuestionEndedPayload | null;
   scoreboard: ScoreboardPayload | null;
+  finishedResult: GameFinishedResultPayload | null;
   lastError: string | null;
   leaveRoom: () => void;
   toggleLock: () => void;
@@ -90,10 +106,16 @@ export function useGameRoomSocket(
   const [timeLeft, setTimeLeft] = useState(0);
   const [answersCount, setAnswersCount] = useState(0);
   const [myAnswer, setMyAnswer] = useState<AnswerAckPayload | null>(null);
+  const [pendingChoiceId, setPendingChoiceId] = useState<number | null>(null);
   const [questionEnded, setQuestionEnded] =
     useState<QuestionEndedPayload | null>(null);
   const [scoreboard, setScoreboard] = useState<ScoreboardPayload | null>(null);
+  const [finishedResult, setFinishedResult] =
+    useState<GameFinishedResultPayload | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
+
+  const clockOffsetRef = useRef(0);
+  const questionReceivedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!normalizedCode) return;
@@ -124,11 +146,31 @@ export function useGameRoomSocket(
       setActiveQuestion(payload);
       setAnswersCount(payload.answersCount);
       setMyAnswer(null);
+      setPendingChoiceId(null);
       setQuestionEnded(null);
+      setFinishedResult(null);
       setPhase("question");
 
-      const elapsedSec =
-        (Date.now() - new Date(payload.questionStartedAt).getTime()) / 1000;
+      const nowMs = Date.now();
+      questionReceivedAtRef.current = nowMs;
+
+      if (payload.serverNow) {
+        const serverNowMs = new Date(payload.serverNow).getTime();
+        clockOffsetRef.current = Number.isFinite(serverNowMs)
+          ? nowMs - serverNowMs
+          : 0;
+      } else {
+        clockOffsetRef.current = 0;
+      }
+
+      const startedMs = new Date(payload.questionStartedAt).getTime();
+      const adjustedNowMs = payload.serverNow
+        ? nowMs - clockOffsetRef.current
+        : nowMs;
+      const elapsedSec = Number.isFinite(startedMs)
+        ? Math.max(0, (adjustedNowMs - startedMs) / 1000)
+        : 0;
+
       setTimeLeft(
         Math.max(0, Math.ceil(payload.question.timeLimitSec - elapsedSec)),
       );
@@ -137,6 +179,7 @@ export function useGameRoomSocket(
 
     const handleAnswerAck = (payload: AnswerAckPayload) => {
       setMyAnswer(payload);
+      setPendingChoiceId(null);
     };
 
     const handleAnswersCount = (payload: AnswersCountPayload) => {
@@ -145,6 +188,7 @@ export function useGameRoomSocket(
 
     const handleQuestionEnded = (payload: QuestionEndedPayload) => {
       setQuestionEnded(payload);
+      setPendingChoiceId(null);
       setTimeLeft(0);
       setPhase("reveal");
     };
@@ -155,12 +199,16 @@ export function useGameRoomSocket(
       callbacksRef.current?.onScoreboard?.(payload);
     };
 
-    const handleFinished = (payload: { code: string }) => {
+    const handleFinished = (payload: GameFinishedPayload) => {
+      if (payload.result) {
+        setFinishedResult(payload.result);
+      }
       setPhase("finished");
       callbacksRef.current?.onFinished?.(payload.code);
     };
 
     const handleRoomError = (payload: { message: string }) => {
+      setPendingChoiceId(null);
       setLastError(payload.message);
       toastError(payload.message);
     };
@@ -201,9 +249,17 @@ export function useGameRoomSocket(
 
     const startedMs = new Date(activeQuestion.questionStartedAt).getTime();
     const limitSec = activeQuestion.question.timeLimitSec;
+    const hasServerSync = Boolean(activeQuestion.serverNow);
+    const fallbackAnchorMs = questionReceivedAtRef.current ?? Date.now();
 
     const updateTimer = () => {
-      const elapsedSec = (Date.now() - startedMs) / 1000;
+      const nowMs = Date.now();
+      const adjustedNowMs = hasServerSync
+        ? nowMs - clockOffsetRef.current
+        : nowMs;
+      const elapsedSec = Number.isFinite(startedMs)
+        ? Math.max(0, (adjustedNowMs - startedMs) / 1000)
+        : Math.max(0, (nowMs - fallbackAnchorMs) / 1000);
       const remaining = Math.max(0, Math.ceil(limitSec - elapsedSec));
       setTimeLeft(remaining);
     };
@@ -236,6 +292,7 @@ export function useGameRoomSocket(
   const submitAnswer = useCallback(
     (questionId: number, choiceId: number) => {
       if (!normalizedCode) return;
+      setPendingChoiceId(choiceId);
       const socket = getGameSocket();
       socket.emit("game:submit_answer", {
         code: normalizedCode,
@@ -272,8 +329,10 @@ export function useGameRoomSocket(
     timeLeft,
     answersCount,
     myAnswer,
+    pendingChoiceId,
     questionEnded,
     scoreboard,
+    finishedResult,
     lastError,
     leaveRoom,
     toggleLock,

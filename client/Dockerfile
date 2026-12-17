@@ -15,6 +15,7 @@ RUN bun run build
 
 FROM nginx:1.31.10-alpine AS runner
 RUN rm -f /etc/nginx/conf.d/default.conf
+COPY nginx.main.conf /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
