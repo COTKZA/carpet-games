@@ -17,7 +17,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       DB_POOL_LIMIT: ${DB_POOL_LIMIT:-35}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8083}
     expose:
       - "3000"
     volumes:
@@ -41,7 +41,7 @@ services:
         soft: 65535
         hard: 65535
     ports:
-      - "${CLIENT_PORT:-80}:80"
+      - "${CLIENT_PORT:-8083}:80"
     networks:
       - carpet-network
 
