@@ -49,6 +49,8 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
     expose:
       - "3000"
+    volumes:
+      - uploads_data:/app/uploads
     networks:
       - carpet-network
 
@@ -89,6 +91,7 @@ services:
 
 volumes:
   mysql_data:
+  uploads_data:
 
 networks:
   carpet-network:

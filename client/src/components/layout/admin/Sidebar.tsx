@@ -6,13 +6,16 @@ import {
   DoorOpen,
   Gamepad2,
   Gift,
+  ImagePlus,
   LayoutDashboard,
+  Radio,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trophy,
   Users,
   UserSearch,
+  Vote,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -25,7 +28,7 @@ interface SidebarProps {
   openRoomsCount: number;
 }
 
-type SidebarGroupId = "game" | "lucky-draw";
+type SidebarGroupId = "game" | "lucky-draw" | "vote";
 
 interface SidebarSubItem {
   to: string;
@@ -104,6 +107,23 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       },
     ],
   },
+  {
+    id: "vote",
+    label: "ระบบโหวต",
+    icon: Vote,
+    items: [
+      {
+        to: "/admin/vote/results",
+        label: "ผลโหวตแบบเรียลไทม์",
+        icon: Radio,
+      },
+      {
+        to: "/admin/vote/manage",
+        label: "จัดการผู้เข้าโหวต",
+        icon: ImagePlus,
+      },
+    ],
+  },
 ];
 
 const Sidebar = ({
@@ -113,15 +133,19 @@ const Sidebar = ({
 }: SidebarProps) => {
   const location = useLocation();
   const isLuckyDrawSection = location.pathname.startsWith("/admin/lucky-draw");
-  const activeGroupId: SidebarGroupId = isLuckyDrawSection
-    ? "lucky-draw"
-    : "game";
+  const isVoteSection = location.pathname.startsWith("/admin/vote");
+  const activeGroupId: SidebarGroupId = isVoteSection
+    ? "vote"
+    : isLuckyDrawSection
+      ? "lucky-draw"
+      : "game";
 
   const [expandedGroups, setExpandedGroups] = useState<
     Record<SidebarGroupId, boolean>
   >({
     game: true,
     "lucky-draw": true,
+    vote: true,
   });
 
   const handleToggleGroup = (groupId: SidebarGroupId) => {
@@ -175,7 +199,7 @@ const Sidebar = ({
               สิทธิ์ผู้ดูแลระบบ
             </p>
             <p className="truncate text-[11px] text-white/65">
-              สร้างเกมและสุ่มรางวัล
+              สร้างเกม สุ่มรางวัล และโหวต
             </p>
           </div>
         </div>

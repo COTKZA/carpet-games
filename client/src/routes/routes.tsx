@@ -6,6 +6,7 @@ import Home from "@/pages/users/Home";
 import LobbyPlay from "@/pages/users/LobbyPlay";
 import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
+import Vote from "@/pages/users/Vote";
 import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 import {
@@ -15,6 +16,8 @@ import {
   AdminQuizzes,
   AdminReports,
   AdminRooms,
+  AdminVoteManage,
+  AdminVoteResults,
   LuckyDirectoryView,
   LuckyDrawLayout,
   LuckyResultsView,
@@ -104,6 +107,23 @@ const router = createBrowserRouter([
               },
             ],
           },
+          {
+            path: "vote",
+            children: [
+              {
+                index: true,
+                element: <Navigate to="results" replace />,
+              },
+              {
+                path: "results",
+                element: withSuspense(<AdminVoteResults />),
+              },
+              {
+                path: "manage",
+                element: withSuspense(<AdminVoteManage />),
+              },
+            ],
+          },
         ],
       },
     ],
@@ -116,6 +136,10 @@ const router = createBrowserRouter([
       {
         path: "/",
         Component: Home,
+      },
+      {
+        path: "/vote",
+        Component: Vote,
       },
       {
         element: <GameSessionProvider />,
