@@ -3,13 +3,15 @@ import { useAuth } from "@/contexts/AuthProvider";
 import {
   Building2,
   ChevronRight,
+  Gamepad2,
   IdCard,
   LogOut,
   ShieldCheck,
   User,
+  Vote,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 
 const Header = () => {
   const { user, logout } = useAuth();
@@ -52,20 +54,53 @@ const Header = () => {
   return (
     <header className="relative z-30 w-full border-b border-white/12 bg-[#1e2436]/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Official The Carpet Maker logo */}
-        <Link
-          to="/"
-          className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-white"
-        >
-          <img
-            src={cmtLogo}
-            alt="The Carpet Maker"
-            className="h-10 w-auto object-contain sm:h-11"
-          />
-          <span className="hidden border-l border-[#a89772]/45 pl-3 text-xs font-bold tracking-[0.16em] text-[#d4c5a3] uppercase sm:inline-block">
-            Games
-          </span>
-        </Link>
+        {/* Official The Carpet Maker logo + Primary Nav */}
+        <div className="flex items-center gap-4 sm:gap-6">
+          <Link
+            to="/"
+            className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <img
+              src={cmtLogo}
+              alt="The Carpet Maker"
+              className="h-10 w-auto object-contain sm:h-11"
+            />
+            <span className="hidden border-l border-[#a89772]/45 pl-3 text-xs font-bold tracking-[0.16em] text-[#d4c5a3] uppercase sm:inline-block">
+              Games
+            </span>
+          </Link>
+
+          <nav aria-label="เมนูหลัก" className="flex items-center gap-1.5">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+                  isActive
+                    ? "bg-white/15 text-white ring-1 ring-[#a89772]/60"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                }`
+              }
+            >
+              <Gamepad2 aria-hidden="true" className="h-4 w-4" />
+              <span>ห้องเกม</span>
+            </NavLink>
+
+            <NavLink
+              to="/vote"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+                  isActive
+                    ? "bg-[#a89772]/25 text-[#f3e6c8] ring-1 ring-[#a89772]/70"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                }`
+              }
+            >
+              <Vote aria-hidden="true" className="h-4 w-4" />
+              <span>โหวต</span>
+            </NavLink>
+          </nav>
+        </div>
 
         {/* Circular profile avatar button & popover */}
         <div ref={menuRef} className="relative">

@@ -1,8 +1,9 @@
 import { io, type Socket } from "socket.io-client";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 let gameSocket: Socket | null = null;
+let voteSocket: Socket | null = null;
 
 export function getGameSocket(): Socket {
   if (!gameSocket) {
@@ -19,5 +20,23 @@ export function disconnectGameSocket() {
   if (gameSocket) {
     gameSocket.disconnect();
     gameSocket = null;
+  }
+}
+
+export function getVoteSocket(): Socket {
+  if (!voteSocket) {
+    voteSocket = io(`${API_URL}/vote`, {
+      withCredentials: true,
+      autoConnect: false,
+      transports: ["websocket", "polling"],
+    });
+  }
+  return voteSocket;
+}
+
+export function disconnectVoteSocket() {
+  if (voteSocket) {
+    voteSocket.disconnect();
+    voteSocket = null;
   }
 }

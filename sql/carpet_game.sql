@@ -2,10 +2,10 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: 143.14.147.149:3306
--- Generation Time: Dec 08, 2026 at 06:14 AM
--- Server version: 8.4.11
--- PHP Version: 8.3.35
+-- Host: localhost:3306
+-- Generation Time: Dec 17, 2026 at 04:07 AM
+-- Server version: 8.0.30
+-- PHP Version: 8.1.10
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -807,6 +807,57 @@ INSERT INTO `users` (`id`, `employee_id`, `name`, `department_id`, `role`, `crea
 (533, '6920042', 'ภานุวัฒน์ บุญเสริม', 23, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (534, '6920026', 'รัญชิดา เขตบำรุง', 25, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08');
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `votes`
+--
+
+CREATE TABLE `votes` (
+  `id` int NOT NULL,
+  `candidate_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `voted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `vote_candidates`
+--
+
+CREATE TABLE `vote_candidates` (
+  `id` int NOT NULL,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by` int DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `vote_settings`
+--
+
+CREATE TABLE `vote_settings` (
+  `id` int NOT NULL DEFAULT '1',
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'กิจกรรมโหวตขวัญใจ',
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `is_open` tinyint(1) NOT NULL DEFAULT '0',
+  `updated_by` int DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `vote_settings`
+--
+
+INSERT INTO `vote_settings` (`id`, `title`, `description`, `is_open`, `updated_by`, `updated_at`) VALUES
+(1, 'กิจกรรมโหวตขวัญใจ', 'เลือกผู้เข้าประกวดที่คุณชื่นชอบ (โหวตได้ 1 คนต่อ 1 สิทธิ์)', 0, 2, '2026-12-16 20:57:12');
+
 --
 -- Indexes for dumped tables
 --
@@ -899,6 +950,31 @@ ALTER TABLE `users`
   ADD KEY `department_id` (`department_id`);
 
 --
+-- Indexes for table `votes`
+--
+ALTER TABLE `votes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `votes_user_id_key` (`user_id`),
+  ADD KEY `votes_candidate_id_idx` (`candidate_id`),
+  ADD KEY `votes_voted_at_idx` (`voted_at`);
+
+--
+-- Indexes for table `vote_candidates`
+--
+ALTER TABLE `vote_candidates`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `vote_candidates_deleted_at_idx` (`deleted_at`),
+  ADD KEY `vote_candidates_created_by_idx` (`created_by`),
+  ADD KEY `vote_candidates_is_active_id_idx` (`is_active`,`id`);
+
+--
+-- Indexes for table `vote_settings`
+--
+ALTER TABLE `vote_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `vote_settings_updated_by_idx` (`updated_by`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -963,6 +1039,18 @@ ALTER TABLE `users`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=535;
 
 --
+-- AUTO_INCREMENT for table `votes`
+--
+ALTER TABLE `votes`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `vote_candidates`
+--
+ALTER TABLE `vote_candidates`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+--
 -- Constraints for dumped tables
 --
 
@@ -1021,6 +1109,25 @@ ALTER TABLE `room_participants`
 --
 ALTER TABLE `users`
   ADD CONSTRAINT `users_ibfk_1` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`);
+
+--
+-- Constraints for table `votes`
+--
+ALTER TABLE `votes`
+  ADD CONSTRAINT `votes_candidate_id_fkey` FOREIGN KEY (`candidate_id`) REFERENCES `vote_candidates` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `votes_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `vote_candidates`
+--
+ALTER TABLE `vote_candidates`
+  ADD CONSTRAINT `vote_candidates_created_by_fkey` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Constraints for table `vote_settings`
+--
+ALTER TABLE `vote_settings`
+  ADD CONSTRAINT `vote_settings_updated_by_fkey` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

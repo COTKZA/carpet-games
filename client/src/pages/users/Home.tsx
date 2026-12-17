@@ -5,6 +5,7 @@ import { useUserRooms } from "@/services/users/rooms.service";
 import type { RoomIcon } from "@/types/admin";
 import { getRoomThemeStyle } from "@/utils/adminData";
 import {
+  ArrowRight,
   Clock,
   Gamepad2,
   Lock,
@@ -13,9 +14,10 @@ import {
   ShieldAlert,
   Sparkles,
   Users,
+  Vote,
   Zap,
 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 const renderGameIcon = (icon: RoomIcon) => {
   const iconClass =
@@ -54,12 +56,23 @@ const Home = () => {
           </p>
         </div>
 
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-[#1e2436]/80 px-4 py-2 text-xs font-bold text-white shadow-[0_6px_18px_rgba(14,18,30,0.28)] sm:text-sm">
-          <span
-            aria-hidden="true"
-            className="h-2.5 w-2.5 rounded-full bg-emerald-400"
-          />
-          <span>เปิดให้เข้าร่วม {openRoomsCount} ห้อง</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/vote"
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d4c5a3]/50 bg-[#a89772]/25 px-4 py-2 text-xs font-bold text-[#f7ecd2] shadow-[0_6px_18px_rgba(14,18,30,0.28)] transition hover:-translate-y-0.5 hover:bg-[#a89772]/35 sm:text-sm"
+          >
+            <Vote aria-hidden="true" className="h-4 w-4 text-[#f3e6c8]" />
+            <span>ไปหน้าโหวตขวัญใจ</span>
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-[#1e2436]/80 px-4 py-2 text-xs font-bold text-white shadow-[0_6px_18px_rgba(14,18,30,0.28)] sm:text-sm">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-full bg-emerald-400"
+            />
+            <span>เปิดให้เข้าร่วม {openRoomsCount} ห้อง</span>
+          </div>
         </div>
       </div>
 

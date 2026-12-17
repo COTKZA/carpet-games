@@ -2,7 +2,7 @@ import { useCreateAdminRoom } from "@/services/admin/rooms.service";
 import type { QuizSet, RoomCoverTheme, RoomIcon } from "@/types/admin";
 import { ROOM_THEME_STYLES } from "@/utils/adminData";
 import { Gamepad2, Infinity as InfinityIcon, Plus, X } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 interface CreateRoomModalProps {
   quizSets: QuizSet[];
@@ -42,8 +42,8 @@ const CreateRoomModal = ({
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors },
   } = useForm<CreateRoomFormValues>({
@@ -60,12 +60,12 @@ const CreateRoomModal = ({
     },
   });
 
-  const isUnlimitedPlayers = watch("isUnlimitedPlayers");
-  const maxPlayers = watch("maxPlayers");
-  const timePerQuestion = watch("timePerQuestion");
-  const status = watch("status");
-  const coverTheme = watch("coverTheme");
-  const icon = watch("icon");
+  const isUnlimitedPlayers = useWatch({ control, name: "isUnlimitedPlayers" });
+  const maxPlayers = useWatch({ control, name: "maxPlayers" });
+  const timePerQuestion = useWatch({ control, name: "timePerQuestion" });
+  const status = useWatch({ control, name: "status" });
+  const coverTheme = useWatch({ control, name: "coverTheme" });
+  const icon = useWatch({ control, name: "icon" });
 
   const onSubmit = (values: CreateRoomFormValues) => {
     const parsedQuizId = Number.parseInt(values.quizSetId, 10);

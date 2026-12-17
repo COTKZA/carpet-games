@@ -4,11 +4,20 @@ import {
 } from "@/services/admin/lucky-draw.service";
 import type { LuckyPrize } from "@/types/admin";
 import { Gift, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
 
 interface PrizeManagerModalProps {
   prize?: LuckyPrize | null;
   onClose: () => void;
+}
+
+interface PrizeFormValues {
+  name: string;
+  description: string;
+  quantity: number;
+  sortOrder: number;
+  isActive: boolean;
 }
 
 const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
@@ -16,11 +25,21 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
   const createMutation = useCreateLuckyPrize();
   const updateMutation = useUpdateLuckyPrize();
 
-  const [name, setName] = useState(prize?.name ?? "");
-  const [description, setDescription] = useState(prize?.description ?? "");
-  const [quantity, setQuantity] = useState(String(prize?.quantity ?? 1));
-  const [sortOrder, setSortOrder] = useState(String(prize?.sortOrder ?? 0));
-  const [isActive, setIsActive] = useState(prize?.isActive ?? true);
+  const minQuantity = prize ? Math.max(1, prize.awardedCount) : 1;
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<PrizeFormValues>({
+    defaultValues: {
+      name: prize?.name ?? "",
+      description: prize?.description ?? "",
+      quantity: prize?.quantity ?? 1,
+      sortOrder: prize?.sortOrder ?? 0,
+      isActive: prize?.isActive ?? true,
+    },
+  });
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
@@ -34,11 +53,16 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    const parsedQuantity = Math.max(1, Number.parseInt(quantity, 10) || 1);
-    const parsedSortOrder = Math.max(0, Number.parseInt(sortOrder, 10) || 0);
+  const onSubmit = (values: PrizeFormValues) => {
+    const trimmedName = values.name.trim();
+    const parsedQuantity = Math.max(
+      minQuantity,
+      Number.isFinite(values.quantity) ? Math.floor(values.quantity) : 1,
+    );
+    const parsedSortOrder = Math.max(
+      0,
+      Number.isFinite(values.sortOrder) ? Math.floor(values.sortOrder) : 0,
+    );
 
     if (!trimmedName) return;
 
@@ -48,10 +72,10 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
           id: prize.id,
           payload: {
             name: trimmedName,
-            description: description.trim(),
+            description: values.description.trim(),
             quantity: parsedQuantity,
             sortOrder: parsedSortOrder,
-            isActive,
+            isActive: values.isActive,
           },
         },
         {
@@ -62,10 +86,10 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
       createMutation.mutate(
         {
           name: trimmedName,
-          description: description.trim() || undefined,
+          description: values.description.trim() || undefined,
           quantity: parsedQuantity,
           sortOrder: parsedSortOrder,
-          isActive,
+          isActive: values.isActive,
         },
         {
           onSuccess: () => onClose(),
@@ -108,7 +132,11 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
+        <form
+          onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+          noValidate
+          className="space-y-4 p-6"
+        >
           <div>
             <label
               htmlFor="prize-name"
@@ -119,13 +147,25 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
             <input
               id="prize-name"
               type="text"
-              required
               maxLength={255}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
               placeholder="เช่น บัตรกำนัล 1,000 บาท, ทองคำ 1 สลึง, iPad"
-              className="h-10 w-full rounded-lg border border-[#d6dce8] bg-white px-3.5 text-sm font-medium text-[#1f2433] placeholder:text-[#8a94a6] focus:border-[#323b55] focus:outline-none"
+              aria-invalid={Boolean(errors.name)}
+              {...register("name", {
+                required: "กรุณาระบุชื่อของรางวัล",
+                validate: (value) =>
+                  value.trim().length > 0 || "กรุณาระบุชื่อของรางวัล",
+              })}
+              className={`h-10 w-full rounded-lg border bg-white px-3.5 text-sm font-medium text-[#1f2433] placeholder:text-[#8a94a6] focus:outline-none ${
+                errors.name
+                  ? "border-rose-400 focus:border-rose-500"
+                  : "border-[#d6dce8] focus:border-[#323b55]"
+              }`}
             />
+            {errors.name && (
+              <p className="mt-1 text-xs font-semibold text-rose-600">
+                {errors.name.message}
+              </p>
+            )}
           </div>
 
           <div>
@@ -139,9 +179,8 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
               id="prize-description"
               rows={2}
               maxLength={1000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
               placeholder="ระบุเงื่อนไขหรือรายละเอียดของรางวัล"
+              {...register("description")}
               className="w-full rounded-lg border border-[#d6dce8] bg-white px-3.5 py-2 text-sm font-medium text-[#1f2433] placeholder:text-[#8a94a6] focus:border-[#323b55] focus:outline-none"
             />
           </div>
@@ -157,17 +196,38 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
               <input
                 id="prize-quantity"
                 type="number"
-                required
-                min={prize ? Math.max(1, prize.awardedCount) : 1}
+                min={minQuantity}
                 max={1000}
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#d6dce8] bg-white px-3.5 text-sm font-semibold text-[#1f2433] tabular-nums focus:border-[#323b55] focus:outline-none"
+                aria-invalid={Boolean(errors.quantity)}
+                {...register("quantity", {
+                  valueAsNumber: true,
+                  required: "กรุณาระบุจำนวนรางวัล",
+                  min: {
+                    value: minQuantity,
+                    message: `ต้องไม่น้อยกว่า ${minQuantity} ชิ้น`,
+                  },
+                  max: {
+                    value: 1000,
+                    message: "ต้องไม่เกิน 1,000 ชิ้น",
+                  },
+                })}
+                className={`h-10 w-full rounded-lg border bg-white px-3.5 text-sm font-semibold text-[#1f2433] tabular-nums focus:outline-none ${
+                  errors.quantity
+                    ? "border-rose-400 focus:border-rose-500"
+                    : "border-[#d6dce8] focus:border-[#323b55]"
+                }`}
               />
-              {prize && prize.awardedCount > 0 && (
-                <p className="mt-1 text-[11px] font-medium text-[#525a6e]">
-                  แจกไปแล้ว {prize.awardedCount} ชิ้น (ต้องไม่น้อยกว่าจำนวนนี้)
+              {errors.quantity ? (
+                <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                  {errors.quantity.message}
                 </p>
+              ) : (
+                prize &&
+                prize.awardedCount > 0 && (
+                  <p className="mt-1 text-[11px] font-medium text-[#525a6e]">
+                    แจกไปแล้ว {prize.awardedCount} ชิ้น (ต้องไม่น้อยกว่าจำนวนนี้)
+                  </p>
+                )
               )}
             </div>
 
@@ -183,8 +243,11 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
                 type="number"
                 min={0}
                 max={9999}
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
+                {...register("sortOrder", {
+                  valueAsNumber: true,
+                  min: 0,
+                  max: 9999,
+                })}
                 className="h-10 w-full rounded-lg border border-[#d6dce8] bg-white px-3.5 text-sm font-semibold text-[#1f2433] tabular-nums focus:border-[#323b55] focus:outline-none"
               />
             </div>
@@ -193,8 +256,7 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
           <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e2e6f0] bg-[#f7f9fc] px-3.5 py-2.5">
             <input
               type="checkbox"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
+              {...register("isActive")}
               className="h-4 w-4 accent-[#323b55]"
             />
             <div>
@@ -218,7 +280,7 @@ const PrizeManagerModal = ({ prize, onClose }: PrizeManagerModalProps) => {
             </button>
             <button
               type="submit"
-              disabled={isPending || !name.trim()}
+              disabled={isPending}
               className="h-10 cursor-pointer rounded-lg bg-[#323b55] px-5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(50,59,85,0.28)] transition hover:bg-[#262d42] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isPending

@@ -5,7 +5,7 @@ import {
 import type { QuizQuestion, QuizSet } from "@/types/admin";
 import { CheckCircle2, HelpCircle, Pencil, Plus, Save, X } from "lucide-react";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 const CHOICE_STYLES = [
   { label: "ตัวเลือกที่ 1", dotClass: "bg-[#e21b3c]" },
@@ -49,8 +49,8 @@ const QuestionModal = ({
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors },
   } = useForm<QuestionFormValues>({
@@ -69,8 +69,8 @@ const QuestionModal = ({
     },
   });
 
-  const watchedCorrectIndex = watch("correctIndex");
-  const watchedQuestionTime = watch("timeLimitSec");
+  const watchedCorrectIndex = useWatch({ control, name: "correctIndex" });
+  const watchedQuestionTime = useWatch({ control, name: "timeLimitSec" });
   const isSaving =
     addQuestionMutation.isPending || updateQuestionMutation.isPending;
 
