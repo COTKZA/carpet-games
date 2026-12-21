@@ -2,10 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { CreateQuestionDto } from './dto/create-question.dto.js';
 import type { CreateQuizSetDto } from './dto/create-quiz-set.dto.js';
+import { QuizImageService } from './quiz-image.service.js';
 
 @Injectable()
 export class AdminQuizzesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly quizImageService: QuizImageService,
+  ) {}
 
   private formatQuestion(question: {
     id: number;
@@ -207,7 +211,13 @@ export class AdminQuizzesService {
   async deleteQuizSet(id: number) {
     const existing = await this.prisma.quiz_sets.findFirst({
       where: { id, deleted_at: null },
-      select: { id: true },
+      select: {
+        id: true,
+        questions: {
+          where: { deleted_at: null },
+          select: { image_url: true },
+        },
+      },
     });
 
     if (!existing) {
@@ -219,13 +229,23 @@ export class AdminQuizzesService {
       data: { deleted_at: new Date() },
     });
 
+    await Promise.all(
+      existing.questions.map((q) =>
+        this.quizImageService.deleteImageByUrl(q.image_url),
+      ),
+    );
+
     return {
       data: { id },
       message: 'ลบชุดคำถามสำเร็จ',
     };
   }
 
-  async addQuestion(quizSetId: number, dto: CreateQuestionDto) {
+  async addQuestion(
+    quizSetId: number,
+    dto: CreateQuestionDto,
+    file?: Express.Multer.File,
+  ) {
     const quizSet = await this.prisma.quiz_sets.findFirst({
       where: { id: quizSetId, deleted_at: null },
       select: { id: true },
@@ -243,119 +263,161 @@ export class AdminQuizzesService {
 
     const nextOrder = (lastQuestion?.order_no ?? 0) + 1;
 
-    const created = await this.prisma.$transaction(async (tx) => {
-      const question = await tx.questions.create({
-        data: {
-          quiz_set_id: quizSetId,
-          question_text: dto.text.trim(),
-          image_url: dto.imageUrl?.trim() || null,
-          time_limit_sec: dto.timeLimitSec,
-          base_points: dto.basePoints ?? 1000,
-          order_no: nextOrder,
-          choices: {
-            create: dto.choices.map((choiceText, index) => ({
-              choice_index: index,
-              choice_text: choiceText.trim(),
-              is_correct: index === dto.correctIndex,
-            })),
+    let uploadedImageUrl: string | undefined;
+    if (file) {
+      uploadedImageUrl = await this.quizImageService.saveAsWebp(file);
+    }
+
+    const resolvedImageUrl = uploadedImageUrl ?? dto.imageUrl?.trim() ?? null;
+
+    try {
+      const created = await this.prisma.$transaction(async (tx) => {
+        const question = await tx.questions.create({
+          data: {
+            quiz_set_id: quizSetId,
+            question_text: dto.text.trim(),
+            image_url: resolvedImageUrl || null,
+            time_limit_sec: dto.timeLimitSec,
+            base_points: dto.basePoints ?? 1000,
+            order_no: nextOrder,
+            choices: {
+              create: dto.choices.map((choiceText, index) => ({
+                choice_index: index,
+                choice_text: choiceText.trim(),
+                is_correct: index === dto.correctIndex,
+              })),
+            },
           },
-        },
-        include: {
-          choices: {
-            orderBy: { choice_index: 'asc' },
+          include: {
+            choices: {
+              orderBy: { choice_index: 'asc' },
+            },
           },
-        },
+        });
+
+        await tx.quiz_sets.update({
+          where: { id: quizSetId },
+          data: { updated_at: new Date() },
+        });
+
+        return question;
       });
 
-      await tx.quiz_sets.update({
-        where: { id: quizSetId },
-        data: { updated_at: new Date() },
-      });
-
-      return question;
-    });
-
-    return {
-      data: this.formatQuestion(created),
-      message: 'เพิ่มคำถามสำเร็จ',
-    };
+      return {
+        data: this.formatQuestion(created),
+        message: 'เพิ่มคำถามสำเร็จ',
+      };
+    } catch (error) {
+      if (uploadedImageUrl) {
+        await this.quizImageService.deleteImageByUrl(uploadedImageUrl);
+      }
+      throw error;
+    }
   }
 
   async updateQuestion(
     quizSetId: number,
     questionId: number,
     dto: CreateQuestionDto,
+    file?: Express.Multer.File,
   ) {
     const existing = await this.prisma.questions.findFirst({
       where: { id: questionId, quiz_set_id: quizSetId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, image_url: true },
     });
 
     if (!existing) {
       throw new NotFoundException('ไม่พบคำถามข้อนี้ในชุดคำถาม');
     }
 
-    const updated = await this.prisma.$transaction(async (tx) => {
-      await tx.questions.update({
-        where: { id: questionId },
-        data: {
-          question_text: dto.text.trim(),
-          image_url: dto.imageUrl?.trim() || null,
-          time_limit_sec: dto.timeLimitSec,
-          ...(dto.basePoints !== undefined
-            ? { base_points: dto.basePoints }
-            : {}),
-        },
-      });
+    let uploadedImageUrl: string | undefined;
+    let nextImageUrl: string | null | undefined;
 
-      await Promise.all(
-        dto.choices.map((choiceText, index) =>
-          tx.question_choices.upsert({
-            where: {
-              question_id_choice_index: {
+    if (file) {
+      uploadedImageUrl = await this.quizImageService.saveAsWebp(file);
+      nextImageUrl = uploadedImageUrl;
+    } else if (dto.removeImage === true) {
+      nextImageUrl = null;
+    } else if (dto.imageUrl !== undefined) {
+      nextImageUrl = dto.imageUrl.trim() || null;
+    }
+
+    try {
+      const updated = await this.prisma.$transaction(async (tx) => {
+        await tx.questions.update({
+          where: { id: questionId },
+          data: {
+            question_text: dto.text.trim(),
+            ...(nextImageUrl !== undefined ? { image_url: nextImageUrl } : {}),
+            time_limit_sec: dto.timeLimitSec,
+            ...(dto.basePoints !== undefined
+              ? { base_points: dto.basePoints }
+              : {}),
+          },
+        });
+
+        await Promise.all(
+          dto.choices.map((choiceText, index) =>
+            tx.question_choices.upsert({
+              where: {
+                question_id_choice_index: {
+                  question_id: questionId,
+                  choice_index: index,
+                },
+              },
+              update: {
+                choice_text: choiceText.trim(),
+                is_correct: index === dto.correctIndex,
+              },
+              create: {
                 question_id: questionId,
                 choice_index: index,
+                choice_text: choiceText.trim(),
+                is_correct: index === dto.correctIndex,
               },
-            },
-            update: {
-              choice_text: choiceText.trim(),
-              is_correct: index === dto.correctIndex,
-            },
-            create: {
-              question_id: questionId,
-              choice_index: index,
-              choice_text: choiceText.trim(),
-              is_correct: index === dto.correctIndex,
-            },
-          }),
-        ),
-      );
+            }),
+          ),
+        );
 
-      await tx.quiz_sets.update({
-        where: { id: quizSetId },
-        data: { updated_at: new Date() },
-      });
+        await tx.quiz_sets.update({
+          where: { id: quizSetId },
+          data: { updated_at: new Date() },
+        });
 
-      return tx.questions.findUniqueOrThrow({
-        where: { id: questionId },
-        include: {
-          choices: {
-            orderBy: { choice_index: 'asc' },
+        return tx.questions.findUniqueOrThrow({
+          where: { id: questionId },
+          include: {
+            choices: {
+              orderBy: { choice_index: 'asc' },
+            },
           },
-        },
+        });
       });
-    });
 
-    return {
-      data: this.formatQuestion(updated),
-      message: 'แก้ไขคำถามสำเร็จ',
-    };
+      if (
+        nextImageUrl !== undefined &&
+        existing.image_url &&
+        existing.image_url !== nextImageUrl
+      ) {
+        await this.quizImageService.deleteImageByUrl(existing.image_url);
+      }
+
+      return {
+        data: this.formatQuestion(updated),
+        message: 'แก้ไขคำถามสำเร็จ',
+      };
+    } catch (error) {
+      if (uploadedImageUrl) {
+        await this.quizImageService.deleteImageByUrl(uploadedImageUrl);
+      }
+      throw error;
+    }
   }
 
   async deleteQuestion(quizSetId: number, questionId: number) {
     const existing = await this.prisma.questions.findFirst({
       where: { id: questionId, quiz_set_id: quizSetId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, image_url: true },
     });
 
     if (!existing) {
@@ -372,6 +434,8 @@ export class AdminQuizzesService {
         data: { updated_at: new Date() },
       }),
     ]);
+
+    await this.quizImageService.deleteImageByUrl(existing.image_url);
 
     return {
       data: { id: questionId },

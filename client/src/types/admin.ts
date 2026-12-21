@@ -64,6 +64,8 @@ export interface CreateQuizSetPayload {
 export interface CreateQuestionPayload {
   text: string;
   imageUrl?: string;
+  imageFile?: File | null;
+  removeImage?: boolean;
   choices: [string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3;
   timeLimitSec: number;

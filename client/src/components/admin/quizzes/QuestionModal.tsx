@@ -1,11 +1,38 @@
+import { resolveUploadImageUrl } from "@/lib/api";
 import {
   useAddQuestion,
   useUpdateQuestion,
 } from "@/services/admin/quizzes.service";
 import type { QuizQuestion, QuizSet } from "@/types/admin";
-import { CheckCircle2, HelpCircle, Pencil, Plus, Save, X } from "lucide-react";
-import { useEffect } from "react";
+import { toastError } from "@/utils/toast";
+import {
+  CheckCircle2,
+  HelpCircle,
+  ImagePlus,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { useForm, useWatch } from "react-hook-form";
+
+const MAX_QUESTION_IMAGE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+]);
+const ALLOWED_IMAGE_EXTENSION_REGEX = /\.(png|jpe?g|webp)$/i;
 
 const CHOICE_STYLES = [
   { label: "ตัวเลือกที่ 1", dotClass: "bg-[#e21b3c]" },
@@ -43,9 +70,92 @@ const QuestionModal = ({
   const addQuestionMutation = useAddQuestion();
   const updateQuestionMutation = useUpdateQuestion();
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const objectPreviewUrlRef = useRef<string | null>(null);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [objectPreviewUrl, setObjectPreviewUrl] = useState<string | null>(null);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
   const defaultQuizId =
     editingQuestion?.quizSetId ?? initialQuizSetId ?? quizSets[0]?.id;
   const defaultQuiz = quizSets.find((q) => q.id === defaultQuizId);
+
+  const existingImageUrl =
+    !removeExistingImage && editingQuestion?.question.imageUrl
+      ? resolveUploadImageUrl(editingQuestion.question.imageUrl)
+      : "";
+  const previewUrl = objectPreviewUrl ?? existingImageUrl;
+
+  useEffect(() => {
+    return () => {
+      if (objectPreviewUrlRef.current) {
+        URL.revokeObjectURL(objectPreviewUrlRef.current);
+      }
+    };
+  }, []);
+
+  const applyImageFile = (file: File | undefined) => {
+    if (!file) return;
+
+    const hasValidExt = ALLOWED_IMAGE_EXTENSION_REGEX.test(file.name);
+    const mime = file.type.toLowerCase();
+    const hasValidMime = mime === "" || ALLOWED_IMAGE_MIME_TYPES.has(mime);
+
+    if (!hasValidExt || !hasValidMime) {
+      toastError(
+        "รองรับเฉพาะไฟล์รูปภาพนามสกุล PNG, JPG, JPEG และ WebP เท่านั้น",
+      );
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    if (file.size > MAX_QUESTION_IMAGE_BYTES) {
+      toastError("ขนาดไฟล์รูปภาพต้องไม่เกิน 10 MB");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
+    if (objectPreviewUrlRef.current) {
+      URL.revokeObjectURL(objectPreviewUrlRef.current);
+    }
+    const nextUrl = URL.createObjectURL(file);
+    objectPreviewUrlRef.current = nextUrl;
+    setObjectPreviewUrl(nextUrl);
+    setSelectedImageFile(file);
+    setRemoveExistingImage(false);
+  };
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    applyImageFile(file);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    applyImageFile(event.dataTransfer.files?.[0]);
+  };
+
+  const handleRemoveImage = () => {
+    if (objectPreviewUrlRef.current) {
+      URL.revokeObjectURL(objectPreviewUrlRef.current);
+      objectPreviewUrlRef.current = null;
+    }
+    setObjectPreviewUrl(null);
+    setSelectedImageFile(null);
+    if (editingQuestion?.question.imageUrl) {
+      setRemoveExistingImage(true);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   const {
     register,
@@ -98,6 +208,8 @@ const QuestionModal = ({
       ] as [string, string, string, string],
       correctIndex: values.correctIndex,
       timeLimitSec: Number(values.timeLimitSec),
+      imageFile: selectedImageFile,
+      removeImage: !selectedImageFile && removeExistingImage,
     };
 
     if (editingQuestion) {
@@ -215,6 +327,109 @@ const QuestionModal = ({
             {errors.text && (
               <p className="mt-1 text-xs font-semibold text-red-600">
                 {errors.text.message}
+              </p>
+            )}
+          </div>
+
+          {/* Optional Question Image Upload */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label
+                htmlFor="question-image-input"
+                className="flex items-center gap-1.5 text-xs font-bold text-[#1f2433]"
+              >
+                <ImagePlus
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-[#323b55]"
+                />
+                <span>รูปภาพประกอบคำถาม</span>
+                <span className="rounded-full bg-[#eef1f8] px-2 py-0.5 text-[10px] font-semibold text-[#525a6e]">
+                  ไม่บังคับ
+                </span>
+              </label>
+
+              {previewUrl && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="cursor-pointer rounded-md bg-[#eef1f8] px-2.5 py-1 text-[11px] font-bold text-[#323b55] transition hover:bg-[#e1e6f2] disabled:opacity-50"
+                  >
+                    เปลี่ยนรูป
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={handleRemoveImage}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                  >
+                    <Trash2 aria-hidden="true" className="h-3 w-3" />
+                    <span>ลบรูป</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => {
+                if (!isSaving) {
+                  fileInputRef.current?.click();
+                }
+              }}
+              className={`relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition ${
+                isDragging
+                  ? "border-[#323b55] bg-[#eef2fb]"
+                  : "border-[#cfd6e6] bg-[#f8f9fc] hover:border-[#323b55]/60"
+              } ${previewUrl ? "h-48" : "px-4 py-5"}`}
+            >
+              {previewUrl ? (
+                <>
+                  <img
+                    src={previewUrl}
+                    alt="ตัวอย่างรูปประกอบคำถาม"
+                    className="h-full w-full bg-[#1e2436] object-contain"
+                  />
+                  <div className="absolute right-2.5 bottom-2.5 rounded-lg bg-[#1e2436]/85 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs">
+                    คลิกเพื่อเปลี่ยนรูปภาพ
+                  </div>
+                </>
+              ) : (
+                <div className="text-center">
+                  <UploadCloud
+                    aria-hidden="true"
+                    className="mx-auto h-8 w-8 text-[#475375]"
+                  />
+                  <p className="mt-2 text-xs font-bold text-[#1f2433] sm:text-sm">
+                    คลิกเลือกรูปภาพ หรือลากไฟล์มาวางที่นี่
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#667085]">
+                    รองรับเฉพาะ PNG, JPG, JPEG, WebP (ไม่เกิน 10 MB) → แปลงเป็น{" "}
+                    <span className="font-bold text-[#323b55]">.webp</span>
+                  </p>
+                </div>
+              )}
+
+              <input
+                id="question-image-input"
+                ref={fileInputRef}
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </div>
+
+            {selectedImageFile && (
+              <p className="mt-1.5 text-xs font-medium text-[#525a6e]">
+                ไฟล์ที่เลือก: {selectedImageFile.name} (
+                {(selectedImageFile.size / 1024 / 1024).toFixed(2)} MB)
               </p>
             )}
           </div>
