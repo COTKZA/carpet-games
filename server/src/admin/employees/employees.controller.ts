@@ -30,15 +30,19 @@ export class AdminEmployeesController {
   findAll(
     @Query('search') search?: string,
     @Query('department') department?: string,
+    @Query('seating') seating?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
     const parsedPage = Number.parseInt(page ?? '1', 10);
     const parsedLimit = Number.parseInt(limit ?? '10', 10);
+    const normalizedSeating =
+      seating === 'assigned' || seating === 'unassigned' ? seating : 'all';
 
     return this.employeesService.findAll({
       search,
       department,
+      seating: normalizedSeating,
       page: Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
       limit:
         Number.isFinite(parsedLimit) && parsedLimit >= 1

@@ -12,6 +12,7 @@ import type { UpdateEmployeeDto } from './dto/update-employee.dto.js';
 interface FindEmployeesParams {
   search?: string;
   department?: string;
+  seating?: 'all' | 'assigned' | 'unassigned';
   page?: number;
   limit?: number;
 }
@@ -22,6 +23,11 @@ interface UserWithStats {
   name: string | null;
   role: 'admin' | 'user' | null;
   departments: { id: number; name: string | null } | null;
+  table_seat?: {
+    seat_no: number;
+    checked_in_at: Date | null;
+    table: { code: string };
+  } | null;
   room_participants?: {
     score: number;
     correct_count: number;
@@ -33,6 +39,15 @@ interface UserWithStats {
 const EMPLOYEE_STATS_INCLUDE = {
   departments: {
     select: { id: true, name: true },
+  },
+  table_seat: {
+    select: {
+      seat_no: true,
+      checked_in_at: true,
+      table: {
+        select: { code: true },
+      },
+    },
   },
   room_participants: {
     select: {
@@ -77,6 +92,9 @@ export class AdminEmployeesService {
       employeeId: user.employee_id ?? '-',
       fullName: user.name ?? '-',
       department: user.departments?.name ?? 'ไม่ระบุแผนก',
+      tableCode: user.table_seat?.table.code ?? null,
+      seatNo: user.table_seat?.seat_no ?? null,
+      isCheckedIn: Boolean(user.table_seat?.checked_in_at),
       gamesPlayed,
       totalScore,
       avgAccuracy,
@@ -119,6 +137,7 @@ export class AdminEmployeesService {
   async findAll(params: FindEmployeesParams = {}) {
     const trimmedSearch = params.search?.trim();
     const trimmedDepartment = params.department?.trim();
+    const seating = params.seating ?? 'all';
     const page = Math.max(1, params.page ?? 1);
     const limit = Math.min(100, Math.max(1, params.limit ?? 10));
 
@@ -130,6 +149,7 @@ export class AdminEmployeesService {
           { name: { contains: trimmedSearch } },
           { employee_id: { contains: trimmedSearch } },
           { departments: { name: { contains: trimmedSearch } } },
+          { table_seat: { is: { table: { code: { contains: trimmedSearch } } } } },
         ],
       });
     }
@@ -148,6 +168,12 @@ export class AdminEmployeesService {
           departments: { is: { name: trimmedDepartment } },
         });
       }
+    }
+
+    if (seating === 'assigned') {
+      conditions.push({ table_seat: { isNot: null } });
+    } else if (seating === 'unassigned') {
+      conditions.push({ table_seat: { is: null } });
     }
 
     const where: Prisma.usersWhereInput | undefined =

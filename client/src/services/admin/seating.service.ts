@@ -163,6 +163,7 @@ export const useDeleteTable = () => {
         queryKey: ADMIN_SEATING_OVERVIEW_KEY,
       });
       void queryClient.invalidateQueries({ queryKey: ADMIN_SEATING_QRS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
       toastSuccess(`ลบโต๊ะ ${res.code} เรียบร้อยแล้ว`);
     },
     onError: (error) => {
@@ -219,6 +220,7 @@ export const useAssignSeat = () => {
       });
       void queryClient.invalidateQueries({ queryKey: ADMIN_SEATING_USERS_KEY });
       void queryClient.invalidateQueries({ queryKey: ADMIN_SEATING_QRS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
       toastSuccess(
         variables.userId === null
           ? "ล้างรายชื่อออกจากเก้าอี้แล้ว"
@@ -252,6 +254,7 @@ export const useAdminToggleCheckIn = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_SEATING_OVERVIEW_KEY,
       });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
       toastSuccess(
         variables.checkedIn
           ? "เช็คอินพนักงานเรียบร้อยแล้ว"
@@ -279,6 +282,7 @@ export const useResetAllCheckIns = () => {
         queryKey: ADMIN_SEATING_OVERVIEW_KEY,
       });
       void queryClient.invalidateQueries({ queryKey: MY_SEATING_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
       toastSuccess(`รีเซ็ตสถานะเช็คอินทั้งหมดแล้ว (${res.resetCount} ที่นั่ง)`);
     },
     onError: (error) => {
