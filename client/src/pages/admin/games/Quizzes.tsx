@@ -4,6 +4,7 @@ import DeleteQuizModal, {
 import QuestionModal from "@/components/admin/quizzes/QuestionModal";
 import QuizSetModal from "@/components/admin/quizzes/QuizSetModal";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { resolveUploadImageUrl } from "@/lib/api";
 import { useAdminQuizzes } from "@/services/admin/quizzes.service";
 import type { AdminOutletContext, QuizQuestion, QuizSet } from "@/types/admin";
 import { formatThaiDateTime } from "@/utils/adminData";
@@ -14,6 +15,7 @@ import {
   Clock,
   FolderPlus,
   HelpCircle,
+  Image as ImageIcon,
   Pencil,
   Plus,
   Search,
@@ -378,10 +380,21 @@ const Quizzes = () => {
                         <p className="text-sm font-bold text-[#1f1f24] sm:text-base">
                           {question.text}
                         </p>
-                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#5c5c6b]">
-                          <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-                          เวลาตอบ {question.timeLimitSec} วินาที
-                        </span>
+                        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#5c5c6b]">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock aria-hidden="true" className="h-3.5 w-3.5" />
+                            เวลาตอบ {question.timeLimitSec} วินาที
+                          </span>
+                          {question.imageUrl && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#eaedf5] px-2 py-0.5 text-[11px] font-bold text-[#323b55]">
+                              <ImageIcon
+                                aria-hidden="true"
+                                className="h-3 w-3"
+                              />
+                              มีรูปประกอบ
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -421,6 +434,19 @@ const Quizzes = () => {
                       </button>
                     </div>
                   </div>
+
+                  {question.imageUrl && (
+                    <div className="mt-3 flex justify-start">
+                      <div className="overflow-hidden rounded-xl border border-[#dfe4f0] bg-[#1e2436]">
+                        <img
+                          src={resolveUploadImageUrl(question.imageUrl)}
+                          alt={question.text}
+                          loading="lazy"
+                          className="max-h-40 w-auto max-w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* 4 Color-Coded Answer Choices Preview */}
                   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

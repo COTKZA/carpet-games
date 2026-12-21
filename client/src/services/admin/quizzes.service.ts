@@ -55,13 +55,35 @@ export const deleteQuizSet = async (
   return res.data;
 };
 
+function buildQuestionFormData(payload: CreateQuestionPayload): FormData {
+  const formData = new FormData();
+  formData.append("text", payload.text);
+  formData.append("choices", JSON.stringify(payload.choices));
+  formData.append("correctIndex", String(payload.correctIndex));
+  formData.append("timeLimitSec", String(payload.timeLimitSec));
+  if (payload.basePoints !== undefined) {
+    formData.append("basePoints", String(payload.basePoints));
+  }
+  if (payload.imageFile) {
+    formData.append("image", payload.imageFile);
+  }
+  if (payload.removeImage) {
+    formData.append("removeImage", "true");
+  }
+  return formData;
+}
+
 export const addQuestionToQuiz = async (params: {
   quizSetId: number;
   payload: CreateQuestionPayload;
 }): Promise<{ data: QuizQuestion; message: string }> => {
+  const formData = buildQuestionFormData(params.payload);
   const res = await api.post<{ data: QuizQuestion; message: string }>(
     `/admin/quizzes/${params.quizSetId}/questions`,
-    params.payload,
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+    },
   );
   return res.data;
 };
@@ -71,9 +93,13 @@ export const updateQuestionInQuiz = async (params: {
   questionId: number;
   payload: CreateQuestionPayload;
 }): Promise<{ data: QuizQuestion; message: string }> => {
+  const formData = buildQuestionFormData(params.payload);
   const res = await api.patch<{ data: QuizQuestion; message: string }>(
     `/admin/quizzes/${params.quizSetId}/questions/${params.questionId}`,
-    params.payload,
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+    },
   );
   return res.data;
 };

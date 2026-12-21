@@ -13,6 +13,7 @@ async function bootstrap() {
 
   const uploadsRoot = join(process.cwd(), 'uploads');
   mkdirSync(join(uploadsRoot, 'votes'), { recursive: true });
+  mkdirSync(join(uploadsRoot, 'quizzes'), { recursive: true });
 
   app.useStaticAssets(uploadsRoot, {
     prefix: '/api/uploads/',
