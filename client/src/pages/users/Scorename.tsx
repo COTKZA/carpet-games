@@ -8,9 +8,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
+  Loader2,
+  SkipForward,
   Trophy,
 } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "react-router";
 
 const PAGE_SIZE = 5;
 
@@ -45,13 +48,39 @@ const getPaginationItems = (
 };
 
 const Score = () => {
+  const location = useLocation();
   const { user } = useAuth();
-  const { code, scoreboard } = useGameSession();
+  const {
+    code,
+    phase,
+    lobby,
+    scoreboard,
+    scoreboardTimeLeft,
+    isAdvancing,
+    nextQuestion,
+  } = useGameSession();
   const { data: fallback, isLoading } = useUserRoomLeaderboard(
     code,
     !scoreboard,
   );
   const [currentPage, setCurrentPage] = useState(1);
+
+  const isAdmin = user?.role === "admin";
+  const fromResult =
+    (location.state as { from?: string } | null)?.from === "result";
+  const isFinished =
+    fromResult ||
+    phase === "finished" ||
+    lobby?.room.status === "finished" ||
+    fallback?.room.status === "finished";
+  const hasNextQuestion =
+    scoreboard?.hasNextQuestion ?? fallback?.room.hasNextQuestion ?? false;
+  const showCountdownBar =
+    !isFinished &&
+    phase === "scoreboard" &&
+    Boolean(scoreboard?.autoAdvanceAt);
+  const countdownValue = scoreboardTimeLeft ?? scoreboard?.countdownSec ?? 3;
+  const isTransitioning = isAdvancing || countdownValue <= 0;
 
   const players = scoreboard?.leaderboard ?? fallback?.players ?? [];
   const roomTitle = scoreboard?.roomTitle ?? fallback?.room.title ?? "";
@@ -79,6 +108,61 @@ const Score = () => {
 
   return (
     <ScoreContaniner>
+      {/* 3-2-1 Auto-Advance Countdown Banner + Skip Button */}
+      {showCountdownBar && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/45 bg-[#1b2234]/95 px-4 py-3 text-white shadow-[0_12px_28px_rgba(10,14,26,0.42)] sm:px-5"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-400/15 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold text-amber-300 tabular-nums shadow-[0_0_20px_rgba(251,191,36,0.28)]">
+              {isTransitioning ? (
+                <Loader2
+                  aria-label="กำลังเปลี่ยนหน้า"
+                  className="h-5 w-5 animate-spin text-amber-300"
+                />
+              ) : (
+                countdownValue
+              )}
+            </div>
+
+            <div>
+              <p className="text-sm font-bold text-white sm:text-base">
+                {isTransitioning
+                  ? hasNextQuestion
+                    ? "กำลังไปยังคำถามข้อถัดไป..."
+                    : "กำลังไปยังหน้าสรุปผลรางวัล..."
+                  : hasNextQuestion
+                    ? `กำลังไปข้อถัดไปใน ${countdownValue} วินาที`
+                    : `กำลังไปหน้าสรุปผลรางวัลใน ${countdownValue} วินาที`}
+              </p>
+              <p className="text-xs text-white/70">
+                {hasNextQuestion
+                  ? "เตรียมตัวให้พร้อมสำหรับคำถามข้อถัดไป"
+                  : "จบคำถามครบทุกข้อแล้ว เตรียมดูผู้ชนะ 3 อันดับแรก"}
+              </p>
+            </div>
+          </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={nextQuestion}
+              disabled={isAdvancing}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
+            >
+              {isAdvancing ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              ) : (
+                <SkipForward aria-hidden="true" className="h-4 w-4" />
+              )}
+              <span>ข้าม</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Top Leaderboard Summary Bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-semibold text-white/85 sm:text-sm">
         <span className="inline-flex items-center gap-2">

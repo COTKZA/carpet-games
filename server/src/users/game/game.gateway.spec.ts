@@ -288,4 +288,215 @@ describe('GameGateway', () => {
 
     gateway.onModuleDestroy();
   });
+
+  it('goes directly to scoreboard with 3s countdown when all players answer and auto-advances', async () => {
+    vi.useFakeTimers();
+
+    const roomEmit = vi.fn();
+    const mockServer = {
+      to: vi.fn(() => ({ emit: roomEmit })),
+    } as unknown as Server;
+
+    const submitAnswer = vi.fn().mockResolvedValue({
+      ack: { questionId: 99, choiceId: 1001 },
+      answersCount: 1,
+      totalPlayers: 1,
+      allAnswered: true,
+    });
+
+    const finishQuestion = vi.fn().mockResolvedValue({
+      code: 'RM-101',
+      roomTitle: 'Test Room',
+      questionId: 99,
+      questionNumber: 1,
+      totalQuestions: 2,
+      correctChoiceId: 1001,
+      choiceStats: [{ choiceId: 1001, count: 1 }],
+      correctCount: 1,
+      correctPlayers: [],
+      playerResults: [],
+      totalPlayers: 1,
+      leaderboard: [],
+      hasNextQuestion: true,
+    });
+
+    const nextQuestionPayload = {
+      code: 'RM-101',
+      roomTitle: 'Test Room',
+      questionIndex: 1,
+      questionNumber: 2,
+      totalQuestions: 2,
+      question: {
+        id: 100,
+        text: 'Question 2',
+        imageUrl: null,
+        timeLimitSec: 20,
+        choices: [],
+      },
+      questionStartedAt: new Date().toISOString(),
+      serverNow: new Date().toISOString(),
+      answersCount: 0,
+      totalPlayers: 1,
+    };
+
+    const advanceToNextQuestion = vi.fn().mockResolvedValue({
+      finished: false,
+      questionPayload: nextQuestionPayload,
+    });
+
+    const gateway = new GameGateway(
+      {
+        normalizeCode: (c: string) => c.trim().toUpperCase(),
+        submitAnswer,
+        finishQuestion,
+        advanceToNextQuestion,
+      } as unknown as GameService,
+      {} as unknown as JwtService,
+      {} as unknown as PrismaService,
+    );
+    gateway.server = mockServer;
+
+    (gateway as unknown as { roomPhases: Map<string, string> }).roomPhases.set(
+      'RM-101',
+      'question',
+    );
+
+    const playerClient = {
+      id: 'p-1',
+      data: {
+        user: {
+          id: 10,
+          employee_id: 'LOAD010',
+          name: 'Bot 10',
+          department: 'IT',
+          role: 'user',
+        },
+      },
+      emit: vi.fn(),
+    } as unknown as Parameters<GameGateway['handleSubmitAnswer']>[0];
+
+    await gateway.handleSubmitAnswer(playerClient, {
+      code: 'RM-101',
+      questionId: 99,
+      choiceId: 1001,
+    });
+
+    // Immediately transitions to scoreboard with 3s countdown metadata
+    expect(roomEmit).toHaveBeenCalledWith(
+      'game:scoreboard',
+      expect.objectContaining({
+        code: 'RM-101',
+        questionNumber: 1,
+        countdownSec: 3,
+        autoAdvanceAt: expect.any(String),
+        serverNow: expect.any(String),
+      }),
+    );
+    expect(advanceToNextQuestion).not.toHaveBeenCalled();
+
+    // After 3 seconds, auto-advances to next question
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(advanceToNextQuestion).toHaveBeenCalledTimes(1);
+    expect(roomEmit).toHaveBeenCalledWith('game:question', nextQuestionPayload);
+
+    gateway.onModuleDestroy();
+  });
+
+  it('cancels 3s scoreboard timer when admin skips countdown early without double advancing', async () => {
+    vi.useFakeTimers();
+
+    const roomEmit = vi.fn();
+    const mockServer = {
+      to: vi.fn(() => ({ emit: roomEmit })),
+    } as unknown as Server;
+
+    const finishQuestion = vi.fn().mockResolvedValue({
+      code: 'RM-101',
+      roomTitle: 'Test Room',
+      questionId: 99,
+      questionNumber: 1,
+      totalQuestions: 2,
+      correctChoiceId: 1001,
+      choiceStats: [],
+      correctCount: 0,
+      correctPlayers: [],
+      playerResults: [],
+      totalPlayers: 1,
+      leaderboard: [],
+      hasNextQuestion: true,
+    });
+
+    const nextQuestionPayload = {
+      code: 'RM-101',
+      roomTitle: 'Test Room',
+      questionIndex: 1,
+      questionNumber: 2,
+      totalQuestions: 2,
+      question: {
+        id: 100,
+        text: 'Question 2',
+        imageUrl: null,
+        timeLimitSec: 20,
+        choices: [],
+      },
+      questionStartedAt: new Date().toISOString(),
+      serverNow: new Date().toISOString(),
+      answersCount: 0,
+      totalPlayers: 1,
+    };
+
+    const advanceToNextQuestion = vi.fn().mockResolvedValue({
+      finished: false,
+      questionPayload: nextQuestionPayload,
+    });
+
+    const gateway = new GameGateway(
+      {
+        normalizeCode: (c: string) => c.trim().toUpperCase(),
+        finishQuestion,
+        advanceToNextQuestion,
+      } as unknown as GameService,
+      {} as unknown as JwtService,
+      {} as unknown as PrismaService,
+    );
+    gateway.server = mockServer;
+
+    (gateway as unknown as { roomPhases: Map<string, string> }).roomPhases.set(
+      'RM-101',
+      'question',
+    );
+
+    const adminClient = {
+      id: 'admin-1',
+      data: {
+        user: {
+          id: 1,
+          employee_id: 'ADMIN',
+          name: 'Admin',
+          department: 'IT',
+          role: 'admin',
+        },
+      },
+      emit: vi.fn(),
+    } as unknown as Parameters<GameGateway['handleSkipQuestion']>[0];
+
+    // Admin skips question -> goes straight to scoreboard with 3s countdown
+    await gateway.handleSkipQuestion(adminClient, { code: 'RM-101' });
+    expect(roomEmit).toHaveBeenCalledWith(
+      'game:scoreboard',
+      expect.objectContaining({ countdownSec: 3 }),
+    );
+
+    // 1 second into countdown, admin clicks Skip on scoreboard
+    await vi.advanceTimersByTimeAsync(1000);
+    await gateway.handleNextQuestion(adminClient, { code: 'RM-101' });
+    expect(advanceToNextQuestion).toHaveBeenCalledTimes(1);
+    expect(roomEmit).toHaveBeenCalledWith('game:question', nextQuestionPayload);
+
+    // Advancing remaining 2+ seconds must NOT trigger a second advance
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(advanceToNextQuestion).toHaveBeenCalledTimes(1);
+
+    gateway.onModuleDestroy();
+  });
 });

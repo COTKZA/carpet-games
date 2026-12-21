@@ -73,6 +73,8 @@ export interface GameSocketState {
   pendingChoiceId: number | null;
   questionEnded: QuestionEndedPayload | null;
   scoreboard: ScoreboardPayload | null;
+  scoreboardTimeLeft: number | null;
+  isAdvancing: boolean;
   finishedResult: GameFinishedResultPayload | null;
   lastError: string | null;
   leaveRoom: () => void;
@@ -110,12 +112,17 @@ export function useGameRoomSocket(
   const [questionEnded, setQuestionEnded] =
     useState<QuestionEndedPayload | null>(null);
   const [scoreboard, setScoreboard] = useState<ScoreboardPayload | null>(null);
+  const [scoreboardTimeLeft, setScoreboardTimeLeft] = useState<number | null>(
+    null,
+  );
+  const [isAdvancing, setIsAdvancing] = useState(false);
   const [finishedResult, setFinishedResult] =
     useState<GameFinishedResultPayload | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
   const clockOffsetRef = useRef(0);
   const questionReceivedAtRef = useRef<number | null>(null);
+  const scoreboardReceivedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!normalizedCode) return;
@@ -148,6 +155,8 @@ export function useGameRoomSocket(
       setMyAnswer(null);
       setPendingChoiceId(null);
       setQuestionEnded(null);
+      setScoreboardTimeLeft(null);
+      setIsAdvancing(false);
       setFinishedResult(null);
       setPhase("question");
 
@@ -195,7 +204,39 @@ export function useGameRoomSocket(
 
     const handleScoreboard = (payload: ScoreboardPayload) => {
       setScoreboard(payload);
+      setPendingChoiceId(null);
+      setTimeLeft(0);
+      setIsAdvancing(false);
       setPhase("scoreboard");
+
+      const nowMs = Date.now();
+      scoreboardReceivedAtRef.current = nowMs;
+
+      if (payload.serverNow) {
+        const serverNowMs = new Date(payload.serverNow).getTime();
+        clockOffsetRef.current = Number.isFinite(serverNowMs)
+          ? nowMs - serverNowMs
+          : 0;
+      } else {
+        clockOffsetRef.current = 0;
+      }
+
+      if (payload.autoAdvanceAt) {
+        const targetMs = new Date(payload.autoAdvanceAt).getTime();
+        const adjustedNowMs = payload.serverNow
+          ? nowMs - clockOffsetRef.current
+          : nowMs;
+        if (Number.isFinite(targetMs)) {
+          setScoreboardTimeLeft(
+            Math.max(0, Math.ceil((targetMs - adjustedNowMs) / 1000)),
+          );
+        } else {
+          setScoreboardTimeLeft(payload.countdownSec ?? 3);
+        }
+      } else {
+        setScoreboardTimeLeft(null);
+      }
+
       callbacksRef.current?.onScoreboard?.(payload);
     };
 
@@ -203,12 +244,15 @@ export function useGameRoomSocket(
       if (payload.result) {
         setFinishedResult(payload.result);
       }
+      setScoreboardTimeLeft(null);
+      setIsAdvancing(false);
       setPhase("finished");
       callbacksRef.current?.onFinished?.(payload.code);
     };
 
     const handleRoomError = (payload: { message: string }) => {
       setPendingChoiceId(null);
+      setIsAdvancing(false);
       setLastError(payload.message);
       toastError(payload.message);
     };
@@ -269,6 +313,33 @@ export function useGameRoomSocket(
     return () => window.clearInterval(interval);
   }, [phase, activeQuestion]);
 
+  useEffect(() => {
+    if (phase !== "scoreboard" || !scoreboard?.autoAdvanceAt) return;
+
+    const targetMs = new Date(scoreboard.autoAdvanceAt).getTime();
+    const fallbackCountdownSec = scoreboard.countdownSec ?? 3;
+    const hasServerSync = Boolean(scoreboard.serverNow);
+    const fallbackAnchorMs = scoreboardReceivedAtRef.current ?? Date.now();
+
+    const updateCountdown = () => {
+      const nowMs = Date.now();
+      const adjustedNowMs = hasServerSync
+        ? nowMs - clockOffsetRef.current
+        : nowMs;
+      const remaining = Number.isFinite(targetMs)
+        ? Math.max(0, Math.ceil((targetMs - adjustedNowMs) / 1000))
+        : Math.max(
+            0,
+            Math.ceil(fallbackCountdownSec - (nowMs - fallbackAnchorMs) / 1000),
+          );
+      setScoreboardTimeLeft(remaining);
+    };
+
+    updateCountdown();
+    const interval = window.setInterval(updateCountdown, 100);
+    return () => window.clearInterval(interval);
+  }, [phase, scoreboard]);
+
   const leaveRoom = useCallback(() => {
     if (!normalizedCode) return;
     const socket = getGameSocket();
@@ -316,10 +387,11 @@ export function useGameRoomSocket(
   }, [normalizedCode]);
 
   const nextQuestion = useCallback(() => {
-    if (!normalizedCode) return;
+    if (!normalizedCode || isAdvancing) return;
+    setIsAdvancing(true);
     const socket = getGameSocket();
     socket.emit("game:next_question", { code: normalizedCode });
-  }, [normalizedCode]);
+  }, [normalizedCode, isAdvancing]);
 
   return {
     isConnected,
@@ -332,6 +404,8 @@ export function useGameRoomSocket(
     pendingChoiceId,
     questionEnded,
     scoreboard,
+    scoreboardTimeLeft,
+    isAdvancing,
     finishedResult,
     lastError,
     leaveRoom,

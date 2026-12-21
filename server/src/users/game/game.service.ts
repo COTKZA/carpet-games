@@ -113,6 +113,9 @@ export interface ScoreboardPayload {
   totalQuestions: number;
   leaderboard: LeaderboardEntryPayload[];
   hasNextQuestion: boolean;
+  countdownSec?: number;
+  autoAdvanceAt?: string;
+  serverNow?: string;
 }
 
 export interface GameFinishedPodiumEntry {

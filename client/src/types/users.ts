@@ -155,6 +155,9 @@ export interface ScoreboardPayload {
   totalQuestions: number;
   leaderboard: LeaderboardEntry[];
   hasNextQuestion: boolean;
+  countdownSec?: number;
+  autoAdvanceAt?: string;
+  serverNow?: string;
 }
 
 export interface LeaderboardResponse {
