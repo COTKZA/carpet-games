@@ -38,6 +38,7 @@ const USER_CACHE_TTL_MS = 60_000;
 const LOBBY_BROADCAST_INTERVAL_MS = 350;
 const ANSWERS_COUNT_INTERVAL_MS = 250;
 const GLOBAL_BROADCAST_INTERVAL_MS = 500;
+const SCOREBOARD_COUNTDOWN_SEC = 3;
 
 interface AnswersCountPayload {
   questionId: number;
@@ -91,6 +92,8 @@ export class GameGateway
 
   private readonly logger = new Logger(GameGateway.name);
   private readonly questionTimers = new Map<string, NodeJS.Timeout>();
+  private readonly scoreboardTimers = new Map<string, NodeJS.Timeout>();
+  private readonly advancingRooms = new Set<string>();
   private readonly lobbyTimers = new Map<string, NodeJS.Timeout>();
   private readonly pendingLobbyPayloads = new Map<string, LobbyPayload>();
   private readonly answersCountTimers = new Map<string, NodeJS.Timeout>();
@@ -142,6 +145,12 @@ export class GameGateway
     }
     this.questionTimers.clear();
 
+    for (const timer of this.scoreboardTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.scoreboardTimers.clear();
+    this.advancingRooms.clear();
+
     for (const timer of this.lobbyTimers.values()) {
       clearTimeout(timer);
     }
@@ -179,6 +188,12 @@ export class GameGateway
     if (qTimer) {
       clearTimeout(qTimer);
       this.questionTimers.delete(normalized);
+    }
+
+    const sTimer = this.scoreboardTimers.get(normalized);
+    if (sTimer) {
+      clearTimeout(sTimer);
+      this.scoreboardTimers.delete(normalized);
     }
 
     const lTimer = this.lobbyTimers.get(normalized);
@@ -544,7 +559,10 @@ export class GameGateway
         if (phase === 'scoreboard') {
           const scoreboard = this.lastScoreboards.get(code);
           if (scoreboard) {
-            client.emit('game:scoreboard', scoreboard);
+            client.emit('game:scoreboard', {
+              ...scoreboard,
+              serverNow: new Date().toISOString(),
+            });
             return;
           }
         }
@@ -634,6 +652,104 @@ export class GameGateway
     this.questionTimers.set(normalized, timer);
   }
 
+  private scheduleScoreboardTimer(
+    code: string,
+    expectedQuestionNumber: number,
+  ) {
+    const normalized = this.gameService.normalizeCode(code);
+    const existing = this.scoreboardTimers.get(normalized);
+    if (existing) {
+      clearTimeout(existing);
+    }
+
+    const timer = setTimeout(() => {
+      this.scoreboardTimers.delete(normalized);
+      void this.advanceRoomToNextQuestion(normalized, {
+        expectedQuestionNumber,
+        requireScoreboardPhase: true,
+      });
+    }, SCOREBOARD_COUNTDOWN_SEC * 1000);
+
+    this.scoreboardTimers.set(normalized, timer);
+  }
+
+  private async advanceRoomToNextQuestion(
+    rawCode: string,
+    options?: {
+      expectedQuestionNumber?: number;
+      requireScoreboardPhase?: boolean;
+      errorClient?: AuthenticatedSocket;
+    },
+  ) {
+    const code = this.gameService.normalizeCode(rawCode);
+
+    if (this.advancingRooms.has(code)) {
+      return;
+    }
+
+    if (options?.requireScoreboardPhase) {
+      if (this.roomPhases.get(code) !== 'scoreboard') {
+        return;
+      }
+      const currentScoreboard = this.lastScoreboards.get(code);
+      if (
+        options.expectedQuestionNumber !== undefined &&
+        currentScoreboard?.questionNumber !== options.expectedQuestionNumber
+      ) {
+        return;
+      }
+    } else if (this.roomPhases.get(code) === 'finished') {
+      return;
+    }
+
+    this.advancingRooms.add(code);
+    try {
+      this.clearRoomTimers(code);
+      this.lastEndedPayloads.delete(code);
+      this.lastScoreboards.delete(code);
+      this.lastFinishedResults.delete(code);
+
+      const next = await this.gameService.advanceToNextQuestion(code);
+
+      if (next.finished) {
+        this.roomPhases.set(code, 'finished');
+        this.lastFinishedResults.set(code, next.result);
+        this.server.to(this.roomChannel(code)).emit('game:finished', {
+          code: next.code,
+          result: next.result,
+        });
+        this.broadcastRoomsUpdated();
+        return;
+      }
+
+      this.roomPhases.set(code, 'question');
+      this.server
+        .to(this.roomChannel(code))
+        .emit('game:question', next.questionPayload);
+
+      this.scheduleQuestionTimer(
+        code,
+        next.questionPayload.question.id,
+        next.questionPayload.question.timeLimitSec,
+      );
+    } catch (error) {
+      if (options?.errorClient) {
+        options.errorClient.emit('room:error', {
+          message: this.getErrorMessage(
+            error,
+            'ไม่สามารถไปยังคำถามข้อถัดไปได้',
+          ),
+        });
+      } else {
+        this.logger.error(
+          `Error advancing to next question in ${code}: ${this.getErrorMessage(error, 'unknown')}`,
+        );
+      }
+    } finally {
+      this.advancingRooms.delete(code);
+    }
+  }
+
   private async finishCurrentQuestion(
     rawCode: string,
     expectedQuestionId?: number,
@@ -645,7 +761,7 @@ export class GameGateway
 
     this.flushAnswersCountBroadcast(code);
     this.clearRoomTimers(code);
-    this.roomPhases.set(code, 'reveal');
+    this.roomPhases.set(code, 'scoreboard');
 
     try {
       const ended = await this.gameService.finishQuestion(
@@ -657,10 +773,8 @@ export class GameGateway
       }
 
       this.lastEndedPayloads.set(code, ended);
-      this.server
-        .to(this.roomChannel(code))
-        .emit('game:question_ended', ended);
 
+      const nowMs = Date.now();
       const scoreboard: ScoreboardPayload = {
         code: ended.code,
         roomTitle: ended.roomTitle,
@@ -668,8 +782,19 @@ export class GameGateway
         totalQuestions: ended.totalQuestions,
         leaderboard: ended.leaderboard,
         hasNextQuestion: ended.hasNextQuestion,
+        countdownSec: SCOREBOARD_COUNTDOWN_SEC,
+        serverNow: new Date(nowMs).toISOString(),
+        autoAdvanceAt: new Date(
+          nowMs + SCOREBOARD_COUNTDOWN_SEC * 1000,
+        ).toISOString(),
       };
       this.lastScoreboards.set(code, scoreboard);
+
+      this.server
+        .to(this.roomChannel(code))
+        .emit('game:scoreboard', scoreboard);
+
+      this.scheduleScoreboardTimer(code, ended.questionNumber);
     } catch (error) {
       this.logger.error(
         `Error finishing question in ${code}: ${this.getErrorMessage(error, 'unknown')}`,
@@ -700,9 +825,10 @@ export class GameGateway
     }
 
     this.roomPhases.set(code, 'scoreboard');
-    this.server
-      .to(this.roomChannel(code))
-      .emit('game:scoreboard', scoreboard);
+    this.server.to(this.roomChannel(code)).emit('game:scoreboard', {
+      ...scoreboard,
+      serverNow: new Date().toISOString(),
+    });
   }
 
   @SubscribeMessage('game:start')
@@ -818,40 +944,6 @@ export class GameGateway
       return;
     }
 
-    try {
-      const code = this.gameService.normalizeCode(dto.code);
-      this.clearRoomTimers(code);
-      this.lastEndedPayloads.delete(code);
-      this.lastScoreboards.delete(code);
-      this.lastFinishedResults.delete(code);
-
-      const next = await this.gameService.advanceToNextQuestion(code);
-
-      if (next.finished) {
-        this.roomPhases.set(code, 'finished');
-        this.lastFinishedResults.set(code, next.result);
-        this.server.to(this.roomChannel(code)).emit('game:finished', {
-          code: next.code,
-          result: next.result,
-        });
-        this.broadcastRoomsUpdated();
-        return;
-      }
-
-      this.roomPhases.set(code, 'question');
-      this.server
-        .to(this.roomChannel(code))
-        .emit('game:question', next.questionPayload);
-
-      this.scheduleQuestionTimer(
-        code,
-        next.questionPayload.question.id,
-        next.questionPayload.question.timeLimitSec,
-      );
-    } catch (error) {
-      client.emit('room:error', {
-        message: this.getErrorMessage(error, 'ไม่สามารถไปยังคำถามข้อถัดไปได้'),
-      });
-    }
+    await this.advanceRoomToNextQuestion(dto.code, { errorClient: client });
   }
 }

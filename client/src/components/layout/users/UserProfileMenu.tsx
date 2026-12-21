@@ -57,7 +57,7 @@ const UserProfileMenu = () => {
         aria-expanded={isProfileOpen}
         aria-haspopup="dialog"
         aria-label={`เปิดข้อมูลโปรไฟล์ของ ${user.name}`}
-        className=""
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-[#a89772] bg-white text-lg font-bold text-[#323b55] shadow-[0_4px_14px_rgba(14,18,30,0.35)] transition hover:scale-105 hover:bg-[#eef1f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
       >
         {initialLetter}
       </button>
