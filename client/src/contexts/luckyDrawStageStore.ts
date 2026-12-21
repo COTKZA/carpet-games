@@ -34,11 +34,6 @@ export interface LuckyDrawStageContextValue {
   isWinnersLoading: boolean;
 
   mode: LuckyEligibilityMode;
-  setMode: (mode: LuckyEligibilityMode) => void;
-  includeAllUsers: boolean;
-  setIncludeAllUsers: (value: boolean) => void;
-  roomId: number | null;
-  setRoomId: (roomId: number | null) => void;
   department: string;
   setDepartment: (dept: string) => void;
   excludeAdmins: boolean;

@@ -26,12 +26,12 @@ model users {
   quiz_sets                                       quiz_sets[]
   room_participants                               room_participants[]
   hosted_rooms                                    rooms[]             @relation("RoomHost")
+  checked_in_seats                                table_seats[]       @relation("SeatCheckedInBy")
+  table_seat                                      table_seats?        @relation("SeatAssignee")
   departments                                     departments?        @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_1")
   created_vote_candidates                         vote_candidates[]   @relation("VoteCandidateCreator")
   updated_vote_settings                           vote_settings[]     @relation("VoteSettingsUpdater")
   vote                                            votes?
-  table_seat                                      table_seats?        @relation("SeatAssignee")
-  checked_in_seats                                table_seats[]       @relation("SeatCheckedInBy")
 
   @@index([department_id], map: "department_id")
 }
@@ -166,7 +166,7 @@ model lucky_draws {
   prize_id                                  Int
   user_id                                   Int
   room_id                                   Int?
-  eligibility_source                        lucky_draws_eligibility_source @default(both)
+  eligibility_source                        lucky_draws_eligibility_source @default(checked_in)
   status                                    lucky_draws_status             @default(confirmed)
   drawn_by_user_id                          Int?
   drawn_at                                  DateTime                       @default(now()) @db.Timestamp(0)
@@ -261,9 +261,9 @@ model table_seats {
   checked_in_by Int?
   created_at    DateTime     @default(now()) @db.Timestamp(0)
   updated_at    DateTime     @default(now()) @updatedAt @db.Timestamp(0)
+  checker       users?       @relation("SeatCheckedInBy", fields: [checked_in_by], references: [id])
   table         event_tables @relation(fields: [table_id], references: [id], onDelete: Cascade)
-  user          users?       @relation("SeatAssignee", fields: [user_id], references: [id], onDelete: SetNull)
-  checker       users?       @relation("SeatCheckedInBy", fields: [checked_in_by], references: [id], onDelete: SetNull)
+  user          users?       @relation("SeatAssignee", fields: [user_id], references: [id])
 
   @@unique([table_id, seat_no])
   @@index([table_id])
@@ -287,6 +287,7 @@ enum lucky_draws_eligibility_source {
   online
   participants
   both
+  checked_in
 }
 
 enum lucky_draws_status {

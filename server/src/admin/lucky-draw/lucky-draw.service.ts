@@ -13,7 +13,11 @@ import type { ExecuteDrawDto } from './dto/execute-draw.dto.js';
 import type { UpdateParticipantDto } from './dto/update-participant.dto.js';
 import type { UpdatePrizeDto } from './dto/update-prize.dto.js';
 
-export type LuckyEligibilityMode = 'both' | 'online' | 'participants';
+export type LuckyEligibilityMode =
+  | 'checked_in'
+  | 'both'
+  | 'online'
+  | 'participants';
 
 export interface GetEligibleParams {
   mode?: LuckyEligibilityMode;
@@ -41,6 +45,10 @@ export interface EligibleUserRecord {
   department: string;
   role: 'admin' | 'user';
   isOnline: boolean;
+  isCheckedIn: boolean;
+  tableCode: string | null;
+  seatNo: number | null;
+  checkedInAt: string | null;
   playedRoomsCount: number;
   playedRooms: EligibleRoomTag[];
   alreadyWon: boolean;
@@ -66,9 +74,6 @@ export class AdminLuckyDrawService {
   ) {}
 
   private async buildCandidatePool(params: {
-    mode: LuckyEligibilityMode;
-    includeAllUsers: boolean;
-    roomId?: number;
     excludeAdmins: boolean;
     excludePreviousWinners: boolean;
     department?: string;
@@ -80,21 +85,18 @@ export class AdminLuckyDrawService {
     const excludedIdSet = new Set(params.excludedUserIds ?? []);
     const includedIdSet = new Set(params.includedUserIds ?? []);
 
-    const [participantRows, confirmedDraws] = await Promise.all([
-      this.prisma.room_participants.findMany({
+    const [seatRows, confirmedDraws] = await Promise.all([
+      this.prisma.table_seats.findMany({
         where: {
-          ...(params.roomId ? { room_id: params.roomId } : {}),
-          OR: [{ left_at: null }, { answered_count: { gt: 0 } }],
+          user_id: { not: null },
         },
         select: {
           user_id: true,
-          is_connected: true,
-          room: {
+          seat_no: true,
+          checked_in_at: true,
+          table: {
             select: {
-              id: true,
               code: true,
-              title: true,
-              status: true,
             },
           },
         },
@@ -110,19 +112,22 @@ export class AdminLuckyDrawService {
       }),
     ]);
 
-    const roomsByUserId = new Map<number, Map<number, EligibleRoomTag>>();
-    for (const row of participantRows) {
-      let roomMap = roomsByUserId.get(row.user_id);
-      if (!roomMap) {
-        roomMap = new Map<number, EligibleRoomTag>();
-        roomsByUserId.set(row.user_id, roomMap);
-      }
-      roomMap.set(row.room.id, {
-        id: row.room.id,
-        code: row.room.code,
-        title: row.room.title,
-        status: row.room.status,
+    const seatByUserId = new Map<
+      number,
+      { tableCode: string; seatNo: number; checkedInAt: Date | null }
+    >();
+    const checkedInIds = new Set<number>();
+
+    for (const row of seatRows) {
+      if (row.user_id === null) continue;
+      seatByUserId.set(row.user_id, {
+        tableCode: row.table.code,
+        seatNo: row.seat_no,
+        checkedInAt: row.checked_in_at,
       });
+      if (row.checked_in_at !== null) {
+        checkedInIds.add(row.user_id);
+      }
     }
 
     const wonPrizesByUserId = new Map<number, string[]>();
@@ -132,19 +137,17 @@ export class AdminLuckyDrawService {
       wonPrizesByUserId.set(draw.user_id, list);
     }
 
-    const participantIds = new Set(roomsByUserId.keys());
-    const allUnionIds = new Set<number>([
-      ...onlineIds,
-      ...participantIds,
-      ...includedIdSet,
-    ]);
+    const candidateIds = new Set<number>([...checkedInIds, ...includedIdSet]);
+    const totalAssignedSeats = seatByUserId.size;
 
-    if (!params.includeAllUsers && allUnionIds.size === 0) {
+    if (candidateIds.size === 0) {
       return {
         users: [] as EligibleUserRecord[],
         summary: {
           totalOnline: 0,
           totalParticipants: 0,
+          totalCheckedIn: 0,
+          totalAssignedSeats,
           totalCombined: 0,
           eligibleCount: 0,
           confirmedWinnersCount: confirmedDraws.length,
@@ -154,11 +157,9 @@ export class AdminLuckyDrawService {
     }
 
     const dbUsers = await this.prisma.users.findMany({
-      where: params.includeAllUsers
-        ? undefined
-        : {
-            id: { in: Array.from(allUnionIds) },
-          },
+      where: {
+        id: { in: Array.from(candidateIds) },
+      },
       include: {
         departments: { select: { name: true } },
       },
@@ -174,27 +175,16 @@ export class AdminLuckyDrawService {
     const totalOnline = roleFilteredUsers.filter((u) =>
       onlineIds.has(u.id),
     ).length;
-    const totalParticipants = roleFilteredUsers.filter((u) =>
-      participantIds.has(u.id),
+    const totalCheckedIn = roleFilteredUsers.filter((u) =>
+      checkedInIds.has(u.id),
     ).length;
     const totalCombined = roleFilteredUsers.length;
 
     const departmentSet = new Set<string>();
-    const modeFiltered = params.includeAllUsers
-      ? roleFilteredUsers
-      : roleFilteredUsers.filter((u) => {
-          if (includedIdSet.has(u.id)) return true;
-          const isOnline = onlineIds.has(u.id);
-          const isParticipant = participantIds.has(u.id);
-          if (params.mode === 'online') return isOnline;
-          if (params.mode === 'participants') return isParticipant;
-          return isOnline || isParticipant;
-        });
-
-    const records: EligibleUserRecord[] = modeFiltered.map((u) => {
+    const records: EligibleUserRecord[] = roleFilteredUsers.map((u) => {
       const deptName = u.departments?.name ?? 'ไม่ระบุแผนก';
       departmentSet.add(deptName);
-      const playedRooms = Array.from(roomsByUserId.get(u.id)?.values() ?? []);
+      const seatInfo = seatByUserId.get(u.id);
       const wonPrizes = wonPrizesByUserId.get(u.id) ?? [];
       return {
         id: u.id,
@@ -203,8 +193,14 @@ export class AdminLuckyDrawService {
         department: deptName,
         role: (u.role ?? 'user') as 'admin' | 'user',
         isOnline: onlineIds.has(u.id),
-        playedRoomsCount: playedRooms.length,
-        playedRooms,
+        isCheckedIn: checkedInIds.has(u.id),
+        tableCode: seatInfo?.tableCode ?? null,
+        seatNo: seatInfo?.seatNo ?? null,
+        checkedInAt: seatInfo?.checkedInAt
+          ? seatInfo.checkedInAt.toISOString()
+          : null,
+        playedRoomsCount: 0,
+        playedRooms: [],
         alreadyWon: wonPrizes.length > 0,
         wonPrizes,
       };
@@ -229,7 +225,7 @@ export class AdminLuckyDrawService {
       }
       if (trimmedSearch) {
         const haystack =
-          `${item.employeeId} ${item.fullName} ${item.department}`.toLowerCase();
+          `${item.employeeId} ${item.fullName} ${item.department} ${item.tableCode ?? ''}`.toLowerCase();
         if (!haystack.includes(trimmedSearch)) {
           return false;
         }
@@ -238,9 +234,16 @@ export class AdminLuckyDrawService {
     });
 
     filtered.sort((a, b) => {
-      if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-      if (b.playedRoomsCount !== a.playedRoomsCount) {
-        return b.playedRoomsCount - a.playedRoomsCount;
+      if (a.isCheckedIn !== b.isCheckedIn) return a.isCheckedIn ? -1 : 1;
+      if (a.tableCode && b.tableCode && a.tableCode !== b.tableCode) {
+        return a.tableCode.localeCompare(b.tableCode, undefined, {
+          numeric: true,
+        });
+      }
+      if (a.tableCode && !b.tableCode) return -1;
+      if (!a.tableCode && b.tableCode) return 1;
+      if (a.seatNo !== null && b.seatNo !== null && a.seatNo !== b.seatNo) {
+        return a.seatNo - b.seatNo;
       }
       return a.id - b.id;
     });
@@ -249,7 +252,9 @@ export class AdminLuckyDrawService {
       users: filtered,
       summary: {
         totalOnline,
-        totalParticipants,
+        totalParticipants: totalCheckedIn,
+        totalCheckedIn,
+        totalAssignedSeats,
         totalCombined,
         eligibleCount: filtered.length,
         confirmedWinnersCount: confirmedDraws.length,
@@ -261,15 +266,10 @@ export class AdminLuckyDrawService {
   }
 
   async getEligibleUsers(params: GetEligibleParams = {}) {
-    const mode: LuckyEligibilityMode = params.mode ?? 'both';
-    const includeAllUsers = params.includeAllUsers ?? false;
     const excludeAdmins = params.excludeAdmins ?? true;
     const excludePreviousWinners = params.excludePreviousWinners ?? true;
 
     const result = await this.buildCandidatePool({
-      mode,
-      includeAllUsers,
-      roomId: params.roomId,
       excludeAdmins,
       excludePreviousWinners,
       department: params.department,
@@ -506,12 +506,10 @@ export class AdminLuckyDrawService {
   }
 
   async executeDraw(dto: ExecuteDrawDto, adminUserId: number) {
-    const mode: LuckyEligibilityMode = dto.mode ?? 'both';
-    const includeAllUsers = dto.includeAllUsers ?? false;
+    const mode: LuckyEligibilityMode = 'checked_in';
     const count = dto.count ?? 1;
     const excludeAdmins = dto.excludeAdmins ?? true;
     const excludePreviousWinners = dto.excludePreviousWinners ?? true;
-    const roomId = dto.roomId ?? undefined;
 
     const prize = await this.prisma.lucky_prizes.findFirst({
       where: { id: dto.prizeId, deleted_at: null },
@@ -547,9 +545,6 @@ export class AdminLuckyDrawService {
     }
 
     const poolResult = await this.buildCandidatePool({
-      mode,
-      includeAllUsers,
-      roomId,
       excludeAdmins,
       excludePreviousWinners,
       department: dto.department,
@@ -581,7 +576,7 @@ export class AdminLuckyDrawService {
           data: {
             prize_id: prize.id,
             user_id: winner.id,
-            room_id: roomId ?? null,
+            room_id: null,
             eligibility_source: mode,
             status: 'confirmed',
             drawn_by_user_id: adminUserId,
