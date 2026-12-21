@@ -154,7 +154,11 @@ export interface AdminOutletContext {
   isDeletingRoom: boolean;
 }
 
-export type LuckyEligibilityMode = "both" | "online" | "participants";
+export type LuckyEligibilityMode =
+  | "checked_in"
+  | "both"
+  | "online"
+  | "participants";
 
 export interface LuckyEligibleRoomTag {
   id: number;
@@ -170,6 +174,10 @@ export interface LuckyEligibleUser {
   department: string;
   role: "admin" | "user";
   isOnline: boolean;
+  isCheckedIn: boolean;
+  tableCode: string | null;
+  seatNo: number | null;
+  checkedInAt: string | null;
   playedRoomsCount: number;
   playedRooms: LuckyEligibleRoomTag[];
   alreadyWon: boolean;
@@ -179,6 +187,8 @@ export interface LuckyEligibleUser {
 export interface LuckyEligibleSummary {
   totalOnline: number;
   totalParticipants: number;
+  totalCheckedIn: number;
+  totalAssignedSeats: number;
   totalCombined: number;
   eligibleCount: number;
   confirmedWinnersCount: number;

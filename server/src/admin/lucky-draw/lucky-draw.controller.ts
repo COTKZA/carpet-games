@@ -58,9 +58,9 @@ export class AdminLuckyDrawController {
 
   @Get('eligible')
   getEligible(
-    @Query('mode') mode?: string,
-    @Query('includeAllUsers') includeAllUsers?: string,
-    @Query('roomId') roomId?: string,
+    @Query('mode') _mode?: string,
+    @Query('includeAllUsers') _includeAllUsers?: string,
+    @Query('roomId') _roomId?: string,
     @Query('excludeAdmins') excludeAdmins?: string,
     @Query('excludePreviousWinners') excludePreviousWinners?: string,
     @Query('department') department?: string,
@@ -68,15 +68,10 @@ export class AdminLuckyDrawController {
     @Query('excludedUserIds') excludedUserIds?: string,
     @Query('includedUserIds') includedUserIds?: string,
   ) {
-    const validMode: LuckyEligibilityMode =
-      mode === 'online' || mode === 'participants' || mode === 'both'
-        ? mode
-        : 'both';
+    const validMode: LuckyEligibilityMode = 'checked_in';
 
     return this.luckyDrawService.getEligibleUsers({
       mode: validMode,
-      includeAllUsers: parseOptionalBool(includeAllUsers, false),
-      roomId: parseOptionalInt(roomId),
       excludeAdmins: parseOptionalBool(excludeAdmins, true),
       excludePreviousWinners: parseOptionalBool(excludePreviousWinners, true),
       department,
