@@ -7,7 +7,7 @@ import {
   useDeleteVoteCandidate,
   useUpdateVoteCandidate,
   useUpdateVoteSettings,
-} from "@/services/vote/vote.service";
+} from "@/services/admin/vote.service";
 import type { VoteCandidateResult } from "@/types/vote";
 import {
   Edit3,

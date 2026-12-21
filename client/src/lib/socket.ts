@@ -4,6 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 let gameSocket: Socket | null = null;
 let voteSocket: Socket | null = null;
+let seatingSocket: Socket | null = null;
 
 export function getGameSocket(): Socket {
   if (!gameSocket) {
@@ -38,5 +39,23 @@ export function disconnectVoteSocket() {
   if (voteSocket) {
     voteSocket.disconnect();
     voteSocket = null;
+  }
+}
+
+export function getSeatingSocket(): Socket {
+  if (!seatingSocket) {
+    seatingSocket = io(`${API_URL}/seating`, {
+      withCredentials: true,
+      autoConnect: false,
+      transports: ["websocket", "polling"],
+    });
+  }
+  return seatingSocket;
+}
+
+export function disconnectSeatingSocket() {
+  if (seatingSocket) {
+    seatingSocket.disconnect();
+    seatingSocket = null;
   }
 }

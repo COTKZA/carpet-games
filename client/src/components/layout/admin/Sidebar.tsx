@@ -1,5 +1,6 @@
 import cmtIcon from "@/assets/cmt-icon.png";
 import {
+  Armchair,
   BarChart3,
   BookOpenCheck,
   ChevronDown,
@@ -8,6 +9,7 @@ import {
   Gift,
   ImagePlus,
   LayoutDashboard,
+  QrCode,
   Radio,
   ShieldCheck,
   SlidersHorizontal,
@@ -28,7 +30,7 @@ interface SidebarProps {
   openRoomsCount: number;
 }
 
-type SidebarGroupId = "game" | "lucky-draw" | "vote";
+type SidebarGroupId = "game" | "lucky-draw" | "vote" | "seating";
 
 interface SidebarSubItem {
   to: string;
@@ -124,6 +126,24 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       },
     ],
   },
+  {
+    id: "seating",
+    label: "ผังที่นั่ง & เช็คอิน",
+    icon: Armchair,
+    items: [
+      {
+        to: "/admin/seating",
+        label: "ผังโต๊ะและเช็คอิน",
+        icon: Armchair,
+        end: true,
+      },
+      {
+        to: "/admin/seating/qr-codes",
+        label: "QR Code ประจำโต๊ะ",
+        icon: QrCode,
+      },
+    ],
+  },
 ];
 
 const Sidebar = ({
@@ -134,11 +154,14 @@ const Sidebar = ({
   const location = useLocation();
   const isLuckyDrawSection = location.pathname.startsWith("/admin/lucky-draw");
   const isVoteSection = location.pathname.startsWith("/admin/vote");
-  const activeGroupId: SidebarGroupId = isVoteSection
-    ? "vote"
-    : isLuckyDrawSection
-      ? "lucky-draw"
-      : "game";
+  const isSeatingSection = location.pathname.startsWith("/admin/seating");
+  const activeGroupId: SidebarGroupId = isSeatingSection
+    ? "seating"
+    : isVoteSection
+      ? "vote"
+      : isLuckyDrawSection
+        ? "lucky-draw"
+        : "game";
 
   const [expandedGroups, setExpandedGroups] = useState<
     Record<SidebarGroupId, boolean>
@@ -146,6 +169,7 @@ const Sidebar = ({
     game: true,
     "lucky-draw": true,
     vote: true,
+    seating: true,
   });
 
   const handleToggleGroup = (groupId: SidebarGroupId) => {
@@ -313,7 +337,7 @@ const Sidebar = ({
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 border-r border-white/8 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-white/8 lg:block print:hidden">
         <div className="sticky top-0 h-dvh">{navContent}</div>
       </aside>
 
