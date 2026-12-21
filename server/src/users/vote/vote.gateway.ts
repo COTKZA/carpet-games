@@ -11,9 +11,9 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import type { jwtUser } from '../auth/interfaces/jwt-user.interface.js';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { VoteService, type MyVotePayload } from './vote.service.js';
+import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { UsersVoteService, type MyVotePayload } from './vote.service.js';
 
 interface AuthenticatedVoteSocket extends Socket {
   data: {
@@ -87,12 +87,17 @@ export class VoteGateway
   >();
   private adminBroadcastTimer: NodeJS.Timeout | null = null;
   private adminBroadcastDirty = false;
+  private adminResultsProvider: (() => Promise<unknown>) | null = null;
 
   constructor(
-    private readonly voteService: VoteService,
+    private readonly usersVoteService: UsersVoteService,
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
   ) {}
+
+  registerAdminResultsProvider(provider: () => Promise<unknown>) {
+    this.adminResultsProvider = provider;
+  }
 
   afterInit(server: Server) {
     server.use((rawSocket, next) => {
@@ -214,9 +219,9 @@ export class VoteGateway
   }
 
   private async emitAdminResultsNow() {
-    if (!this.server) return;
+    if (!this.server || !this.adminResultsProvider) return;
     try {
-      const results = await this.voteService.getAdminResults();
+      const results = await this.adminResultsProvider();
       this.server.to(VOTE_ADMIN_CHANNEL).emit('vote:results_updated', results);
     } catch (error) {
       this.logger.warn(
@@ -268,8 +273,10 @@ export class VoteGateway
     }
 
     await client.join(VOTE_ADMIN_CHANNEL);
-    const results = await this.voteService.getAdminResults();
-    client.emit('vote:results_updated', results);
+    if (this.adminResultsProvider) {
+      const results = await this.adminResultsProvider();
+      client.emit('vote:results_updated', results);
+    }
     return { subscribed: true };
   }
 
@@ -293,7 +300,7 @@ export class VoteGateway
 
     const candidateId = Number(payload?.candidateId);
     try {
-      const myVote = await this.voteService.castVote(user.id, candidateId);
+      const myVote = await this.usersVoteService.castVote(user.id, candidateId);
       this.broadcastResultsUpdated();
       return { ok: true, myVote };
     } catch (error) {

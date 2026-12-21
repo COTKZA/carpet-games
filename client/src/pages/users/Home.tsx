@@ -5,6 +5,7 @@ import { useUserRooms } from "@/services/users/rooms.service";
 import type { RoomIcon } from "@/types/admin";
 import { getRoomThemeStyle } from "@/utils/adminData";
 import {
+  Armchair,
   ArrowRight,
   Clock,
   Gamepad2,
@@ -57,6 +58,15 @@ const Home = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/seating"
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-100 shadow-[0_6px_18px_rgba(14,18,30,0.28)] transition hover:-translate-y-0.5 hover:bg-emerald-500/30 sm:text-sm"
+          >
+            <Armchair aria-hidden="true" className="h-4 w-4 text-emerald-200" />
+            <span>โต๊ะของฉัน</span>
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+
           <Link
             to="/vote"
             className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d4c5a3]/50 bg-[#a89772]/25 px-4 py-2 text-xs font-bold text-[#f7ecd2] shadow-[0_6px_18px_rgba(14,18,30,0.28)] transition hover:-translate-y-0.5 hover:bg-[#a89772]/35 sm:text-sm"

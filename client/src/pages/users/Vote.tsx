@@ -4,7 +4,7 @@ import {
   useCastVote,
   useUserVoteRealtimeSync,
   useUserVoteState,
-} from "@/services/vote/vote.service";
+} from "@/services/users/vote.service";
 import type { VoteCandidatePublic } from "@/types/vote";
 import {
   CheckCircle2,

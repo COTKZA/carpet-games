@@ -54,7 +54,7 @@ const Topbar = ({ onOpenMobileMenu }: TopbarProps) => {
   }, [isProfileOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-white/10 bg-[#262d42] px-4 text-white sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-white/10 bg-[#262d42] px-4 text-white sm:px-6 print:hidden">
       {/* Left: Mobile drawer trigger */}
       <div className="flex flex-1 items-center gap-3">
         <button

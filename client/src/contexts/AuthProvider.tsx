@@ -1,5 +1,9 @@
 import { getApiErrorMessage } from "@/lib/api";
-import { disconnectGameSocket, disconnectVoteSocket } from "@/lib/socket";
+import {
+  disconnectGameSocket,
+  disconnectSeatingSocket,
+  disconnectVoteSocket,
+} from "@/lib/socket";
 import {
   AUTH_ME_KEY,
   meAuth,
@@ -71,6 +75,7 @@ const AuthProvider = ({ children }: Props) => {
         setError(null);
         disconnectGameSocket();
         disconnectVoteSocket();
+        disconnectSeatingSocket();
         await loginMutation.mutateAsync(credentials);
       } catch (err: unknown) {
         setError(getApiErrorMessage(err, "ไม่สามารถเข้าสู่ระบบได้"));
@@ -85,6 +90,7 @@ const AuthProvider = ({ children }: Props) => {
       setError(null);
       disconnectGameSocket();
       disconnectVoteSocket();
+      disconnectSeatingSocket();
       await logoutMutation.mutateAsync();
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, "ไม่สามารถออกจากระบบได้"));

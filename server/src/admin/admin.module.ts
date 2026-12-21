@@ -4,6 +4,7 @@ import { AdminLuckyDrawModule } from './lucky-draw/lucky-draw.module.js';
 import { AdminQuizzesModule } from './quizzes/quizzes.module.js';
 import { AdminReportsModule } from './reports/reports.module.js';
 import { AdminRoomsModule } from './rooms/rooms.module.js';
+import { AdminSeatingModule } from './seating/seating.module.js';
 import { AdminVoteModule } from './vote/vote.module.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { AdminVoteModule } from './vote/vote.module.js';
     AdminReportsModule,
     AdminLuckyDrawModule,
     AdminVoteModule,
+    AdminSeatingModule,
   ],
 })
 export class AdminModule {}
