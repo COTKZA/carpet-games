@@ -3,6 +3,7 @@ import type {
   CreateEmployeePayload,
   DepartmentOption,
   EmployeeRecord,
+  EmployeeSeatingFilter,
   PaginatedResponse,
   UpdateEmployeePayload,
 } from "@/types/admin";
@@ -26,6 +27,7 @@ export const ADMIN_DEPARTMENTS_KEY = [
 export interface GetAdminEmployeesParams {
   search?: string;
   department?: string;
+  seating?: EmployeeSeatingFilter;
   page?: number;
   limit?: number;
 }
@@ -33,7 +35,7 @@ export interface GetAdminEmployeesParams {
 export const getAdminEmployees = async (
   params: GetAdminEmployeesParams = {},
 ): Promise<PaginatedResponse<EmployeeRecord>> => {
-  const { search, department, page = 1, limit = 10 } = params;
+  const { search, department, seating = "all", page = 1, limit = 10 } = params;
   const trimmedDepartment = department?.trim();
   const res = await api.get<PaginatedResponse<EmployeeRecord>>(
     "/admin/employees",
@@ -45,6 +47,7 @@ export const getAdminEmployees = async (
         ...(trimmedDepartment && trimmedDepartment !== "all"
           ? { department: trimmedDepartment }
           : {}),
+        ...(seating !== "all" ? { seating } : {}),
       },
     },
   );
@@ -93,10 +96,15 @@ export const useAdminEmployees = (params: GetAdminEmployeesParams = {}) => {
   const limit = params.limit ?? 10;
   const search = params.search?.trim() ?? "";
   const department = params.department?.trim() || "all";
+  const seating: EmployeeSeatingFilter = params.seating ?? "all";
 
   return useQuery({
-    queryKey: [...ADMIN_EMPLOYEES_KEY, { page, limit, search, department }],
-    queryFn: () => getAdminEmployees({ page, limit, search, department }),
+    queryKey: [
+      ...ADMIN_EMPLOYEES_KEY,
+      { page, limit, search, department, seating },
+    ],
+    queryFn: () =>
+      getAdminEmployees({ page, limit, search, department, seating }),
     placeholderData: keepPreviousData,
   });
 };
