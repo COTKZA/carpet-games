@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import QRCode from 'qrcode';
+import sharp from 'sharp';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
   SEAT_INCLUDE,
@@ -108,6 +109,57 @@ function compareTables(
   if (a.zone !== b.zone) return a.zone.localeCompare(b.zone);
   if (a.row_number !== b.row_number) return a.row_number - b.row_number;
   return a.code.localeCompare(b.code, undefined, { numeric: true });
+}
+
+function escapeSvgText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function composeLabeledQrPngBuffer(
+  qrBuffer: Buffer,
+  tableCode: string,
+  zone: string,
+): Promise<Buffer> {
+  const width = 680;
+  const height = 800;
+  const qrSize = 540;
+  const qrOffset = Math.round((width - qrSize) / 2);
+
+  const safeCode = escapeSvgText(tableCode);
+  const safeZone = escapeSvgText(zone);
+
+  const labelSvg = Buffer.from(
+    `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+      <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="28" fill="#ffffff" stroke="#d6dce8" stroke-width="4"/>
+      <line x1="64" y1="612" x2="${width - 64}" y2="612" stroke="#e3e7f1" stroke-width="2"/>
+      <text x="${width / 2}" y="694" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" fill="#1e2436">TABLE ${safeCode}</text>
+      <text x="${width / 2}" y="746" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#525a6e">ZONE ${safeZone} • SCAN TO CHECK IN</text>
+    </svg>`,
+  );
+
+  const resizedQr = await sharp(qrBuffer)
+    .resize(qrSize, qrSize, { kernel: sharp.kernel.nearest })
+    .png()
+    .toBuffer();
+
+  return sharp({
+    create: {
+      width,
+      height,
+      channels: 4,
+      background: { r: 255, g: 255, b: 255, alpha: 1 },
+    },
+  })
+    .composite([
+      { input: labelSvg, top: 0, left: 0 },
+      { input: resizedQr, top: 48, left: qrOffset },
+    ])
+    .png()
+    .toBuffer();
 }
 
 @Injectable()
@@ -299,7 +351,7 @@ export class AdminSeatingService {
 
     const table = await this.prisma.event_tables.findUnique({
       where: { code },
-      select: { code: true, qr_token: true },
+      select: { code: true, zone: true, qr_token: true },
     });
 
     if (!table) {
@@ -307,9 +359,9 @@ export class AdminSeatingService {
     }
 
     const checkinUrl = this.buildCheckInUrl(table.code, table.qr_token, baseUrl);
-    const buffer = await QRCode.toBuffer(checkinUrl, {
+    const rawQrBuffer = await QRCode.toBuffer(checkinUrl, {
       type: 'png',
-      width: 640,
+      width: 540,
       margin: 2,
       errorCorrectionLevel: 'M',
       color: {
@@ -317,6 +369,12 @@ export class AdminSeatingService {
         light: '#ffffff',
       },
     });
+
+    const buffer = await composeLabeledQrPngBuffer(
+      rawQrBuffer,
+      table.code,
+      table.zone,
+    );
 
     return {
       buffer,

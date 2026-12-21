@@ -1,13 +1,18 @@
 import { useAdminTableQrs } from "@/services/admin/seating.service";
-import { buildTableQrDownloadUrl } from "@/utils/seatingHelpers";
 import type { TableQrItem } from "@/types/seating";
-import { toastSuccess } from "@/utils/toast";
+import {
+  downloadAllLabeledQrsAsZip,
+  downloadSingleLabeledQr,
+} from "@/utils/qrDownload";
+import { toastError, toastSuccess } from "@/utils/toast";
 import {
   ArrowLeft,
   Check,
   Copy,
   Download,
+  FolderDown,
   Globe,
+  Loader2,
   Printer,
   QrCode,
   Search,
@@ -42,7 +47,12 @@ const SeatingQrCodes = () => {
   const [zoneFilter, setZoneFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [showMembers, setShowMembers] = useState(true);
-  const [printCols, setPrintCols] = useState<2 | 3>(2);
+  const [printCols, setPrintCols] = useState<2 | 3 | 4>(3);
+  const [downloadingCode, setDownloadingCode] = useState<string | null>(null);
+  const [zipProgress, setZipProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
 
   const { data, isLoading, isFetching } = useAdminTableQrs(appliedBaseUrl);
   const items = data?.items ?? EMPTY_QR_ITEMS;
@@ -87,6 +97,40 @@ const SeatingQrCodes = () => {
     }
   };
 
+  const handleDownloadSingle = async (item: TableQrItem) => {
+    if (downloadingCode) return;
+    setDownloadingCode(item.code);
+    try {
+      await downloadSingleLabeledQr(item);
+      toastSuccess(`ดาวน์โหลด QR Code โต๊ะ ${item.code} เรียบร้อยแล้ว`);
+    } catch {
+      toastError(`ไม่สามารถดาวน์โหลด QR Code โต๊ะ ${item.code} ได้`);
+    } finally {
+      setDownloadingCode(null);
+    }
+  };
+
+  const handleDownloadAllZip = async () => {
+    if (filteredItems.length === 0 || zipProgress) return;
+    setZipProgress({ done: 0, total: filteredItems.length });
+    try {
+      const suffix =
+        zoneFilter === "ALL" ? "All" : `Zone-${zoneFilter}`;
+      await downloadAllLabeledQrsAsZip(
+        filteredItems,
+        `QR-Tables-${suffix}.zip`,
+        (done, total) => setZipProgress({ done, total }),
+      );
+      toastSuccess(
+        `ดาวน์โหลด QR Code ทั้งหมด ${filteredItems.length} โต๊ะ (ZIP) เรียบร้อยแล้ว`,
+      );
+    } catch {
+      toastError("ไม่สามารถสร้างไฟล์ ZIP สำหรับดาวน์โหลดทั้งหมดได้");
+    } finally {
+      setZipProgress(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Screen-only Header & Controls */}
@@ -111,6 +155,32 @@ const SeatingQrCodes = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleDownloadAllZip()}
+              disabled={filteredItems.length === 0 || Boolean(zipProgress)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#047857] transition hover:bg-emerald-700 active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {zipProgress ? (
+                <>
+                  <Loader2
+                    aria-hidden="true"
+                    className="h-4 w-4 animate-spin"
+                  />
+                  <span className="tabular-nums">
+                    กำลังเตรียมไฟล์ ({zipProgress.done}/{zipProgress.total})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <FolderDown aria-hidden="true" className="h-4 w-4" />
+                  <span>
+                    ดาวน์โหลดทั้งหมด ({filteredItems.length} โต๊ะ .ZIP)
+                  </span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => window.print()}
@@ -244,142 +314,196 @@ const SeatingQrCodes = () => {
             </label>
 
             <div className="inline-flex items-center gap-1 rounded-lg border border-[#d6dce8] bg-[#f4f6fb] p-0.5 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setPrintCols(2)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 ${
-                  printCols === 2
-                    ? "bg-white text-[#1f2433] shadow-2xs"
-                    : "text-[#525a6e]"
-                }`}
-              >
-                พิมพ์ 2 คอลัมน์
-              </button>
-              <button
-                type="button"
-                onClick={() => setPrintCols(3)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 ${
-                  printCols === 3
-                    ? "bg-white text-[#1f2433] shadow-2xs"
-                    : "text-[#525a6e]"
-                }`}
-              >
-                พิมพ์ 3 คอลัมน์
-              </button>
+              {(
+                [
+                  { cols: 2, label: "2 คอลัมน์ (6/หน้า)" },
+                  { cols: 3, label: "3 คอลัมน์ (12/หน้า)" },
+                  { cols: 4, label: "4 คอลัมน์ (20/หน้า)" },
+                ] as const
+              ).map((preset) => (
+                <button
+                  key={preset.cols}
+                  type="button"
+                  onClick={() => setPrintCols(preset.cols)}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 transition ${
+                    printCols === preset.cols
+                      ? "bg-white text-[#1f2433] shadow-2xs"
+                      : "text-[#525a6e] hover:text-[#1f2433]"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </div>
 
-      {/* QR Code Cards Grid (Screen & Print A4 Ready) */}
+      {/* Screen-only QR Code Cards Grid */}
       {isLoading ? (
-        <div className="rounded-2xl border border-[#e3e7f1] bg-white p-12 text-center text-sm font-semibold text-[#525a6e]">
+        <div className="rounded-2xl border border-[#e3e7f1] bg-white p-12 text-center text-sm font-semibold text-[#525a6e] print:hidden">
           กำลังสร้าง QR Code ของทุกโต๊ะ...
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="rounded-2xl border border-[#e3e7f1] bg-white p-12 text-center">
+        <div className="rounded-2xl border border-[#e3e7f1] bg-white p-12 text-center print:hidden">
           <QrCode aria-hidden="true" className="mx-auto h-10 w-10 text-[#98a2b3]" />
           <p className="mt-3 text-base font-bold text-[#1f2433]">
             ไม่พบโต๊ะที่ตรงกับตัวกรอง
           </p>
         </div>
       ) : (
-        <div
-          className={`grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 ${
-            printCols === 2 ? "print:grid-cols-2" : "print:grid-cols-3"
-          } print:gap-4`}
-        >
-          {filteredItems.map((item) => (
-            <article
-              key={item.id}
-              className="flex break-inside-avoid flex-col overflow-hidden rounded-2xl border-2 border-[#d6dce8] bg-white shadow-xs print:border-[#1e2436] print:shadow-none"
-            >
-              {/* Table Banner */}
-              <div className="flex items-center justify-between bg-[#1e2436] px-4 py-3 text-white print:bg-[#1e2436]">
-                <div>
-                  <p className="text-[10px] font-bold tracking-widest text-[#d4c5a3] uppercase">
-                    The Carpet Maker • Check-In
-                  </p>
-                  <h2 className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl leading-tight font-bold">
-                    โต๊ะ {item.code}
-                  </h2>
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 print:hidden">
+            {filteredItems.map((item) => (
+              <article
+                key={item.id}
+                className="flex flex-col overflow-hidden rounded-2xl border-2 border-[#d6dce8] bg-white shadow-xs"
+              >
+                {/* Table Banner */}
+                <div className="flex items-center justify-between bg-[#1e2436] px-4 py-3 text-white">
+                  <div>
+                    <p className="text-[10px] font-bold tracking-widest text-[#d4c5a3] uppercase">
+                      The Carpet Maker • Check-In
+                    </p>
+                    <h2 className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl leading-tight font-bold">
+                      โต๊ะ {item.code}
+                    </h2>
+                  </div>
+                  <span className="rounded-lg border border-[#a89772]/60 bg-white/10 px-2.5 py-1 text-xs font-bold text-[#f3e6c8]">
+                    แถว {item.zone}
+                  </span>
                 </div>
-                <span className="rounded-lg border border-[#a89772]/60 bg-white/10 px-2.5 py-1 text-xs font-bold text-[#f3e6c8]">
-                  แถว {item.zone}
-                </span>
-              </div>
 
-              {/* QR Image */}
-              <div className="flex flex-col items-center px-4 pt-4 pb-3">
-                <div className="rounded-2xl border border-[#e3e7f1] bg-white p-2 shadow-2xs">
+                {/* QR Image */}
+                <div className="flex flex-col items-center px-4 pt-4 pb-3">
+                  <div className="rounded-2xl border border-[#e3e7f1] bg-white p-2 shadow-2xs">
+                    <img
+                      src={item.qrDataUrl}
+                      alt={`QR Code โต๊ะ ${item.code}`}
+                      className="h-44 w-44 object-contain"
+                    />
+                  </div>
+                  <p className="mt-2 text-center text-xs font-bold text-[#323b55]">
+                    สแกน QR Code แล้วกรอกรหัสพนักงานเพื่อเช็คอิน
+                  </p>
+                </div>
+
+                {/* Seat Roster */}
+                {showMembers && (
+                  <div className="flex-1 border-t border-[#edf0f7] bg-[#fafbfe] px-4 py-3">
+                    <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#475375]">
+                      <Users aria-hidden="true" className="h-3.5 w-3.5" />
+                      <span>รายชื่อประจำโต๊ะ ({item.assignedCount} คน)</span>
+                    </p>
+                    <ol className="space-y-1 text-xs text-[#1f2433]">
+                      {item.seats.map((seat) => (
+                        <li
+                          key={seat.seatNo}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate">
+                            <span className="mr-1 font-bold text-[#525a6e] tabular-nums">
+                              {seat.seatNo}.
+                            </span>
+                            {seat.fullName ?? (
+                              <span className="text-slate-400 italic">
+                                (เก้าอี้ว่าง)
+                              </span>
+                            )}
+                          </span>
+                          {seat.employeeId && (
+                            <span className="shrink-0 text-[10px] font-semibold text-[#667085] tabular-nums">
+                              {seat.employeeId}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                {/* Screen-only Download / Copy Footer */}
+                <div className="flex items-center justify-between gap-2 border-t border-[#e8ebf4] px-4 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyLink(item.code, item.checkinUrl)}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d6dce8] bg-white px-2.5 py-1.5 text-xs font-bold text-[#323b55] hover:bg-[#f4f6fb]"
+                  >
+                    <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>คัดลอกลิงก์</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={downloadingCode === item.code}
+                    onClick={() => void handleDownloadSingle(item)}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {downloadingCode === item.code ? (
+                      <Loader2
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 animate-spin"
+                      />
+                    ) : (
+                      <Download aria-hidden="true" className="h-3.5 w-3.5" />
+                    )}
+                    <span>โหลด PNG</span>
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {/* Print-only Clean Sheet: Strictly QR Code + Table Name Only */}
+          <div className="hidden print:block">
+            <div
+              className={`grid ${
+                printCols === 2
+                  ? "grid-cols-2 gap-[6mm]"
+                  : printCols === 4
+                    ? "grid-cols-4 gap-[3mm]"
+                    : "grid-cols-3 gap-[4mm]"
+              }`}
+            >
+              {filteredItems.map((item) => (
+                <div
+                  key={`print-${item.id}`}
+                  className={`flex break-inside-avoid flex-col items-center justify-center rounded-xl border border-dashed border-slate-400 bg-white text-center ${
+                    printCols === 2
+                      ? "h-[88mm] p-[5mm]"
+                      : printCols === 4
+                        ? "h-[52mm] p-[2.5mm]"
+                        : "h-[65mm] p-[3.5mm]"
+                  }`}
+                >
                   <img
                     src={item.qrDataUrl}
                     alt={`QR Code โต๊ะ ${item.code}`}
-                    className="h-44 w-44 object-contain print:h-40 print:w-40"
+                    style={{ imageRendering: "pixelated" }}
+                    className={
+                      printCols === 2
+                        ? "h-[62mm] w-[62mm] object-contain"
+                        : printCols === 4
+                          ? "h-[36mm] w-[36mm] object-contain"
+                          : "h-[46mm] w-[46mm] object-contain"
+                    }
                   />
-                </div>
-                <p className="mt-2 text-center text-xs font-bold text-[#323b55]">
-                  สแกน QR Code แล้วกรอกรหัสพนักงานเพื่อเช็คอิน
-                </p>
-              </div>
-
-              {/* Seat Roster */}
-              {showMembers && (
-                <div className="flex-1 border-t border-[#edf0f7] bg-[#fafbfe] px-4 py-3">
-                  <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#475375]">
-                    <Users aria-hidden="true" className="h-3.5 w-3.5" />
-                    <span>รายชื่อประจำโต๊ะ ({item.assignedCount} คน)</span>
+                  <p
+                    className={`font-['Fredoka','Anuphan',system-ui,sans-serif] leading-none font-bold text-[#1e2436] ${
+                      printCols === 2
+                        ? "mt-[4mm] text-[26pt]"
+                        : printCols === 4
+                          ? "mt-[2mm] text-[15pt]"
+                          : "mt-[3mm] text-[20pt]"
+                    }`}
+                  >
+                    โต๊ะ {item.code}
                   </p>
-                  <ol className="space-y-1 text-xs text-[#1f2433]">
-                    {item.seats.map((seat) => (
-                      <li
-                        key={seat.seatNo}
-                        className="flex items-center justify-between gap-2"
-                      >
-                        <span className="truncate">
-                          <span className="mr-1 font-bold text-[#525a6e] tabular-nums">
-                            {seat.seatNo}.
-                          </span>
-                          {seat.fullName ?? (
-                            <span className="text-slate-400 italic">
-                              (เก้าอี้ว่าง)
-                            </span>
-                          )}
-                        </span>
-                        {seat.employeeId && (
-                          <span className="shrink-0 text-[10px] font-semibold text-[#667085] tabular-nums">
-                            {seat.employeeId}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
                 </div>
-              )}
-
-              {/* Screen-only Download / Copy Footer */}
-              <div className="flex items-center justify-between gap-2 border-t border-[#e8ebf4] px-4 py-2.5 print:hidden">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyLink(item.code, item.checkinUrl)}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d6dce8] bg-white px-2.5 py-1.5 text-xs font-bold text-[#323b55] hover:bg-[#f4f6fb]"
-                >
-                  <Copy aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>คัดลอกลิงก์</span>
-                </button>
-
-                <a
-                  href={buildTableQrDownloadUrl(item.code, appliedBaseUrl)}
-                  download={`QR-Table-${item.code}.png`}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  <Download aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>โหลด PNG</span>
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
+              ))}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

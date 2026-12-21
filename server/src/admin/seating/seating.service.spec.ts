@@ -70,6 +70,7 @@ describe('AdminSeatingService', () => {
 
     prisma.event_tables.findUnique.mockResolvedValue({
       code: 'A1',
+      zone: 'A',
       qr_token: 'abc123token',
     });
 
