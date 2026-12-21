@@ -8,8 +8,9 @@ import {
   useAdminDepartments,
   useAdminEmployees,
 } from "@/services/admin/employees.service";
-import type { EmployeeRecord } from "@/types/admin";
+import type { EmployeeRecord, EmployeeSeatingFilter } from "@/types/admin";
 import {
+  Armchair,
   Pencil,
   Search,
   ShieldCheck,
@@ -25,6 +26,8 @@ const Employees = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [seatingFilter, setSeatingFilter] =
+    useState<EmployeeSeatingFilter>("all");
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
 
@@ -50,6 +53,7 @@ const Employees = () => {
   const { data: response, isLoading, isFetching } = useAdminEmployees({
     search: debouncedSearch,
     department: departmentFilter,
+    seating: seatingFilter,
     page,
     limit,
   });
@@ -63,7 +67,9 @@ const Employees = () => {
   };
 
   const hasActiveFilter =
-    searchQuery.trim() !== "" || departmentFilter !== "all";
+    searchQuery.trim() !== "" ||
+    departmentFilter !== "all" ||
+    seatingFilter !== "all";
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -75,9 +81,15 @@ const Employees = () => {
     setPage(1);
   };
 
+  const handleSeatingChange = (value: EmployeeSeatingFilter) => {
+    setSeatingFilter(value);
+    setPage(1);
+  };
+
   const handleResetFilters = () => {
     setSearchQuery("");
     setDepartmentFilter("all");
+    setSeatingFilter("all");
     setPage(1);
   };
 
@@ -137,7 +149,7 @@ const Employees = () => {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="ค้นหารหัสพนักงาน ชื่อ หรือแผนก..."
+                placeholder="ค้นหารหัสพนักงาน ชื่อ แผนก หรือเลขโต๊ะ..."
                 aria-label="ค้นหาข้อมูลพนักงาน"
                 className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-8 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#7c8499] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
               />
@@ -172,6 +184,19 @@ const Employees = () => {
               <option value="ไม่ระบุแผนก">ไม่ระบุแผนก</option>
             </select>
 
+            <select
+              value={seatingFilter}
+              onChange={(e) =>
+                handleSeatingChange(e.target.value as EmployeeSeatingFilter)
+              }
+              aria-label="กรองตามสถานะโต๊ะ"
+              className="h-9 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] px-3 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 sm:w-40"
+            >
+              <option value="all">ทุกสถานะโต๊ะ</option>
+              <option value="assigned">มีโต๊ะแล้ว</option>
+              <option value="unassigned">ไม่มีโต๊ะ</option>
+            </select>
+
             <span className="text-xs font-semibold text-[#525a6e] tabular-nums">
               ทั้งหมด {pagination.total.toLocaleString()} รายการ • หน้า{" "}
               {pagination.page} / {Math.max(1, pagination.total_page)}
@@ -186,6 +211,7 @@ const Employees = () => {
                 <th className="px-5 py-3.5">รหัสพนักงาน</th>
                 <th className="px-5 py-3.5">ชื่อ - นามสกุล</th>
                 <th className="px-5 py-3.5">แผนก</th>
+                <th className="px-5 py-3.5">โต๊ะที่นั่ง</th>
                 <th className="px-5 py-3.5">สิทธิ์ในระบบ</th>
                 <th className="px-5 py-3.5 text-right">เข้าร่วม</th>
                 <th className="px-5 py-3.5 text-right">ความแม่นยำ</th>
@@ -201,7 +227,7 @@ const Employees = () => {
               {isLoading && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
                   >
                     กำลังโหลดข้อมูลพนักงาน...
@@ -228,6 +254,45 @@ const Employees = () => {
                       </td>
                       <td className="px-5 py-3.5 font-semibold text-[#1f2433]">
                         {emp.department}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {emp.tableCode ? (
+                          <span
+                            title={
+                              emp.isCheckedIn
+                                ? `โต๊ะ ${emp.tableCode} ที่นั่ง #${emp.seatNo ?? "-"} (เช็คอินแล้ว)`
+                                : `โต๊ะ ${emp.tableCode} ที่นั่ง #${emp.seatNo ?? "-"} (ยังไม่เช็คอิน)`
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
+                              emp.isCheckedIn
+                                ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                                : "bg-[#eef2fb] text-[#323b55] ring-1 ring-[#d6dce8]"
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`h-2 w-2 rounded-full ${
+                                emp.isCheckedIn
+                                  ? "bg-emerald-500"
+                                  : "bg-slate-400"
+                              }`}
+                            />
+                            <Armchair
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 shrink-0"
+                            />
+                            <span>โต๊ะ {emp.tableCode}</span>
+                            {emp.seatNo !== null && (
+                              <span className="text-[11px] opacity-75">
+                                #{emp.seatNo}
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500">
+                            ไม่มีโต๊ะ
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-3.5">
                         {emp.role === "admin" ? (
@@ -302,7 +367,7 @@ const Employees = () => {
               {!isLoading && employees.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-5 py-10 text-center text-sm font-medium text-[#666675]"
                   >
                     <p>

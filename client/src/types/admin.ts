@@ -84,11 +84,16 @@ export interface PaginatedResponse<T> {
   pagination: PaginationMeta;
 }
 
+export type EmployeeSeatingFilter = "all" | "assigned" | "unassigned";
+
 export interface EmployeeRecord {
   id: number;
   employeeId: string;
   fullName: string;
   department: string;
+  tableCode: string | null;
+  seatNo: number | null;
+  isCheckedIn: boolean;
   gamesPlayed: number;
   totalScore: number;
   avgAccuracy: number;
