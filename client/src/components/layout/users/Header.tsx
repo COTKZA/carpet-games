@@ -1,6 +1,7 @@
 import cmtLogo from "@/assets/cmt-logo.png";
 import { useAuth } from "@/contexts/AuthProvider";
 import {
+  Armchair,
   Building2,
   ChevronRight,
   Gamepad2,
@@ -98,6 +99,20 @@ const Header = () => {
             >
               <Vote aria-hidden="true" className="h-4 w-4" />
               <span>โหวต</span>
+            </NavLink>
+
+            <NavLink
+              to="/seating"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+                  isActive
+                    ? "bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/60"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                }`
+              }
+            >
+              <Armchair aria-hidden="true" className="h-4 w-4" />
+              <span>โต๊ะของฉัน</span>
             </NavLink>
           </nav>
         </div>

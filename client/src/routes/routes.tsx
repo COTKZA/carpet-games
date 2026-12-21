@@ -1,9 +1,11 @@
 import { GameSessionProvider } from "@/contexts/GameSessionProvider";
 import Login from "@/pages/auth/Login";
 import NotFound from "@/pages/NotFound";
+import CheckIn from "@/pages/users/CheckIn";
 import Game from "@/pages/users/Game";
 import Home from "@/pages/users/Home";
 import LobbyPlay from "@/pages/users/LobbyPlay";
+import MySeating from "@/pages/users/MySeating";
 import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
 import Vote from "@/pages/users/Vote";
@@ -16,6 +18,8 @@ import {
   AdminQuizzes,
   AdminReports,
   AdminRooms,
+  AdminSeatingDashboard,
+  AdminSeatingQrCodes,
   AdminVoteManage,
   AdminVoteResults,
   LuckyDirectoryView,
@@ -124,6 +128,19 @@ const router = createBrowserRouter([
               },
             ],
           },
+          {
+            path: "seating",
+            children: [
+              {
+                index: true,
+                element: withSuspense(<AdminSeatingDashboard />),
+              },
+              {
+                path: "qr-codes",
+                element: withSuspense(<AdminSeatingQrCodes />),
+              },
+            ],
+          },
         ],
       },
     ],
@@ -140,6 +157,14 @@ const router = createBrowserRouter([
       {
         path: "/vote",
         Component: Vote,
+      },
+      {
+        path: "/seating",
+        Component: MySeating,
+      },
+      {
+        path: "/checkin/:tableCode",
+        Component: CheckIn,
       },
       {
         element: <GameSessionProvider />,

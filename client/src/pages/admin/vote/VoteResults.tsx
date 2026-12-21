@@ -5,7 +5,7 @@ import {
   useAdminVoteResults,
   useResetVotes,
   useUpdateVoteSettings,
-} from "@/services/vote/vote.service";
+} from "@/services/admin/vote.service";
 import { motion } from "framer-motion";
 import {
   Clock,
