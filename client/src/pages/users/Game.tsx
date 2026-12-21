@@ -3,6 +3,7 @@ import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import GameContaniner from "@/layouts/users/GameContaniner";
+import { resolveUploadImageUrl } from "@/lib/api";
 import { CheckCircle2, Loader2, Maximize2, WifiOff } from "lucide-react";
 
 const CHOICE_THEMES = [
@@ -240,7 +241,7 @@ const Game = () => {
               <div className="relative z-10 flex h-full w-full items-center justify-center px-8">
                 {question.imageUrl ? (
                   <img
-                    src={question.imageUrl}
+                    src={resolveUploadImageUrl(question.imageUrl)}
                     alt={question.text}
                     className="max-h-full max-w-full rounded-md object-contain"
                   />

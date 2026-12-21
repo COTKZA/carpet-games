@@ -1,8 +1,9 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -11,6 +12,37 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+
+function parseChoicesInput(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed;
+        }
+      } catch {
+        return value;
+      }
+    }
+  }
+  return value;
+}
+
+function parseOptionalBoolean(value: unknown): unknown {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  return value;
+}
 
 export class CreateQuestionDto {
   @IsString()
@@ -22,6 +54,12 @@ export class CreateQuestionDto {
   @MaxLength(500)
   imageUrl?: string;
 
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  removeImage?: boolean;
+
+  @Transform(({ value }: { value: unknown }) => parseChoicesInput(value))
   @IsArray()
   @ArrayMinSize(4, { message: 'ต้องมีตัวเลือกคำตอบครบ 4 ข้อ' })
   @ArrayMaxSize(4, { message: 'ต้องมีตัวเลือกคำตอบครบ 4 ข้อ' })
