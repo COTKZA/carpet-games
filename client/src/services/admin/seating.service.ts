@@ -48,7 +48,8 @@ export const useAdminTableQrs = (baseUrl: string) => {
   return useQuery({
     queryKey: [...ADMIN_SEATING_QRS_KEY, baseUrl],
     queryFn: () => getAdminTableQrs(baseUrl),
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
   });
 };
 
