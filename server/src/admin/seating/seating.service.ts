@@ -21,6 +21,7 @@ import type { CreateTableDto } from './dto/create-table.dto.js';
 
 const PRIMARY_ZONE_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
 const RECENT_CHECKINS_LIMIT = 25;
+const QR_SVG_CACHE_MAX_ENTRIES = 1000;
 
 export interface AdminSeatingTablePayload extends PublicSeatingTablePayload {
   qrToken: string;
@@ -164,7 +165,44 @@ async function composeLabeledQrPngBuffer(
 
 @Injectable()
 export class AdminSeatingService {
+  private readonly qrSvgCache = new Map<string, string>();
+
   constructor(private readonly prisma: PrismaService) {}
+
+  private async getOrCreateQrSvgDataUrl(
+    baseUrl: string,
+    tableCode: string,
+    qrToken: string,
+  ): Promise<{ checkinUrl: string; qrDataUrl: string }> {
+    const checkinUrl = this.buildCheckInUrl(tableCode, qrToken, baseUrl);
+    const cacheKey = `${baseUrl}|${tableCode}|${qrToken}`;
+    const cached = this.qrSvgCache.get(cacheKey);
+    if (cached) {
+      return { checkinUrl, qrDataUrl: cached };
+    }
+
+    const svg = await QRCode.toString(checkinUrl, {
+      type: 'svg',
+      width: 540,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#1e2436',
+        light: '#ffffff',
+      },
+    });
+    const qrDataUrl = `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+
+    if (this.qrSvgCache.size >= QR_SVG_CACHE_MAX_ENTRIES) {
+      const oldestKey = this.qrSvgCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.qrSvgCache.delete(oldestKey);
+      }
+    }
+    this.qrSvgCache.set(cacheKey, qrDataUrl);
+
+    return { checkinUrl, qrDataUrl };
+  }
 
   private formatAdminTable(table: RawTableRow): AdminSeatingTablePayload {
     return {
@@ -290,46 +328,72 @@ export class AdminSeatingService {
   }> {
     const baseUrl = this.resolveSafeBaseUrl(rawBaseUrl);
     const rawTables = await this.prisma.event_tables.findMany({
-      include: TABLE_WITH_SEATS_INCLUDE,
+      select: {
+        id: true,
+        code: true,
+        zone: true,
+        row_number: true,
+        capacity: true,
+        qr_token: true,
+        seats: {
+          orderBy: { seat_no: 'asc' },
+          select: {
+            seat_no: true,
+            user_id: true,
+            checked_in_at: true,
+            user: {
+              select: {
+                employee_id: true,
+                name: true,
+                departments: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
     });
     rawTables.sort(compareTables);
 
     const items = await Promise.all(
       rawTables.map(async (table): Promise<TableQrItemPayload> => {
-        const formatted = this.formatAdminTable(table);
-        const checkinUrl = this.buildCheckInUrl(
+        const { checkinUrl, qrDataUrl } = await this.getOrCreateQrSvgDataUrl(
+          baseUrl,
           table.code,
           table.qr_token,
-          baseUrl,
         );
-        const qrDataUrl = await QRCode.toDataURL(checkinUrl, {
-          width: 360,
-          margin: 2,
-          errorCorrectionLevel: 'M',
-          color: {
-            dark: '#1e2436',
-            light: '#ffffff',
-          },
+
+        let assignedCount = 0;
+        let checkedInCount = 0;
+        const seats = table.seats.map((seat) => {
+          const isAssigned = seat.user_id !== null;
+          const isCheckedIn = seat.checked_in_at !== null;
+          if (isAssigned) {
+            assignedCount += 1;
+            if (isCheckedIn) {
+              checkedInCount += 1;
+            }
+          }
+          return {
+            seatNo: seat.seat_no,
+            employeeId: seat.user?.employee_id ?? null,
+            fullName: seat.user?.name ?? null,
+            department: seat.user?.departments?.name ?? null,
+            isCheckedIn,
+          };
         });
 
         return {
-          id: formatted.id,
-          code: formatted.code,
-          zone: formatted.zone,
-          rowNumber: formatted.rowNumber,
-          capacity: formatted.capacity,
-          qrToken: formatted.qrToken,
+          id: table.id,
+          code: table.code,
+          zone: table.zone,
+          rowNumber: table.row_number,
+          capacity: table.capacity,
+          qrToken: table.qr_token,
           checkinUrl,
           qrDataUrl,
-          assignedCount: formatted.assignedCount,
-          checkedInCount: formatted.checkedInCount,
-          seats: formatted.seats.map((seat) => ({
-            seatNo: seat.seatNo,
-            employeeId: seat.employeeId,
-            fullName: seat.fullName,
-            department: seat.department,
-            isCheckedIn: seat.isCheckedIn,
-          })),
+          assignedCount,
+          checkedInCount,
+          seats,
         };
       }),
     );

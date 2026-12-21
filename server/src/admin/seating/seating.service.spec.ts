@@ -94,12 +94,33 @@ describe('AdminSeatingService', () => {
     );
     expect(batch.baseUrl).toBe('http://192.168.1.50:5173');
     expect(batch.items).toHaveLength(1);
-    expect(batch.items[0].qrDataUrl.startsWith('data:image/png;base64,')).toBe(
-      true,
-    );
+    expect(
+      batch.items[0].qrDataUrl.startsWith('data:image/svg+xml;base64,'),
+    ).toBe(true);
+    const decodedSvg = Buffer.from(
+      batch.items[0].qrDataUrl.slice('data:image/svg+xml;base64,'.length),
+      'base64',
+    ).toString('utf8');
+    expect(decodedSvg).toContain('<svg');
+    expect(decodedSvg).toContain('width="540"');
     expect(batch.items[0].checkinUrl).toBe(
       'http://192.168.1.50:5173/checkin/A1?t=abc123token',
     );
+
+    // Calling again with the same token returns identical cached SVG data URL
+    const batchCached = await service.generateAllTableQrs(
+      'http://192.168.1.50:5173',
+    );
+    expect(batchCached.items[0].qrDataUrl).toBe(batch.items[0].qrDataUrl);
+
+    // Regenerating token produces a new QR SVG
+    prisma.event_tables.findMany.mockResolvedValue([
+      makeRawTable('A1', 'newToken999'),
+    ]);
+    const batchNewToken = await service.generateAllTableQrs(
+      'http://192.168.1.50:5173',
+    );
+    expect(batchNewToken.items[0].qrDataUrl).not.toBe(batch.items[0].qrDataUrl);
   });
 
   it('rejects invalid baseUrl protocol when generating QR codes', () => {
