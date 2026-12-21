@@ -122,9 +122,7 @@ export function LuckyDrawStageProvider({
     initialPrefs.manualIncludedUserIds,
   );
 
-  const [mode, setMode] = useState<LuckyEligibilityMode>("both");
-  const [includeAllUsers, setIncludeAllUsers] = useState<boolean>(false);
-  const [roomId, setRoomId] = useState<number | null>(null);
+  const mode: LuckyEligibilityMode = "checked_in";
   const [department, setDepartment] = useState<string>("all");
   const [excludeAdmins, setExcludeAdmins] = useState<boolean>(true);
   const [excludePreviousWinners, setExcludePreviousWinners] =
@@ -156,8 +154,6 @@ export function LuckyDrawStageProvider({
 
   const { data: eligibleRes, isLoading: isEligibleLoading } = useLuckyEligible({
     mode,
-    includeAllUsers,
-    roomId: includeAllUsers || mode === "online" ? null : roomId,
     excludeAdmins,
     excludePreviousWinners,
     department,
@@ -188,6 +184,8 @@ export function LuckyDrawStageProvider({
       eligibleRes?.summary ?? {
         totalOnline: 0,
         totalParticipants: 0,
+        totalCheckedIn: 0,
+        totalAssignedSeats: 0,
         totalCombined: 0,
         eligibleCount: 0,
         confirmedWinnersCount: 0,
@@ -332,8 +330,6 @@ export function LuckyDrawStageProvider({
           prizeId: resolvedSelectedPrizeId,
           count,
           mode,
-          includeAllUsers,
-          roomId: includeAllUsers || mode === "online" ? null : roomId,
           excludeAdmins,
           excludePreviousWinners,
           department: department === "all" ? undefined : department,
@@ -355,11 +351,9 @@ export function LuckyDrawStageProvider({
       excludeAdmins,
       excludePreviousWinners,
       executeDrawMutation,
-      includeAllUsers,
       manualIncludedUserIds,
       mode,
       resolvedSelectedPrizeId,
-      roomId,
     ],
   );
 
@@ -511,11 +505,6 @@ export function LuckyDrawStageProvider({
       isPrizesLoading,
       isWinnersLoading,
       mode,
-      setMode,
-      includeAllUsers,
-      setIncludeAllUsers,
-      roomId,
-      setRoomId,
       department,
       setDepartment,
       excludeAdmins,
@@ -577,8 +566,6 @@ export function LuckyDrawStageProvider({
       isPrizesLoading,
       isWinnersLoading,
       mode,
-      includeAllUsers,
-      roomId,
       department,
       excludeAdmins,
       excludePreviousWinners,

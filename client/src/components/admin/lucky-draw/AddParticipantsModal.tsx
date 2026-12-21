@@ -25,7 +25,6 @@ interface AddParticipantsModalProps {
 const AddParticipantsModal = ({ onClose }: AddParticipantsModalProps) => {
   const {
     eligibleUsers,
-    includeAllUsers,
     excludePreviousWinners,
     addManualParticipants,
   } = useLuckyDrawStage();
@@ -431,11 +430,6 @@ const AddParticipantsModal = ({ onClose }: AddParticipantsModalProps) => {
             <span className="tabular-nums font-bold text-[#1f2433]">
               เลือกเพิ่ม {selectedIds.size} คน
             </span>
-            {includeAllUsers && (
-              <span className="ml-2 text-[#6b7488]">
-                (โหมดพนักงานทั้งหมดเปิดอยู่แล้ว)
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-2.5">

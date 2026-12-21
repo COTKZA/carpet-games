@@ -4,11 +4,7 @@ import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 import { soundManager } from "@/lib/lucky-draw/sound";
 import { toBallLabel } from "@/utils/luckyDrawHelpers";
 import type { PrizeTier } from "@/types/lucky-draw";
-import type {
-  LuckyEligibilityMode,
-  LuckyEligibleUser,
-  LuckyPrize,
-} from "@/types/admin";
+import type { LuckyEligibleUser, LuckyPrize } from "@/types/admin";
 import {
   ArrowDown,
   ArrowRight,
@@ -16,10 +12,10 @@ import {
   Building2,
   Check,
   Edit3,
-  Gamepad2,
   Loader2,
   Moon,
   Plus,
+  QrCode,
   Radio,
   RotateCcw,
   Search,
@@ -56,49 +52,21 @@ const TIER_LABELS: Record<PrizeTier, string> = {
   grand: "ใหญ่พิเศษ (Grand)",
 };
 
-type SourceSelection = LuckyEligibilityMode | "all_users";
-
-const SOURCE_OPTIONS: {
-  value: SourceSelection;
-  label: string;
-  desc: string;
-}[] = [
+const SOURCE_OPTIONS = [
   {
-    value: "both",
-    label: "ออนไลน์หรือเข้าร่วมเกม",
-    desc: "รวมทุกคนที่ออนไลน์อยู่หรือเคยเข้าร่วมเล่นเกม",
-  },
-  {
-    value: "online",
-    label: "เฉพาะออนไลน์ตอนนี้",
-    desc: "เฉพาะผู้ที่เปิดใช้งานระบบอยู่ในขณะนี้",
-  },
-  {
-    value: "participants",
-    label: "เฉพาะผู้เข้าร่วมเกม",
-    desc: "เฉพาะผู้ที่เข้าร่วมห้องเล่นเกมในฐานข้อมูล",
-  },
-  {
-    value: "all_users",
-    label: "พนักงานทั้งหมดในระบบ",
-    desc: "ดึงรายชื่อพนักงานทุกคนจากฐานข้อมูล MySQL",
+    value: "checked_in" as const,
+    label: "เฉพาะผู้ที่เช็คอินแล้วเท่านั้น",
+    desc: "เฉพาะพนักงานที่สแกน QR Code เช็คอินเข้างานแล้วเท่านั้น",
   },
 ];
 
 export function LuckySetupView() {
   const {
-    rooms,
     eligibleUsers,
     summary,
     prizes,
     confirmedWinners,
     isEligibleLoading,
-    mode,
-    setMode,
-    includeAllUsers,
-    setIncludeAllUsers,
-    roomId,
-    setRoomId,
     department,
     setDepartment,
     excludeAdmins,
@@ -163,7 +131,6 @@ export function LuckySetupView() {
   >(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const activeSource: SourceSelection = includeAllUsers ? "all_users" : mode;
   const totalPrizesQuota = prizes.reduce((sum, p) => sum + p.quantity, 0);
 
   const filteredPool = useMemo(() => {
@@ -175,7 +142,8 @@ export function LuckySetupView() {
         u.fullName.toLowerCase().includes(q) ||
         u.employeeId.toLowerCase().includes(q) ||
         ball.toLowerCase().includes(q) ||
-        u.department.toLowerCase().includes(q)
+        u.department.toLowerCase().includes(q) ||
+        (u.tableCode?.toLowerCase().includes(q) ?? false)
       );
     });
   }, [eligibleUsers, search]);
@@ -187,16 +155,6 @@ export function LuckySetupView() {
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE,
   );
-
-  const handleSelectSource = (source: SourceSelection) => {
-    if (source === "all_users") {
-      setIncludeAllUsers(true);
-    } else {
-      setIncludeAllUsers(false);
-      setMode(source);
-    }
-    setPage(1);
-  };
 
   const startEditParticipant = (user: LuckyEligibleUser) => {
     setConfirmDeleteUserId(null);
@@ -283,12 +241,12 @@ export function LuckySetupView() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-[#e2e6f0] bg-white p-4 shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
           <div className="text-xs font-semibold text-[#5c5c6b]">
-            ออนไลน์ / ร่วมเล่นเกม
+            เช็คอิน QR แล้ว
           </div>
           <div className="tabular-nums mt-1.5 text-xl font-bold text-[#1f2433]">
-            {summary.totalOnline}{" "}
+            {summary.totalCheckedIn}{" "}
             <span className="text-sm font-medium text-[#6b7488]">
-              / {summary.totalParticipants} คน
+              / {summary.totalAssignedSeats} คน
             </span>
           </div>
         </div>
@@ -366,48 +324,30 @@ export function LuckySetupView() {
       {/* Tab 1: Participants / Eligible Pool */}
       {activeTab === "participants" && (
         <div className="space-y-5">
-          {/* Source Selector Radio Cards */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {SOURCE_OPTIONS.map((opt) => {
-              const active = activeSource === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => handleSelectSource(opt.value)}
-                  className={`cursor-pointer rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55] focus-visible:ring-offset-2 ${
-                    active
-                      ? "border-[#323b55] bg-[#f4f6fb] shadow-[0_4px_14px_rgba(50,59,85,0.1)] ring-1 ring-[#323b55]/15"
-                      : "border-[#e2e6f0] bg-white hover:border-[#cbd2e1] hover:bg-[#fbfcfe]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p
-                      className={`text-xs font-bold ${
-                        active ? "text-[#323b55]" : "text-[#1f2433]"
-                      }`}
-                    >
-                      {opt.label}
-                    </p>
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                        active
-                          ? "border-[#323b55] bg-[#323b55]"
-                          : "border-[#cbd2e1] bg-white"
-                      }`}
-                    >
-                      {active && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                      )}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-[#5c5c6b]">
-                    {opt.desc}
+          {/* Source Selector (Checked-In Only) */}
+          <div className="grid grid-cols-1 gap-3 sm:max-w-md">
+            {SOURCE_OPTIONS.map((opt) => (
+              <div
+                key={opt.value}
+                className="rounded-2xl border border-[#323b55] bg-[#f4f6fb] p-4 text-left shadow-[0_4px_14px_rgba(50,59,85,0.1)] ring-1 ring-[#323b55]/15"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#323b55]">
+                    <QrCode aria-hidden="true" className="h-4 w-4" />
+                    <span>{opt.label}</span>
                   </p>
-                </button>
-              );
-            })}
+                  <span
+                    aria-hidden="true"
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#323b55] bg-[#323b55]"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#5c5c6b]">
+                  {opt.desc}
+                </p>
+              </div>
+            ))}
           </div>
 
           {/* Disqualified (Absent) Notice */}
@@ -452,28 +392,10 @@ export function LuckySetupView() {
                       setSearch(e.target.value);
                       setPage(1);
                     }}
-                    placeholder="ค้นหารหัส, เลขลูกบอล, ชื่อ หรือแผนก..."
+                    placeholder="ค้นหารหัส, เลขลูกบอล, ชื่อ, แผนก หรือโต๊ะ..."
                     className="h-10 w-full rounded-lg border border-[#d6dce8] bg-[#f8f9fc] pr-3 pl-9 text-xs font-medium text-[#1f2433] placeholder:text-[#8a94a6] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
                   />
                 </div>
-
-                <select
-                  aria-label="กรองตามห้องเล่นเกม"
-                  value={roomId ?? ""}
-                  disabled={includeAllUsers || mode === "online"}
-                  onChange={(e) => {
-                    setRoomId(e.target.value ? Number(e.target.value) : null);
-                    setPage(1);
-                  }}
-                  className="h-10 rounded-lg border border-[#d6dce8] bg-[#f8f9fc] px-3 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <option value="">ทุกห้องเล่นเกม</option>
-                  {rooms.map((room) => (
-                    <option key={room.id} value={room.id}>
-                      [{room.code}] {room.title}
-                    </option>
-                  ))}
-                </select>
 
                 <select
                   aria-label="กรองตามแผนก"
@@ -542,11 +464,11 @@ export function LuckySetupView() {
                   className="mx-auto mb-2.5 h-8 w-8 text-[#9aa3b5]"
                 />
                 <p className="font-semibold text-[#1f2433]">
-                  ยังไม่พบรายชื่อผู้มีสิทธิ์ตามเงื่อนไขที่เลือก
+                  ยังไม่พบรายชื่อผู้ที่เช็คอินแล้วตามเงื่อนไขที่เลือก
                 </p>
                 <p className="mt-1 text-xs text-[#6b7488]">
-                  ลองเปลี่ยนเป็นโหมด &ldquo;พนักงานทั้งหมดในระบบ&rdquo;
-                  หรือรอพนักงานเข้าสู่ระบบ/เข้าร่วมเกม
+                  รอพนักงานสแกน QR Code เช็คอินเข้างาน หรือกดปุ่ม
+                  &ldquo;เพิ่มรายชื่อ&rdquo;
                 </p>
               </div>
             ) : (
@@ -560,7 +482,7 @@ export function LuckySetupView() {
                         <th className="px-4 py-3.5">ชื่อ-นามสกุล</th>
                         <th className="px-4 py-3.5">แผนก</th>
                         <th className="px-4 py-3.5">สถานะสิทธิ์</th>
-                        <th className="px-4 py-3.5">ห้องเกม</th>
+                        <th className="px-4 py-3.5">โต๊ะ / ที่นั่ง</th>
                         <th className="w-32 px-5 py-3.5 text-right">จัดการ</th>
                       </tr>
                     </thead>
@@ -635,22 +557,26 @@ export function LuckySetupView() {
                             </td>
                             <td className="px-4 py-3 text-xs">
                               <div className="flex flex-wrap gap-1.5">
-                                {u.isOnline && (
+                                {u.isCheckedIn ? (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                    <QrCode
+                                      aria-hidden="true"
+                                      className="h-2.5 w-2.5"
+                                    />
+                                    เช็คอิน QR แล้ว
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f3fa] px-2 py-0.5 text-[11px] font-semibold text-[#475375] ring-1 ring-[#d6dce8]">
+                                    เพิ่มรายชื่อเอง
+                                  </span>
+                                )}
+                                {u.isOnline && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
                                     <Radio
                                       aria-hidden="true"
                                       className="h-2.5 w-2.5"
                                     />
                                     ออนไลน์
-                                  </span>
-                                )}
-                                {u.playedRoomsCount > 0 && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
-                                    <Gamepad2
-                                      aria-hidden="true"
-                                      className="h-2.5 w-2.5"
-                                    />
-                                    เล่นเกมแล้ว
                                   </span>
                                 )}
                                 {u.alreadyWon && (
@@ -664,13 +590,10 @@ export function LuckySetupView() {
                                 )}
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-xs text-[#525a6e]">
-                              {u.playedRooms.length === 0
-                                ? "—"
-                                : u.playedRooms
-                                    .slice(0, 2)
-                                    .map((r) => r.code)
-                                    .join(", ")}
+                            <td className="tabular-nums px-4 py-3 text-xs text-[#525a6e]">
+                              {u.tableCode
+                                ? `${u.tableCode}${u.seatNo ? ` · ที่นั่ง ${u.seatNo}` : ""}`
+                                : "—"}
                             </td>
                             <td className="px-5 py-3 text-right">
                               {isEditing ? (

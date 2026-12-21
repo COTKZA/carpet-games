@@ -27,8 +27,8 @@ export class ExecuteDrawDto {
   count?: number;
 
   @IsOptional()
-  @IsIn(['both', 'online', 'participants'])
-  mode?: 'both' | 'online' | 'participants';
+  @IsIn(['checked_in', 'both', 'online', 'participants'])
+  mode?: 'checked_in' | 'both' | 'online' | 'participants';
 
   @IsOptional()
   @IsBoolean()

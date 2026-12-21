@@ -12,24 +12,39 @@ import type { GameGateway } from '../../users/game/game.gateway.js';
 import { AdminLuckyDrawService } from './lucky-draw.service.js';
 
 describe('AdminLuckyDrawService', () => {
-  it('combines online users and game participants without duplicates while excluding admins and prior winners', async () => {
+  it('includes only checked-in users while excluding unchecked-in users, admins, and prior winners', async () => {
     const prisma = {
-      room_participants: {
+      table_seats: {
         findMany: vi.fn().mockResolvedValue([
           {
+            user_id: 1,
+            seat_no: 1,
+            checked_in_at: new Date('2026-12-21T08:00:00.000Z'),
+            table: { code: 'A1' },
+          },
+          {
             user_id: 2,
-            is_connected: false,
-            room: { id: 10, code: 'RM-101', title: 'Quiz A', status: 'finished' },
+            seat_no: 2,
+            checked_in_at: new Date('2026-12-21T08:05:00.000Z'),
+            table: { code: 'A1' },
           },
           {
             user_id: 3,
-            is_connected: true,
-            room: { id: 10, code: 'RM-101', title: 'Quiz A', status: 'playing' },
+            seat_no: 1,
+            checked_in_at: new Date('2026-12-21T08:10:00.000Z'),
+            table: { code: 'B2' },
           },
           {
             user_id: 4,
-            is_connected: false,
-            room: { id: 10, code: 'RM-101', title: 'Quiz A', status: 'finished' },
+            seat_no: 2,
+            checked_in_at: new Date('2026-12-21T08:15:00.000Z'),
+            table: { code: 'B2' },
+          },
+          {
+            user_id: 5,
+            seat_no: 3,
+            checked_in_at: null,
+            table: { code: 'B2' },
           },
         ]),
       },
@@ -68,13 +83,6 @@ describe('AdminLuckyDrawService', () => {
             role: 'user',
             departments: { name: 'การเงิน' },
           },
-          {
-            id: 5,
-            employee_id: 'EMP005',
-            name: 'Online Only',
-            role: 'user',
-            departments: { name: 'การตลาด' },
-          },
         ]),
       },
     } as unknown as PrismaService;
@@ -85,21 +93,21 @@ describe('AdminLuckyDrawService', () => {
 
     const service = new AdminLuckyDrawService(prisma, gateway);
     const result = await service.getEligibleUsers({
-      mode: 'both',
+      mode: 'checked_in',
       excludeAdmins: true,
       excludePreviousWinners: true,
     });
 
-    expect(result.data.map((u) => u.id)).toEqual([3, 5, 2]);
-    expect(result.summary.totalOnline).toBe(2);
-    expect(result.summary.totalParticipants).toBe(3);
-    expect(result.summary.eligibleCount).toBe(3);
-    expect(result.data[0].isOnline).toBe(true);
-    expect(result.data[0].playedRoomsCount).toBe(1);
-    expect(result.data[1].isOnline).toBe(true);
-    expect(result.data[1].playedRoomsCount).toBe(0);
-    expect(result.data[2].isOnline).toBe(false);
-    expect(result.data[2].playedRoomsCount).toBe(1);
+    expect(result.data.map((u) => u.id)).toEqual([2, 3]);
+    expect(result.summary.totalCheckedIn).toBe(3);
+    expect(result.summary.totalAssignedSeats).toBe(5);
+    expect(result.summary.eligibleCount).toBe(2);
+    expect(result.data[0].isCheckedIn).toBe(true);
+    expect(result.data[0].tableCode).toBe('A1');
+    expect(result.data[0].seatNo).toBe(2);
+    expect(result.data[1].isCheckedIn).toBe(true);
+    expect(result.data[1].tableCode).toBe('B2');
+    expect(result.data[1].seatNo).toBe(1);
   });
 
   it('rejects draw when prize stock is exhausted', async () => {
@@ -125,17 +133,17 @@ describe('AdminLuckyDrawService', () => {
     );
   });
 
-  it('draws a winner from eligible pool and saves confirmed record', async () => {
+  it('draws a winner from checked-in pool and saves confirmed record with checked_in source', async () => {
     const createMock = vi.fn().mockResolvedValue({
       id: 99,
-      eligibility_source: 'both',
+      eligibility_source: 'checked_in',
       status: 'confirmed',
       drawn_at: new Date('2026-12-04T09:00:00.000Z'),
       lucky_prizes: { id: 7, name: 'บัตรกำนัล 1,000 บาท' },
       users_lucky_draws_user_idTousers: {
         id: 5,
         employee_id: 'EMP005',
-        name: 'Online Only',
+        name: 'Checked-In User',
         departments: { name: 'การตลาด' },
       },
       rooms: null,
@@ -152,8 +160,15 @@ describe('AdminLuckyDrawService', () => {
           _count: { lucky_draws: 0 },
         }),
       },
-      room_participants: {
-        findMany: vi.fn().mockResolvedValue([]),
+      table_seats: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            user_id: 5,
+            seat_no: 1,
+            checked_in_at: new Date('2026-12-04T08:00:00.000Z'),
+            table: { code: 'A1' },
+          },
+        ]),
       },
       lucky_draws: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -164,7 +179,7 @@ describe('AdminLuckyDrawService', () => {
           {
             id: 5,
             employee_id: 'EMP005',
-            name: 'Online Only',
+            name: 'Checked-In User',
             role: 'user',
             departments: { name: 'การตลาด' },
           },
@@ -176,13 +191,20 @@ describe('AdminLuckyDrawService', () => {
     } as unknown as PrismaService;
 
     const gateway = {
-      getOnlineUserIds: vi.fn().mockReturnValue([5]),
+      getOnlineUserIds: vi.fn().mockReturnValue([]),
     } as unknown as GameGateway;
 
     const service = new AdminLuckyDrawService(prisma, gateway);
     const res = await service.executeDraw({ prizeId: 7, count: 1 }, 1);
 
-    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          eligibility_source: 'checked_in',
+          room_id: null,
+        }),
+      }),
+    );
     expect(res.data.winners).toHaveLength(1);
     expect(res.data.winners[0].userId).toBe(5);
     expect(res.data.prize.remainingCount).toBe(1);
@@ -202,7 +224,7 @@ describe('AdminLuckyDrawService', () => {
     await expect(service.cancelWinner(1234)).rejects.toThrow(NotFoundException);
   });
 
-  it('supports includeAllUsers and excludedUserIds filtering in eligible pool', async () => {
+  it('supports excludedUserIds filtering in checked-in pool', async () => {
     const findUsersMock = vi.fn().mockResolvedValue([
       {
         id: 2,
@@ -220,7 +242,22 @@ describe('AdminLuckyDrawService', () => {
       },
     ]);
     const prisma = {
-      room_participants: { findMany: vi.fn().mockResolvedValue([]) },
+      table_seats: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            user_id: 2,
+            seat_no: 1,
+            checked_in_at: new Date('2026-12-21T08:00:00.000Z'),
+            table: { code: 'A1' },
+          },
+          {
+            user_id: 3,
+            seat_no: 2,
+            checked_in_at: new Date('2026-12-21T08:05:00.000Z'),
+            table: { code: 'A1' },
+          },
+        ]),
+      },
       lucky_draws: { findMany: vi.fn().mockResolvedValue([]) },
       users: { findMany: findUsersMock },
     } as unknown as PrismaService;
@@ -230,13 +267,12 @@ describe('AdminLuckyDrawService', () => {
 
     const service = new AdminLuckyDrawService(prisma, gateway);
     const result = await service.getEligibleUsers({
-      mode: 'both',
-      includeAllUsers: true,
+      mode: 'checked_in',
       excludedUserIds: [2],
     });
 
     expect(findUsersMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: undefined }),
+      expect.objectContaining({ where: { id: { in: [2, 3] } } }),
     );
     expect(result.data.map((u) => u.id)).toEqual([3]);
   });
@@ -311,7 +347,7 @@ describe('AdminLuckyDrawService', () => {
           },
         ]),
       },
-      room_participants: { findMany: vi.fn().mockResolvedValue([]) },
+      table_seats: { findMany: vi.fn().mockResolvedValue([]) },
       lucky_draws: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
     const gateway = {
@@ -335,7 +371,7 @@ describe('AdminLuckyDrawService', () => {
     expect(updated.data.department).toBe('การตลาด');
 
     const pool = await service.getEligibleUsers({
-      mode: 'both',
+      mode: 'checked_in',
       includedUserIds: [42],
     });
     expect(pool.data.map((u) => u.id)).toEqual([42]);
@@ -429,7 +465,22 @@ describe('AdminLuckyDrawService', () => {
 
   it('keeps manually included admin users in eligible pool even when excludeAdmins is true', async () => {
     const prisma = {
-      room_participants: { findMany: vi.fn().mockResolvedValue([]) },
+      table_seats: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            user_id: 2,
+            seat_no: 1,
+            checked_in_at: new Date('2026-12-21T08:00:00.000Z'),
+            table: { code: 'A1' },
+          },
+          {
+            user_id: 3,
+            seat_no: 2,
+            checked_in_at: new Date('2026-12-21T08:05:00.000Z'),
+            table: { code: 'A1' },
+          },
+        ]),
+      },
       lucky_draws: { findMany: vi.fn().mockResolvedValue([]) },
       users: {
         findMany: vi.fn().mockResolvedValue([
@@ -458,12 +509,12 @@ describe('AdminLuckyDrawService', () => {
       },
     } as unknown as PrismaService;
     const gateway = {
-      getOnlineUserIds: vi.fn().mockReturnValue([2, 3]),
+      getOnlineUserIds: vi.fn().mockReturnValue([]),
     } as unknown as GameGateway;
 
     const service = new AdminLuckyDrawService(prisma, gateway);
     const result = await service.getEligibleUsers({
-      mode: 'both',
+      mode: 'checked_in',
       excludeAdmins: true,
       includedUserIds: [1],
     });
