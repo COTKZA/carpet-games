@@ -236,23 +236,7 @@ async function renderQrCardPng(card: QrCardInput): Promise<Blob> {
   });
 }
 
-export async function renderLabeledQrPng(
-  item: Pick<TableQrItem, "code" | "zone" | "qrDataUrl">,
-): Promise<{ blob: Blob; bytes: Uint8Array; filename: string }> {
-  const blob = await renderQrCardPng({
-    qrDataUrl: item.qrDataUrl,
-    title: `โต๊ะ ${item.code}`,
-  });
-
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  return {
-    blob,
-    bytes,
-    filename: `QR-Table-${item.code}.png`,
-  };
-}
-
-function triggerBrowserDownload(blob: Blob, filename: string) {
+export function triggerBrowserDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -264,10 +248,13 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 }
 
 export async function downloadSingleLabeledQr(
-  item: Pick<TableQrItem, "code" | "zone" | "qrDataUrl">,
+  item: Pick<TableQrItem, "code" | "qrDataUrl">,
 ): Promise<void> {
-  const { blob, filename } = await renderLabeledQrPng(item);
-  triggerBrowserDownload(blob, filename);
+  const blob = await renderQrCardPng({
+    qrDataUrl: item.qrDataUrl,
+    title: `โต๊ะ ${item.code}`,
+  });
+  triggerBrowserDownload(blob, `QR-Table-${item.code}.png`);
 }
 
 export async function downloadRoomQr(
@@ -279,22 +266,4 @@ export async function downloadRoomQr(
     subtitle: room.title,
   });
   triggerBrowserDownload(blob, `QR-Room-${room.code}.png`);
-}
-
-export async function downloadAllLabeledQrsAsZip(
-  items: Pick<TableQrItem, "code" | "zone" | "qrDataUrl">[],
-  zipFilename: string,
-  onProgress?: (done: number, total: number) => void,
-): Promise<void> {
-  const entries: ZipEntryInput[] = [];
-  const total = items.length;
-
-  for (let i = 0; i < total; i += 1) {
-    const { bytes, filename } = await renderLabeledQrPng(items[i]);
-    entries.push({ name: filename, data: bytes });
-    onProgress?.(i + 1, total);
-  }
-
-  const zipBlob = createZipBlob(entries);
-  triggerBrowserDownload(zipBlob, zipFilename);
 }
