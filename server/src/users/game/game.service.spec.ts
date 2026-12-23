@@ -402,4 +402,74 @@ describe('GameService', () => {
     expect(executeRawMock).toHaveBeenCalledTimes(1);
     expect(transactionMock).toHaveBeenCalledTimes(1);
   });
+
+  const buildEndGameRoom = (status: string) => ({
+    id: 1,
+    code: 'RM-101',
+    title: 'ห้องทดสอบ',
+    status,
+    current_question_index: 1,
+    quiz_set: { questions: [{ id: 1 }, { id: 2 }, { id: 3 }] },
+    participants: [4000, 3000, 2000, 1000].map((score, index) => ({
+      id: 10 + index,
+      score,
+      correct_count: 2,
+      answered_count: 2,
+      current_streak: 1,
+      previous_rank: index === 0 ? 2 : index + 1,
+      user: {
+        id: index + 1,
+        name: `ผู้เล่น ${index + 1}`,
+        departments: { name: 'IT' },
+      },
+    })),
+  });
+
+  it('ends the game early and ranks everyone from their current scores', async () => {
+    const update = vi.fn();
+    const executeRaw = vi.fn();
+    const prisma = {
+      rooms: {
+        findUnique: vi.fn().mockResolvedValue(buildEndGameRoom('playing')),
+        update,
+      },
+      $executeRaw: executeRaw,
+      $transaction: vi.fn().mockResolvedValue([]),
+    } as unknown as PrismaService;
+
+    const ended = await new GameService(prisma).endGame(' rm-101 ');
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { status: 'finished', finished_at: expect.any(Date) },
+    });
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    expect(ended.result.podium.map((p) => p.userId)).toEqual([1, 2, 3]);
+    expect(ended.result.totalPlayers).toBe(4);
+    expect(ended.scoreboard).toMatchObject({
+      questionNumber: 2,
+      totalQuestions: 3,
+      hasNextQuestion: false,
+    });
+    expect(ended.scoreboard.leaderboard[3]).toMatchObject({
+      userId: 4,
+      rank: 4,
+      score: 1000,
+    });
+  });
+
+  it('refuses to end a game that is not being played', async () => {
+    const transaction = vi.fn();
+    const prisma = {
+      rooms: {
+        findUnique: vi.fn().mockResolvedValue(buildEndGameRoom('open')),
+      },
+      $transaction: transaction,
+    } as unknown as PrismaService;
+
+    await expect(new GameService(prisma).endGame('RM-101')).rejects.toThrow(
+      'ห้องนี้ไม่ได้อยู่ในสถานะกำลังแข่งขัน',
+    );
+    expect(transaction).not.toHaveBeenCalled();
+  });
 });

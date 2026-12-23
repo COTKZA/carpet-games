@@ -1,10 +1,13 @@
 import cmtLogo from "@/assets/cmt-logo.png";
 import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
+import EndGameButton from "@/components/users/game/EndGameButton";
+import EndGameModal from "@/components/users/game/EndGameModal";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import GameContaniner from "@/layouts/users/GameContaniner";
 import { resolveUploadImageUrl } from "@/lib/api";
 import { CheckCircle2, Loader2, Maximize2, WifiOff } from "lucide-react";
+import { useState } from "react";
 
 const CHOICE_THEMES = [
   {
@@ -85,7 +88,10 @@ const Game = () => {
     pendingChoiceId,
     submitAnswer,
     skipQuestion,
+    isEndingGame,
+    endGame,
   } = useGameSession();
+  const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
 
   const isAdmin = user?.role === "admin";
 
@@ -174,13 +180,16 @@ const Game = () => {
             </div>
 
             {isAdmin ? (
-              <button
-                type="button"
-                onClick={skipQuestion}
-                className="cursor-pointer rounded-md bg-[#2589e8] px-4 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-px active:shadow-[0_2px_0_#1467b8]"
-              >
-                ข้าม
-              </button>
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={skipQuestion}
+                  className="cursor-pointer rounded-md bg-[#2589e8] px-4 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-px active:shadow-[0_2px_0_#1467b8]"
+                >
+                  ข้าม
+                </button>
+                <EndGameButton onClick={() => setIsEndGameModalOpen(true)} />
+              </div>
             ) : (
               <span className="rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55]">
                 ข้อ {questionNumber}/{totalQuestions}
@@ -281,13 +290,16 @@ const Game = () => {
           {/* Desktop Right Column: Skip Button & Answers Counter */}
           <div className="relative hidden h-full flex-col items-center justify-center md:flex">
             {isAdmin && (
-              <button
-                type="button"
-                onClick={skipQuestion}
-                className="absolute top-0 right-0 cursor-pointer rounded-md bg-[#2589e8] px-5 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-px active:shadow-[0_2px_0_#1467b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
-              >
-                ข้าม
-              </button>
+              <div className="absolute top-0 right-0 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={skipQuestion}
+                  className="cursor-pointer rounded-md bg-[#2589e8] px-5 py-2 text-sm font-bold text-white shadow-[0_3px_0_#1467b8] transition hover:bg-[#1b7ad4] active:translate-y-px active:shadow-[0_2px_0_#1467b8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
+                >
+                  ข้าม
+                </button>
+                <EndGameButton onClick={() => setIsEndGameModalOpen(true)} />
+              </div>
             )}
 
             <div className="text-center">
@@ -339,6 +351,17 @@ const Game = () => {
           </div>
         </section>
       </main>
+
+      {isAdmin && isEndGameModalOpen && (
+        <EndGameModal
+          questionNumber={questionNumber}
+          totalQuestions={totalQuestions}
+          isEnding={isEndingGame}
+          isConnected={isConnected}
+          onConfirm={endGame}
+          onClose={() => setIsEndGameModalOpen(false)}
+        />
+      )}
     </GameContaniner>
   );
 };
