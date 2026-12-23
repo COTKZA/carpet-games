@@ -4,7 +4,6 @@ import Topbar from "@/components/layout/admin/Topbar";
 import { useAdminQuizzes } from "@/services/admin/quizzes.service";
 import {
   useAdminRooms,
-  useDeleteAdminRoom,
   useToggleAdminRoomStatus,
 } from "@/services/admin/rooms.service";
 import { useRoomsRealtimeSync } from "@/services/users/game.service";
@@ -33,7 +32,6 @@ function AdminContainer() {
     useAdminQuizzes();
 
   const toggleStatusMutation = useToggleAdminRoomStatus();
-  const deleteRoomMutation = useDeleteAdminRoom();
 
   const openRoomsCount = rooms.filter(
     (room) => room.status === "open" || room.status === "playing",
@@ -56,10 +54,6 @@ function AdminContainer() {
     toggleStatusMutation.mutate({ id: room.id, status: nextStatus });
   };
 
-  const deleteRoom = (roomId: number) => {
-    deleteRoomMutation.mutate(roomId);
-  };
-
   const outletContext: AdminOutletContext = {
     rooms,
     quizSets,
@@ -68,9 +62,7 @@ function AdminContainer() {
     openRoomsCount,
     openCreateModal,
     toggleRoomOpenStatus,
-    deleteRoom,
     isTogglingRoom: toggleStatusMutation.isPending,
-    isDeletingRoom: deleteRoomMutation.isPending,
   };
 
   return (

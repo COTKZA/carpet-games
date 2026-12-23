@@ -156,9 +156,7 @@ export interface AdminOutletContext {
   openRoomsCount: number;
   openCreateModal: (presetQuizSetId?: number) => void;
   toggleRoomOpenStatus: (room: AdminRoom) => void;
-  deleteRoom: (roomId: number) => void;
   isTogglingRoom: boolean;
-  isDeletingRoom: boolean;
 }
 
 export type LuckyEligibilityMode =

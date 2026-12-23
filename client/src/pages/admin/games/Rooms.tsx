@@ -1,3 +1,4 @@
+import DeleteRoomModal from "@/components/admin/rooms/DeleteRoomModal";
 import RoomQrModal from "@/components/admin/rooms/RoomQrModal";
 import Pagination from "@/components/common/Pagination";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -23,9 +24,7 @@ const Rooms = () => {
     rooms: allRoomsSummary,
     openCreateModal,
     toggleRoomOpenStatus,
-    deleteRoom,
     isTogglingRoom,
-    isDeletingRoom,
   } = useOutletContext<AdminOutletContext>();
 
   const [roomFilter, setRoomFilter] = useState<"all" | RoomStatus>("all");
@@ -33,6 +32,7 @@ const Rooms = () => {
   const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [deletingRoom, setDeletingRoom] = useState<AdminRoom | null>(null);
   const [qrRoom, setQrRoom] = useState<AdminRoom | null>(null);
 
   const {
@@ -301,10 +301,8 @@ const Rooms = () => {
 
                           <button
                             type="button"
-                            disabled={
-                              isDeletingRoom || room.status === "playing"
-                            }
-                            onClick={() => deleteRoom(room.id)}
+                            disabled={room.status === "playing"}
+                            onClick={() => setDeletingRoom(room)}
                             aria-label={`ลบห้อง ${room.title}`}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                           >
@@ -337,6 +335,18 @@ const Rooms = () => {
           isLoading={isFetching}
         />
       </section>
+
+      {deletingRoom && (
+        <DeleteRoomModal
+          room={deletingRoom}
+          onClose={() => setDeletingRoom(null)}
+          onDeleted={() => {
+            if (rooms.length === 1 && page > 1) {
+              setPage((prev) => Math.max(1, prev - 1));
+            }
+          }}
+        />
+      )}
 
       {qrRoom && <RoomQrModal room={qrRoom} onClose={() => setQrRoom(null)} />}
     </div>

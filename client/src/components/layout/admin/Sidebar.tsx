@@ -166,10 +166,10 @@ const Sidebar = ({
   const [expandedGroups, setExpandedGroups] = useState<
     Record<SidebarGroupId, boolean>
   >({
-    game: true,
-    "lucky-draw": true,
-    vote: true,
-    seating: true,
+    game: false,
+    "lucky-draw": false,
+    vote: false,
+    seating: false,
   });
 
   const handleToggleGroup = (groupId: SidebarGroupId) => {
