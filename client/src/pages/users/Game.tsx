@@ -2,9 +2,11 @@ import cmtLogo from "@/assets/cmt-logo.png";
 import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import EndGameButton from "@/components/users/game/EndGameButton";
 import EndGameModal from "@/components/users/game/EndGameModal";
+import SoundToggleButton from "@/components/users/game/SoundToggleButton";
 import FullscreenButton from "@/components/users/FullscreenButton";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
+import { useCountdownSound } from "@/hooks/useCountdownSound";
 import GameContaniner from "@/layouts/users/GameContaniner";
 import { resolveUploadImageUrl } from "@/lib/api";
 import { AlertTriangle, CheckCircle2, Loader2, WifiOff } from "lucide-react";
@@ -97,6 +99,8 @@ const Game = () => {
   const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
 
   const isAdmin = user?.role === "admin";
+  // เปิดไว้แต่แรกเฉพาะจอแอดมิน เพื่อไม่ให้มือถือทุกเครื่องดังพร้อมกัน
+  const { isSoundOn, toggleSound } = useCountdownSound(timeLeft, isAdmin);
 
   if (!activeQuestion) {
     return (
@@ -155,7 +159,12 @@ const Game = () => {
         </div>
       )}
       {/* Top Question Header Bar */}
-      <header className="relative z-30 flex min-h-16 items-center justify-center border-b border-[#dfe3ee] bg-white py-2.5 pr-18 pl-4 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-32 sm:py-4 short:min-h-14 short:py-1.5">
+      <header className="relative z-30 flex min-h-16 items-center justify-center border-b border-[#dfe3ee] bg-white py-2.5 pr-18 pl-18 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-44 sm:py-4 short:min-h-14 short:py-1.5">
+        <SoundToggleButton
+          isOn={isSoundOn}
+          onToggle={toggleSound}
+          className="absolute left-4 flex sm:hidden"
+        />
         <span className="absolute left-4 hidden rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55] sm:inline-flex">
           ข้อ {questionNumber} / {totalQuestions}
         </span>
@@ -165,6 +174,11 @@ const Game = () => {
         </h1>
 
         <div className="absolute right-4 flex items-center gap-2.5">
+          <SoundToggleButton
+            isOn={isSoundOn}
+            onToggle={toggleSound}
+            className="hidden sm:flex"
+          />
           <FullscreenButton className="hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] sm:flex" />
 
           <UserProfileMenu />
