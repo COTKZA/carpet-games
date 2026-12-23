@@ -4,8 +4,9 @@ import LobbyContaniner from "@/layouts/users/LobbyContaniner";
 import { useUserRoomDetail } from "@/services/users/rooms.service";
 import type { LobbyPlayer } from "@/types/users";
 import { getAvatarBg } from "@/utils/adminData";
-import { Users } from "lucide-react";
+import { RefreshCw, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 
 const INITIAL_VISIBLE_OTHERS = 50;
 const LOAD_MORE_STEP = 50;
@@ -54,32 +55,52 @@ const LobbyPlay = () => {
   const displayedCount =
     (currentUserPlayer ? 1 : 0) + visibleOtherPlayers.length;
   const hiddenCount = Math.max(0, totalPlayerCount - displayedCount);
+  // เข้าห้องไม่สำเร็จ ต่างจากข้อผิดพลาดชั่วคราวหลังเข้าห้องแล้ว
+  const isJoinRejected = Boolean(lastError) && !lobby;
   const canLoadMoreLocal = totalOtherPlayers > visibleOtherPlayers.length;
 
   return (
     <LobbyContaniner>
       {/* Waiting status indicator */}
       <div className="mt-1 flex flex-col items-center gap-2">
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#1e2436]/75 px-5 py-2 text-xs font-semibold text-white/95 sm:text-sm">
+        <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/15 bg-[#1e2436]/75 px-4 py-2 text-sm font-semibold text-white/95 sm:px-5">
           <span
             aria-hidden="true"
-            className={`h-2.5 w-2.5 rounded-full ${
-              isConnected ? "animate-pulse bg-emerald-400" : "bg-amber-400"
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              isConnected && !isJoinRejected
+                ? "animate-pulse bg-emerald-400"
+                : "bg-amber-400"
             }`}
           />
           <span>
             {!isConnected
               ? "กำลังเชื่อมต่อห้องล็อบบี้แบบเรียลไทม์..."
-              : rounds === 0
-                ? "ชุดคำถามในห้องนี้ยังไม่มีข้อคำถาม กรุณาเพิ่มคำถามก่อนเริ่มเกม"
-                : "กำลังรอผู้เข้าร่วมคนอื่นและรอผู้จัดเริ่มเกม..."}
+              : isJoinRejected
+                ? "ยังเข้าห้องนี้ไม่ได้"
+                : rounds === 0
+                  ? "ชุดคำถามในห้องนี้ยังไม่มีข้อคำถาม กรุณาเพิ่มคำถามก่อนเริ่มเกม"
+                  : "กำลังรอผู้เข้าร่วมคนอื่นและรอผู้จัดเริ่มเกม..."}
           </span>
         </div>
 
         {lastError && (
-          <p className="rounded-lg bg-red-500/20 px-4 py-1.5 text-xs font-semibold text-red-200">
+          <p
+            role="alert"
+            className="rounded-lg bg-red-500/20 px-4 py-2 text-center text-sm font-semibold text-red-100"
+          >
             {lastError}
           </p>
+        )}
+
+        {isJoinRejected && (
+          <Link
+            to={`/join/${code}`}
+            replace
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] transition hover:bg-[#f2f4fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+            <span>ตรวจสอบห้องอีกครั้ง</span>
+          </Link>
         )}
 
         <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1 text-xs font-bold text-white/95 tabular-nums">
@@ -91,7 +112,7 @@ const LobbyPlay = () => {
       {/* Joined Players Roster Grid */}
       <section
         aria-label="รายชื่อผู้เล่นในห้อง"
-        className="mt-6 flex flex-1 flex-col items-center justify-center gap-5"
+        className="mt-5 flex flex-1 flex-col items-center gap-5 sm:mt-6 sm:justify-center"
       >
         {totalPlayerCount === 0 ? (
           <p className="text-center text-sm font-medium text-white/75">
@@ -123,7 +144,7 @@ const LobbyPlay = () => {
                         คุณ
                       </span>
                     </div>
-                    <p className="text-[11px] font-medium text-white/75">
+                    <p className="text-xs font-medium text-white/80">
                       {currentUserPlayer.department}
                     </p>
                   </div>
@@ -133,7 +154,7 @@ const LobbyPlay = () => {
 
             {/* Other Players (Capped to 50 Latest by Default) */}
             {visibleOtherPlayers.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-3.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
                 {visibleOtherPlayers.map((player) => {
                   const initial = player.name.trim().charAt(0).toUpperCase();
                   const avatarBg = getAvatarBg(player.userId);
@@ -141,7 +162,7 @@ const LobbyPlay = () => {
                   return (
                     <div
                       key={player.userId}
-                      className={`inline-flex items-center gap-3 rounded-xl border border-white/12 bg-[#1e2436]/80 px-4 py-2.5 shadow-[0_8px_22px_rgba(14,18,30,0.3)] transition hover:-translate-y-0.5 hover:bg-[#272f45]/90 ${
+                      className={`inline-flex max-w-full items-center gap-3 rounded-xl border border-white/12 bg-[#1e2436]/80 px-3 py-2 shadow-[0_8px_22px_rgba(14,18,30,0.3)] transition hover:-translate-y-0.5 hover:bg-[#272f45]/90 sm:px-4 sm:py-2.5 ${
                         !player.isConnected ? "opacity-60" : ""
                       }`}
                     >
@@ -156,7 +177,7 @@ const LobbyPlay = () => {
                         <span className="block text-sm font-bold text-white sm:text-base">
                           {player.name}
                         </span>
-                        <p className="text-[11px] font-medium text-white/75">
+                        <p className="text-xs font-medium text-white/80">
                           {player.department}
                         </p>
                       </div>
@@ -178,7 +199,7 @@ const LobbyPlay = () => {
                     onClick={() =>
                       setVisibleOtherLimit((prev) => prev + LOAD_MORE_STEP)
                     }
-                    className="cursor-pointer rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
+                    className="min-h-11 cursor-pointer rounded-full border border-white/30 bg-white/15 px-5 text-sm font-bold text-white transition hover:bg-white/25"
                   >
                     ดูเพิ่มเติม (+{LOAD_MORE_STEP})
                   </button>

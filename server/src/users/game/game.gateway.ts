@@ -103,7 +103,7 @@ export class GameGateway
   private readonly lastScoreboards = new Map<string, ScoreboardPayload>();
   private readonly lastFinishedResults = new Map<
     string,
-    GameFinishedResultPayload
+    { result: GameFinishedResultPayload; scoreboard?: ScoreboardPayload }
   >();
   private readonly onlineUserSockets = new Map<number, Set<string>>();
   private readonly userCache = new Map<
@@ -529,11 +529,10 @@ export class GameGateway
 
       if (lobbyState.room.status === 'finished') {
         this.roomPhases.set(code, 'finished');
-        const cachedResult = this.lastFinishedResults.get(code);
-        client.emit(
-          'game:finished',
-          cachedResult ? { code, result: cachedResult } : { code },
-        );
+        client.emit('game:finished', {
+          code,
+          ...this.lastFinishedResults.get(code),
+        });
         return;
       }
 
@@ -713,7 +712,7 @@ export class GameGateway
 
       if (next.finished) {
         this.roomPhases.set(code, 'finished');
-        this.lastFinishedResults.set(code, next.result);
+        this.lastFinishedResults.set(code, { result: next.result });
         this.server.to(this.roomChannel(code)).emit('game:finished', {
           code: next.code,
           result: next.result,
@@ -769,6 +768,11 @@ export class GameGateway
         expectedQuestionId,
       );
       if (!ended) {
+        return;
+      }
+
+      // แอดมินอาจกดจบเกมระหว่างที่กำลังสรุปคะแนนข้อนี้อยู่
+      if (this.roomPhases.get(code) !== 'scoreboard') {
         return;
       }
 
@@ -945,5 +949,50 @@ export class GameGateway
     }
 
     await this.advanceRoomToNextQuestion(dto.code, { errorClient: client });
+  }
+
+  @SubscribeMessage('game:end')
+  async handleEndGame(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() dto: RoomActionDto,
+  ) {
+    const user = client.data.user;
+    if (!user || user.role !== 'admin') {
+      client.emit('room:error', {
+        message: 'เฉพาะผู้ดูแลระบบเท่านั้นที่จบเกมได้',
+      });
+      return;
+    }
+
+    const code = this.gameService.normalizeCode(dto.code);
+    if (this.advancingRooms.has(code)) {
+      client.emit('room:error', {
+        message: 'ระบบกำลังเปลี่ยนข้อคำถาม กรุณากดจบเกมอีกครั้ง',
+      });
+      return;
+    }
+
+    // กันไม่ให้ตัวจับเวลาเปลี่ยนข้อระหว่างจบเกม และล้างตัวจับเวลาเมื่อจบสำเร็จเท่านั้น
+    this.advancingRooms.add(code);
+    try {
+      const { result, scoreboard } = await this.gameService.endGame(code);
+
+      this.clearRoomTimers(code);
+      this.lastEndedPayloads.delete(code);
+      this.lastScoreboards.delete(code);
+      this.roomPhases.set(code, 'finished');
+      this.lastFinishedResults.set(code, { result, scoreboard });
+
+      this.server
+        .to(this.roomChannel(code))
+        .emit('game:finished', { code, result, scoreboard });
+      this.broadcastRoomsUpdated();
+    } catch (error) {
+      client.emit('room:error', {
+        message: this.getErrorMessage(error, 'ไม่สามารถจบเกมได้'),
+      });
+    } finally {
+      this.advancingRooms.delete(code);
+    }
   }
 }

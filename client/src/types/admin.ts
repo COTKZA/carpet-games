@@ -20,6 +20,13 @@ export interface AdminRoom {
   createdAt: string;
 }
 
+export interface AdminRoomQr {
+  code: string;
+  title: string;
+  joinUrl: string;
+  qrDataUrl: string;
+}
+
 export interface CreateAdminRoomPayload {
   title: string;
   description?: string;
@@ -149,9 +156,7 @@ export interface AdminOutletContext {
   openRoomsCount: number;
   openCreateModal: (presetQuizSetId?: number) => void;
   toggleRoomOpenStatus: (room: AdminRoom) => void;
-  deleteRoom: (roomId: number) => void;
   isTogglingRoom: boolean;
-  isDeletingRoom: boolean;
 }
 
 export type LuckyEligibilityMode =
@@ -193,6 +198,10 @@ export interface LuckyEligibleSummary {
   eligibleCount: number;
   confirmedWinnersCount: number;
   departments: string[];
+  /** จำนวนคนเช็คอินที่ถูกตัดออกจากตู้ แยกตามสาเหตุ (นับคนละหนึ่งสาเหตุ) */
+  removedDisqualified: number;
+  removedPreviousWinners: number;
+  removedOtherDepartments: number;
 }
 
 export interface LuckyEligibleResponse {

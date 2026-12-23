@@ -151,6 +151,9 @@ export class AdminLuckyDrawService {
           totalCombined: 0,
           eligibleCount: 0,
           confirmedWinnersCount: confirmedDraws.length,
+          removedDisqualified: 0,
+          removedPreviousWinners: 0,
+          removedOtherDepartments: 0,
           departments: [] as string[],
         },
       };
@@ -209,11 +212,17 @@ export class AdminLuckyDrawService {
     const trimmedDept = params.department?.trim();
     const trimmedSearch = params.search?.trim().toLowerCase();
 
+    let removedDisqualified = 0;
+    let removedPreviousWinners = 0;
+    let removedOtherDepartments = 0;
+
     const filtered = records.filter((item) => {
       if (excludedIdSet.has(item.id)) {
+        removedDisqualified += 1;
         return false;
       }
       if (params.excludePreviousWinners && item.alreadyWon) {
+        removedPreviousWinners += 1;
         return false;
       }
       if (
@@ -221,6 +230,7 @@ export class AdminLuckyDrawService {
         trimmedDept !== 'all' &&
         item.department !== trimmedDept
       ) {
+        removedOtherDepartments += 1;
         return false;
       }
       if (trimmedSearch) {
@@ -258,6 +268,9 @@ export class AdminLuckyDrawService {
         totalCombined,
         eligibleCount: filtered.length,
         confirmedWinnersCount: confirmedDraws.length,
+        removedDisqualified,
+        removedPreviousWinners,
+        removedOtherDepartments,
         departments: Array.from(departmentSet).sort((a, b) =>
           a.localeCompare(b, 'th'),
         ),

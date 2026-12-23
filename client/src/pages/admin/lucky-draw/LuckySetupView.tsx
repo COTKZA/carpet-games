@@ -1,4 +1,3 @@
-import AddParticipantsModal from "@/components/admin/lucky-draw/AddParticipantsModal";
 import PrizeManagerModal from "@/components/admin/lucky-draw/PrizeManagerModal";
 import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 import { soundManager } from "@/lib/lucky-draw/sound";
@@ -95,7 +94,6 @@ export function LuckySetupView() {
   const [page, setPage] = useState(1);
 
   // Add / Edit / Delete participant state
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
   const {
     register: registerEditParticipant,
@@ -130,6 +128,14 @@ export function LuckySetupView() {
     number | null
   >(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const removedReasons = [
+    { label: "ได้รางวัลแล้ว", count: summary.removedPreviousWinners },
+    { label: "ถูกตัดสิทธิ์", count: summary.removedDisqualified },
+    { label: "แผนกอื่น", count: summary.removedOtherDepartments },
+  ]
+    .filter((reason) => reason.count > 0)
+    .map((reason) => `${reason.label} ${reason.count} คน`);
 
   const totalPrizesQuota = prizes.reduce((sum, p) => sum + p.quantity, 0);
 
@@ -258,9 +264,14 @@ export function LuckySetupView() {
           <div className="tabular-nums mt-1.5 text-xl font-bold text-[#1f2433]">
             {eligibleUsers.length}{" "}
             <span className="text-sm font-medium text-[#6b7488]">
-              / {summary.totalCombined} ลูก
+              / {summary.totalCheckedIn} ลูก
             </span>
           </div>
+          {removedReasons.length > 0 && (
+            <p className="mt-1 text-[11px] font-medium text-[#6b7488]">
+              ไม่รวม {removedReasons.join(" · ")}
+            </p>
+          )}
         </div>
 
         <div className="rounded-2xl border border-[#e2e6f0] bg-white p-4 shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
@@ -438,14 +449,6 @@ export function LuckySetupView() {
                   />
                   <span>ตัดผู้ได้รางวัลแล้วออก</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(true)}
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_1px_2px_rgba(14,18,30,0.2)] transition enabled:hover:bg-[#272f45] enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55] focus-visible:ring-offset-2"
-                >
-                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>เพิ่มรายชื่อ</span>
-                </button>
               </div>
             </div>
 
@@ -467,8 +470,7 @@ export function LuckySetupView() {
                   ยังไม่พบรายชื่อผู้ที่เช็คอินแล้วตามเงื่อนไขที่เลือก
                 </p>
                 <p className="mt-1 text-xs text-[#6b7488]">
-                  รอพนักงานสแกน QR Code เช็คอินเข้างาน หรือกดปุ่ม
-                  &ldquo;เพิ่มรายชื่อ&rdquo;
+                  รอพนักงานสแกน QR Code เช็คอินเข้างาน
                 </p>
               </div>
             ) : (
@@ -557,19 +559,13 @@ export function LuckySetupView() {
                             </td>
                             <td className="px-4 py-3 text-xs">
                               <div className="flex flex-wrap gap-1.5">
-                                {u.isCheckedIn ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                                    <QrCode
-                                      aria-hidden="true"
-                                      className="h-2.5 w-2.5"
-                                    />
-                                    เช็คอิน QR แล้ว
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f3fa] px-2 py-0.5 text-[11px] font-semibold text-[#475375] ring-1 ring-[#d6dce8]">
-                                    เพิ่มรายชื่อเอง
-                                  </span>
-                                )}
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                  <QrCode
+                                    aria-hidden="true"
+                                    className="h-2.5 w-2.5"
+                                  />
+                                  เช็คอิน QR แล้ว
+                                </span>
                                 {u.isOnline && (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
                                     <Radio
@@ -1259,10 +1255,6 @@ export function LuckySetupView() {
             </div>
           </div>
         </div>
-      )}
-
-      {isAddModalOpen && (
-        <AddParticipantsModal onClose={() => setIsAddModalOpen(false)} />
       )}
 
       {editingPrize && (

@@ -109,4 +109,38 @@ describe('AdminRoomsService', () => {
     expect(res.data.maxPlayers).toBeNull();
     expect(broadcastRoomsUpdated).toHaveBeenCalledTimes(1);
   });
+
+  it('generates a QR code that points to the room join link', async () => {
+    const prisma = {
+      rooms: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ code: 'RM-101', title: 'ห้องทดสอบ' }),
+      },
+    } as unknown as PrismaService;
+    const service = new AdminRoomsService(prisma, {} as GameGateway);
+
+    const result = await service.generateJoinQr(1, 'http://192.168.1.50/');
+
+    expect(result.data).toMatchObject({
+      code: 'RM-101',
+      title: 'ห้องทดสอบ',
+      joinUrl: 'http://192.168.1.50/join/RM-101',
+    });
+    expect(result.data.qrDataUrl).toMatch(/^data:image\/svg\+xml;base64,/);
+  });
+
+  it('rejects join QR for an unknown room or an unsafe base URL', async () => {
+    const prisma = {
+      rooms: { findUnique: vi.fn().mockResolvedValue(null) },
+    } as unknown as PrismaService;
+    const service = new AdminRoomsService(prisma, {} as GameGateway);
+
+    await expect(
+      service.generateJoinQr(404, 'http://192.168.1.50'),
+    ).rejects.toThrow(NotFoundException);
+    await expect(
+      service.generateJoinQr(1, 'javascript:alert(1)'),
+    ).rejects.toThrow(BadRequestException);
+  });
 });

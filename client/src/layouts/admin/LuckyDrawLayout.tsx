@@ -5,7 +5,7 @@ import type { AdminOutletContext } from "@/types/admin";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
 function LuckyDrawWorkspaceShell() {
-  const { settings, bigScreenMode } = useLuckyDrawStage();
+  const { settings, bigScreenMode, isFullscreen } = useLuckyDrawStage();
   const location = useLocation();
   const normalizedPath = location.pathname.replace(/\/+$/, "");
   const isStageRoute = normalizedPath.endsWith("/stage");
@@ -20,13 +20,16 @@ function LuckyDrawWorkspaceShell() {
     );
   }
 
+  // ให้เวทีคลุมทั้งจอ ทับ sidebar และแถบบนของแอดมิน
+  const coversAdminMenu = bigScreenMode || isFullscreen;
+
   return (
     <div
       data-lucky-theme={settings.themeMode}
-      className={`lucky-atelier-scope relative flex flex-1 flex-col overflow-hidden ${
-        bigScreenMode
-          ? "fixed inset-0 z-40 min-h-dvh overflow-y-auto"
-          : "min-h-[calc(100dvh-4rem)]"
+      className={`lucky-atelier-scope flex flex-1 flex-col ${
+        coversAdminMenu
+          ? "fixed inset-0 z-40 overflow-x-hidden overflow-y-auto"
+          : "relative min-h-[calc(100dvh-4rem)] overflow-hidden"
       }`}
     >
       <CarpetBackground />

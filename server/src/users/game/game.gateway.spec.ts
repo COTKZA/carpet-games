@@ -499,4 +499,115 @@ describe('GameGateway', () => {
 
     gateway.onModuleDestroy();
   });
+
+  describe('game:end', () => {
+    const endedGame = {
+      code: 'RM-101',
+      result: { podium: [], totalPlayers: 1 },
+      scoreboard: { code: 'RM-101', leaderboard: [], hasNextQuestion: false },
+    };
+
+    const setup = (gameService: Record<string, unknown>) => {
+      const roomEmit = vi.fn();
+      const gateway = new GameGateway(
+        {
+          normalizeCode: (c: string) => c.trim().toUpperCase(),
+          ...gameService,
+        } as unknown as GameService,
+        {} as unknown as JwtService,
+        {} as unknown as PrismaService,
+      );
+      gateway.server = {
+        to: vi.fn(() => ({ emit: roomEmit })),
+      } as unknown as Server;
+      const internals = gateway as unknown as {
+        roomPhases: Map<string, string>;
+        scheduleQuestionTimer: (c: string, id: number, sec: number) => void;
+      };
+      internals.roomPhases.set('RM-101', 'question');
+      internals.scheduleQuestionTimer('RM-101', 99, 20);
+
+      const buildClient = (role: 'admin' | 'user') =>
+        ({
+          id: `${role}-1`,
+          data: { user: { id: 1, role } },
+          emit: vi.fn(),
+        }) as unknown as Parameters<GameGateway['handleEndGame']>[0];
+
+      return { gateway, roomEmit, internals, buildClient };
+    };
+
+    it('finishes the room for everyone and stops the question timer', async () => {
+      vi.useFakeTimers();
+      const finishQuestion = vi.fn();
+      const { gateway, roomEmit, buildClient } = setup({
+        endGame: vi.fn().mockResolvedValue(endedGame),
+        finishQuestion,
+      });
+
+      await gateway.handleEndGame(buildClient('admin'), { code: 'rm-101' });
+
+      expect(roomEmit).toHaveBeenCalledWith('game:finished', endedGame);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(finishQuestion).not.toHaveBeenCalled();
+      gateway.onModuleDestroy();
+    });
+
+    it('rejects players', async () => {
+      const endGame = vi.fn();
+      const { gateway, buildClient } = setup({ endGame });
+      const client = buildClient('user');
+
+      await gateway.handleEndGame(client, { code: 'RM-101' });
+
+      expect(endGame).not.toHaveBeenCalled();
+      expect(client.emit).toHaveBeenCalledWith('room:error', {
+        message: 'เฉพาะผู้ดูแลระบบเท่านั้นที่จบเกมได้',
+      });
+      gateway.onModuleDestroy();
+    });
+
+    it('keeps the game running when ending fails', async () => {
+      vi.useFakeTimers();
+      const finishQuestion = vi.fn().mockResolvedValue(null);
+      const { gateway, roomEmit, buildClient } = setup({
+        endGame: vi.fn().mockRejectedValue(new Error('db down')),
+        finishQuestion,
+      });
+      const client = buildClient('admin');
+
+      await gateway.handleEndGame(client, { code: 'RM-101' });
+
+      expect(client.emit).toHaveBeenCalledWith('room:error', {
+        message: 'db down',
+      });
+      expect(roomEmit).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(finishQuestion).toHaveBeenCalledTimes(1);
+      gateway.onModuleDestroy();
+    });
+
+    it('does not send a scoreboard after the game was ended mid-calculation', async () => {
+      let resolveQuestion: (value: unknown) => void = () => {};
+      const { gateway, roomEmit, buildClient } = setup({
+        endGame: vi.fn().mockResolvedValue(endedGame),
+        finishQuestion: vi.fn(
+          () => new Promise((resolve) => (resolveQuestion = resolve)),
+        ),
+      });
+      const admin = buildClient('admin');
+
+      const skipping = gateway.handleSkipQuestion(admin, { code: 'RM-101' });
+      await gateway.handleEndGame(admin, { code: 'RM-101' });
+      resolveQuestion({ code: 'RM-101', leaderboard: [] });
+      await skipping;
+
+      expect(roomEmit).toHaveBeenCalledWith('game:finished', endedGame);
+      expect(roomEmit).not.toHaveBeenCalledWith(
+        'game:scoreboard',
+        expect.anything(),
+      );
+      gateway.onModuleDestroy();
+    });
+  });
 });

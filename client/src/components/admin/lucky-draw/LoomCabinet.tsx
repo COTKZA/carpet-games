@@ -290,7 +290,7 @@ export const LoomCabinet = forwardRef<LoomCabinetHandle, LoomCabinetProps>(
                     ไม่มีลูกบอลที่พร้อมสุ่มในตู้
                   </div>
                   <p className="text-sm text-[#c8cde0] [[data-lucky-theme='light']_&]:text-[#5c6180]">
-                    รอพนักงานออนไลน์/เข้าร่วมเกม หรือสลับไปโหมด "พนักงานทั้งหมดในระบบ" ในหน้าตั้งค่า
+                    รอพนักงานสแกน QR Code เช็คอินเข้างาน หรือตรวจเงื่อนไขในหน้าตั้งค่า
                   </p>
                 </div>
               )}
