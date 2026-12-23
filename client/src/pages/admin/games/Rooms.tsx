@@ -1,13 +1,16 @@
+import DeleteRoomModal from "@/components/admin/rooms/DeleteRoomModal";
+import RoomQrModal from "@/components/admin/rooms/RoomQrModal";
 import Pagination from "@/components/common/Pagination";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useAdminRooms } from "@/services/admin/rooms.service";
-import type { AdminOutletContext, RoomStatus } from "@/types/admin";
+import type { AdminOutletContext, AdminRoom, RoomStatus } from "@/types/admin";
 import { formatThaiDateTime, STATUS_BADGE } from "@/utils/adminData";
 import {
   ExternalLink,
   Lock,
   Play,
   Plus,
+  QrCode,
   Search,
   Trash2,
   Trophy,
@@ -21,9 +24,7 @@ const Rooms = () => {
     rooms: allRoomsSummary,
     openCreateModal,
     toggleRoomOpenStatus,
-    deleteRoom,
     isTogglingRoom,
-    isDeletingRoom,
   } = useOutletContext<AdminOutletContext>();
 
   const [roomFilter, setRoomFilter] = useState<"all" | RoomStatus>("all");
@@ -31,6 +32,8 @@ const Rooms = () => {
   const debouncedSearch = useDebouncedValue(searchQuery, 300);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [deletingRoom, setDeletingRoom] = useState<AdminRoom | null>(null);
+  const [qrRoom, setQrRoom] = useState<AdminRoom | null>(null);
 
   const {
     data: response,
@@ -158,7 +161,7 @@ const Rooms = () => {
       {/* Rooms Table */}
       <section className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-185 text-left text-sm">
+          <table className="w-full min-w-230 text-left text-sm">
             <thead className="border-b border-[#e2e6f0] bg-[#f4f6fb] text-xs font-bold text-[#475375]">
               <tr>
                 <th className="px-5 py-3.5">รหัสห้อง</th>
@@ -193,7 +196,7 @@ const Rooms = () => {
 
                   return (
                     <tr key={room.id} className="hover:bg-[#f7f8fc]">
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4 whitespace-nowrap">
                         <span className="rounded-md bg-[#eaedf5] px-2.5 py-1 font-['Fredoka','Anuphan',system-ui,sans-serif] text-xs font-bold text-[#323b55]">
                           {room.code}
                         </span>
@@ -215,7 +218,7 @@ const Rooms = () => {
                       </td>
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${status.badgeClass}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${status.badgeClass}`}
                         >
                           <span
                             aria-hidden="true"
@@ -225,7 +228,7 @@ const Rooms = () => {
                         </span>
                       </td>
                       <td className="px-5 py-4">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                           {room.status === "finished" ? (
                             <Link
                               to={`/result/${room.code}`}
@@ -252,6 +255,21 @@ const Rooms = () => {
                               />
                               <span>คุมห้อง</span>
                             </Link>
+                          )}
+
+                          {room.status !== "finished" && (
+                            <button
+                              type="button"
+                              onClick={() => setQrRoom(room)}
+                              aria-label={`QR Code และลิงก์ห้อง ${room.title}`}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#d3d9e8] bg-white px-3 py-1.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa]"
+                            >
+                              <QrCode
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                              />
+                              <span>QR / ลิงก์</span>
+                            </button>
                           )}
 
                           {canToggle && (
@@ -283,10 +301,8 @@ const Rooms = () => {
 
                           <button
                             type="button"
-                            disabled={
-                              isDeletingRoom || room.status === "playing"
-                            }
-                            onClick={() => deleteRoom(room.id)}
+                            disabled={room.status === "playing"}
+                            onClick={() => setDeletingRoom(room)}
                             aria-label={`ลบห้อง ${room.title}`}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7c7c8d] transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                           >
@@ -319,6 +335,20 @@ const Rooms = () => {
           isLoading={isFetching}
         />
       </section>
+
+      {deletingRoom && (
+        <DeleteRoomModal
+          room={deletingRoom}
+          onClose={() => setDeletingRoom(null)}
+          onDeleted={() => {
+            if (rooms.length === 1 && page > 1) {
+              setPage((prev) => Math.max(1, prev - 1));
+            }
+          }}
+        />
+      )}
+
+      {qrRoom && <RoomQrModal room={qrRoom} onClose={() => setQrRoom(null)} />}
     </div>
   );
 };

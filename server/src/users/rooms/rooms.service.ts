@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { createRoomJoinQr } from '../../admin/shared/qr-code.util.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -160,6 +161,19 @@ export class UsersRoomsService {
         })),
       },
     };
+  }
+
+  async getJoinQr(rawCode: string, rawBaseUrl?: string) {
+    const room = await this.prisma.rooms.findUnique({
+      where: { code: this.normalizeCode(rawCode) },
+      select: { code: true, title: true },
+    });
+
+    if (!room) {
+      throw new NotFoundException('ไม่พบห้องเล่นเกมนี้');
+    }
+
+    return { data: await createRoomJoinQr(room, rawBaseUrl) };
   }
 
   async getLeaderboard(rawCode: string, currentUserId: number) {

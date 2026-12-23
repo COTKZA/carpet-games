@@ -215,6 +215,8 @@ export interface GameFinishedResultPayload {
 export interface GameFinishedPayload {
   code: string;
   result?: GameFinishedResultPayload;
+  /** อันดับสุดท้ายของทุกคน ส่งมาเฉพาะเมื่อแอดมินจบเกมก่อนครบทุกข้อ */
+  scoreboard?: ScoreboardPayload;
 }
 
 export type GameSessionPhase =

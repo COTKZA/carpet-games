@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
@@ -20,6 +20,11 @@ export class UsersRoomsController {
     @Req() req: Request & { user: jwtUser },
   ) {
     return this.roomsService.findRoomByCode(code, req.user.id);
+  }
+
+  @Get(':code/qr')
+  getJoinQr(@Param('code') code: string, @Query('baseUrl') baseUrl?: string) {
+    return this.roomsService.getJoinQr(code, baseUrl);
   }
 
   @Get(':code/leaderboard')

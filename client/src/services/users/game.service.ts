@@ -75,6 +75,7 @@ export interface GameSocketState {
   scoreboard: ScoreboardPayload | null;
   scoreboardTimeLeft: number | null;
   isAdvancing: boolean;
+  isEndingGame: boolean;
   finishedResult: GameFinishedResultPayload | null;
   lastError: string | null;
   leaveRoom: () => void;
@@ -84,6 +85,7 @@ export interface GameSocketState {
   skipQuestion: () => void;
   showScoreboard: () => void;
   nextQuestion: () => void;
+  endGame: () => void;
 }
 
 export function useGameRoomSocket(
@@ -116,6 +118,7 @@ export function useGameRoomSocket(
     null,
   );
   const [isAdvancing, setIsAdvancing] = useState(false);
+  const [isEndingGame, setIsEndingGame] = useState(false);
   const [finishedResult, setFinishedResult] =
     useState<GameFinishedResultPayload | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -137,6 +140,7 @@ export function useGameRoomSocket(
 
     const handleDisconnect = () => {
       setIsConnected(false);
+      setIsEndingGame(false);
     };
 
     const handleLobbyUpdated = (payload: LobbySocketPayload) => {
@@ -244,6 +248,10 @@ export function useGameRoomSocket(
       if (payload.result) {
         setFinishedResult(payload.result);
       }
+      if (payload.scoreboard) {
+        setScoreboard(payload.scoreboard);
+      }
+      setIsEndingGame(false);
       setScoreboardTimeLeft(null);
       setIsAdvancing(false);
       setPhase("finished");
@@ -253,6 +261,7 @@ export function useGameRoomSocket(
     const handleRoomError = (payload: { message: string }) => {
       setPendingChoiceId(null);
       setIsAdvancing(false);
+      setIsEndingGame(false);
       setLastError(payload.message);
       toastError(payload.message);
     };
@@ -393,6 +402,13 @@ export function useGameRoomSocket(
     socket.emit("game:next_question", { code: normalizedCode });
   }, [normalizedCode, isAdvancing]);
 
+  const endGame = useCallback(() => {
+    const socket = getGameSocket();
+    if (!normalizedCode || !socket.connected) return;
+    setIsEndingGame(true);
+    socket.emit("game:end", { code: normalizedCode });
+  }, [normalizedCode]);
+
   return {
     isConnected,
     phase,
@@ -406,6 +422,7 @@ export function useGameRoomSocket(
     scoreboard,
     scoreboardTimeLeft,
     isAdvancing,
+    isEndingGame,
     finishedResult,
     lastError,
     leaveRoom,
@@ -415,5 +432,6 @@ export function useGameRoomSocket(
     skipQuestion,
     showScoreboard,
     nextQuestion,
+    endGame,
   };
 }

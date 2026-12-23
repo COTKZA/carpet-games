@@ -13,7 +13,6 @@ import {
   useAdminPresenceSync,
   useCancelLuckyWinner,
   useCancelLuckyWinnersBatch,
-  useCreateLuckyParticipant,
   useCreateLuckyPrize,
   useDeleteLuckyParticipant,
   useDeleteLuckyPrize,
@@ -27,11 +26,9 @@ import {
 } from "@/services/admin/lucky-draw.service";
 import type {
   AdminRoom,
-  CreateLuckyParticipantPayload,
   CreateLuckyPrizePayload,
   LuckyEligibilityMode,
   LuckyEligibleSummary,
-  LuckyParticipantRecord,
   LuckyPrize,
   LuckyWinner,
   UpdateLuckyParticipantPayload,
@@ -60,7 +57,6 @@ const DEFAULT_SETTINGS: LuckyStageSettings = {
 interface PersistedPreferences {
   settings: LuckyStageSettings;
   disqualifiedUserIds: number[];
-  manualIncludedUserIds: number[];
 }
 
 function loadPreferences(): PersistedPreferences {
@@ -70,7 +66,6 @@ function loadPreferences(): PersistedPreferences {
       return {
         settings: { ...DEFAULT_SETTINGS },
         disqualifiedUserIds: [],
-        manualIncludedUserIds: [],
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedPreferences>;
@@ -85,17 +80,11 @@ function loadPreferences(): PersistedPreferences {
             (id): id is number => typeof id === "number" && Number.isFinite(id),
           )
         : [],
-      manualIncludedUserIds: Array.isArray(parsed.manualIncludedUserIds)
-        ? parsed.manualIncludedUserIds.filter(
-            (id): id is number => typeof id === "number" && Number.isFinite(id),
-          )
-        : [],
     };
   } catch {
     return {
       settings: { ...DEFAULT_SETTINGS },
       disqualifiedUserIds: [],
-      manualIncludedUserIds: [],
     };
   }
 }
@@ -118,9 +107,6 @@ export function LuckyDrawStageProvider({
   const [disqualifiedUserIds, setDisqualifiedUserIds] = useState<number[]>(
     initialPrefs.disqualifiedUserIds,
   );
-  const [manualIncludedUserIds, setManualIncludedUserIds] = useState<number[]>(
-    initialPrefs.manualIncludedUserIds,
-  );
 
   const mode: LuckyEligibilityMode = "checked_in";
   const [department, setDepartment] = useState<string>("all");
@@ -132,19 +118,18 @@ export function LuckyDrawStageProvider({
 
   const { isFullscreen, toggleFullscreen } = useFullscreen();
 
-  // Persist stage settings & disqualified/manual lists to localStorage
+  // Persist stage settings & disqualified list to localStorage
   useEffect(() => {
     try {
       const payload: PersistedPreferences = {
         settings,
         disqualifiedUserIds,
-        manualIncludedUserIds,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
-  }, [settings, disqualifiedUserIds, manualIncludedUserIds]);
+  }, [settings, disqualifiedUserIds]);
 
   // Sync Howler audio mute & volume
   useEffect(() => {
@@ -158,7 +143,6 @@ export function LuckyDrawStageProvider({
     excludePreviousWinners,
     department,
     excludedUserIds: disqualifiedUserIds,
-    includedUserIds: manualIncludedUserIds,
   });
 
   const { data: prizes = [], isLoading: isPrizesLoading } = useLuckyPrizes();
@@ -171,7 +155,6 @@ export function LuckyDrawStageProvider({
   const cancelWinnerMutation = useCancelLuckyWinner();
   const cancelBatchMutation = useCancelLuckyWinnersBatch();
   const resetDrawsMutation = useResetLuckyDraws();
-  const createParticipantMutation = useCreateLuckyParticipant();
   const updateParticipantMutation = useUpdateLuckyParticipant();
   const deleteParticipantMutation = useDeleteLuckyParticipant();
 
@@ -189,6 +172,9 @@ export function LuckyDrawStageProvider({
         totalCombined: 0,
         eligibleCount: 0,
         confirmedWinnersCount: 0,
+        removedDisqualified: 0,
+        removedPreviousWinners: 0,
+        removedOtherDepartments: 0,
         departments: [],
       },
     [eligibleRes?.summary],
@@ -275,41 +261,6 @@ export function LuckyDrawStageProvider({
     setDisqualifiedUserIds([]);
   }, []);
 
-  const addManualParticipants = useCallback(
-    (userIds: number[]): number => {
-      const validIds = Array.from(
-        new Set(
-          userIds.filter((id) => Number.isInteger(id) && id > 0),
-        ),
-      );
-      if (validIds.length === 0) return 0;
-
-      const existingManualSet = new Set(manualIncludedUserIds);
-      const disqualifiedSet = new Set(disqualifiedUserIds);
-      const addedCount = validIds.filter(
-        (id) => !existingManualSet.has(id) || disqualifiedSet.has(id),
-      ).length;
-
-      setManualIncludedUserIds((prev) => {
-        const next = new Set(prev);
-        for (const id of validIds) {
-          next.add(id);
-        }
-        return Array.from(next);
-      });
-
-      const validIdSet = new Set(validIds);
-      setDisqualifiedUserIds((prev) =>
-        prev.some((id) => validIdSet.has(id))
-          ? prev.filter((id) => !validIdSet.has(id))
-          : prev,
-      );
-
-      return addedCount;
-    },
-    [disqualifiedUserIds, manualIncludedUserIds],
-  );
-
   const advanceToNextAvailablePrize = useCallback(
     (depletedPrizeId: number) => {
       const nextAvailable = activePrizes.find(
@@ -335,10 +286,6 @@ export function LuckyDrawStageProvider({
           department: department === "all" ? undefined : department,
           excludedUserIds:
             disqualifiedUserIds.length > 0 ? disqualifiedUserIds : undefined,
-          includedUserIds:
-            manualIncludedUserIds.length > 0
-              ? manualIncludedUserIds
-              : undefined,
         });
         return res.data.winners;
       } catch {
@@ -351,7 +298,6 @@ export function LuckyDrawStageProvider({
       excludeAdmins,
       excludePreviousWinners,
       executeDrawMutation,
-      manualIncludedUserIds,
       mode,
       resolvedSelectedPrizeId,
     ],
@@ -444,23 +390,6 @@ export function LuckyDrawStageProvider({
     [resetDrawsMutation],
   );
 
-  const createParticipant = useCallback(
-    async (
-      payload: CreateLuckyParticipantPayload,
-    ): Promise<LuckyParticipantRecord | null> => {
-      try {
-        const res = await createParticipantMutation.mutateAsync(payload);
-        setManualIncludedUserIds((prev) =>
-          prev.includes(res.data.id) ? prev : [...prev, res.data.id],
-        );
-        return res.data;
-      } catch {
-        return null;
-      }
-    },
-    [createParticipantMutation],
-  );
-
   const updateParticipant = useCallback(
     async (
       id: number,
@@ -480,7 +409,6 @@ export function LuckyDrawStageProvider({
     async (id: number): Promise<boolean> => {
       try {
         await deleteParticipantMutation.mutateAsync(id);
-        setManualIncludedUserIds((prev) => prev.filter((item) => item !== id));
         setDisqualifiedUserIds((prev) => prev.filter((item) => item !== id));
         return true;
       } catch {
@@ -520,8 +448,6 @@ export function LuckyDrawStageProvider({
       disqualifyUsers,
       restoreDisqualifiedUser,
       clearDisqualifiedUsers,
-      manualIncludedUserIds,
-      addManualParticipants,
       settings,
       updateSettings,
       bigScreenMode,
@@ -544,11 +470,9 @@ export function LuckyDrawStageProvider({
         updatePrizeMutation.isPending ||
         deletePrizeMutation.isPending,
       isResettingDraws: resetDrawsMutation.isPending,
-      createParticipant,
       updateParticipant,
       deleteParticipant,
       isMutatingParticipant:
-        createParticipantMutation.isPending ||
         updateParticipantMutation.isPending ||
         deleteParticipantMutation.isPending,
     }),
@@ -577,8 +501,6 @@ export function LuckyDrawStageProvider({
       disqualifyUsers,
       restoreDisqualifiedUser,
       clearDisqualifiedUsers,
-      manualIncludedUserIds,
-      addManualParticipants,
       settings,
       updateSettings,
       bigScreenMode,
@@ -599,10 +521,8 @@ export function LuckyDrawStageProvider({
       updatePrizeMutation.isPending,
       deletePrizeMutation.isPending,
       resetDrawsMutation.isPending,
-      createParticipant,
       updateParticipant,
       deleteParticipant,
-      createParticipantMutation.isPending,
       updateParticipantMutation.isPending,
       deleteParticipantMutation.isPending,
     ],

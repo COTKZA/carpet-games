@@ -1,16 +1,22 @@
+import SaveTablesMenu, {
+  type SaveFormat,
+} from "@/components/admin/seating/SaveTablesMenu";
+import TableQrPrintSheet from "@/components/admin/seating/TableQrPrintSheet";
 import { useAdminTableQrs } from "@/services/admin/seating.service";
 import type { TableQrItem } from "@/types/seating";
 import {
-  downloadAllLabeledQrsAsZip,
   downloadSingleLabeledQr,
+  triggerBrowserDownload,
 } from "@/utils/qrDownload";
+import { createTableQrPdf } from "@/utils/tableQrPdf";
+import { PRINT_PRESETS, type PrintColumns } from "@/utils/tableQrPrint";
+import { createTableRosterExcel } from "@/utils/tableRosterExcel";
 import { toastError, toastSuccess } from "@/utils/toast";
 import {
   ArrowLeft,
   Check,
   Copy,
   Download,
-  FolderDown,
   Globe,
   Loader2,
   Printer,
@@ -47,12 +53,17 @@ const SeatingQrCodes = () => {
   const [zoneFilter, setZoneFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [showMembers, setShowMembers] = useState(true);
-  const [printCols, setPrintCols] = useState<2 | 3 | 4>(3);
+  const [printCols, setPrintCols] = useState<PrintColumns>(2);
   const [downloadingCode, setDownloadingCode] = useState<string | null>(null);
-  const [zipProgress, setZipProgress] = useState<{
-    done: number;
-    total: number;
-  } | null>(null);
+
+  const [saveProgress, setSaveProgress] = useState<string | null>(null);
+
+  const printPresets =
+    PRINT_PRESETS[showMembers ? "withMembers" : "qrOnly"];
+  // แบบ 4 คอลัมน์ไม่มีที่พอสำหรับรายชื่อ
+  const activePrintCols = printPresets.some((p) => p.cols === printCols)
+    ? printCols
+    : printPresets[0].cols;
 
   const { data, isLoading, isFetching } = useAdminTableQrs(appliedBaseUrl);
   const items = data?.items ?? EMPTY_QR_ITEMS;
@@ -110,25 +121,32 @@ const SeatingQrCodes = () => {
     }
   };
 
-  const handleDownloadAllZip = async () => {
-    if (filteredItems.length === 0 || zipProgress) return;
-    setZipProgress({ done: 0, total: filteredItems.length });
+  const handleSave = async (format: SaveFormat) => {
+    if (filteredItems.length === 0 || saveProgress) return;
+    setSaveProgress("กำลังสร้างไฟล์...");
+    const suffix = zoneFilter === "ALL" ? "All" : `Zone-${zoneFilter}`;
     try {
-      const suffix =
-        zoneFilter === "ALL" ? "All" : `Zone-${zoneFilter}`;
-      await downloadAllLabeledQrsAsZip(
-        filteredItems,
-        `QR-Tables-${suffix}.zip`,
-        (done, total) => setZipProgress({ done, total }),
-      );
+      if (format === "pdf") {
+        const pdf = await createTableQrPdf(filteredItems, {
+          columns: activePrintCols,
+          showMembers,
+          onProgress: (done, total) =>
+            setSaveProgress(`กำลังสร้างไฟล์ (${done}/${total})`),
+        });
+        triggerBrowserDownload(pdf, `QR-Tables-${suffix}.pdf`);
+      } else {
+        triggerBrowserDownload(
+          createTableRosterExcel(filteredItems),
+          `Table-Members-${suffix}.xlsx`,
+        );
+      }
       toastSuccess(
-        `ดาวน์โหลด QR Code ทั้งหมด ${filteredItems.length} โต๊ะ (ZIP) เรียบร้อยแล้ว`,
+        `บันทึก ${format === "pdf" ? "PDF" : "Excel"} ${filteredItems.length} โต๊ะเรียบร้อยแล้ว`,
       );
     } catch {
-      toastError("ไม่สามารถสร้างไฟล์ ZIP สำหรับดาวน์โหลดทั้งหมดได้");
-    } finally {
-      setZipProgress(null);
+      toastError("ไม่สามารถสร้างไฟล์ได้ กรุณาลองใหม่อีกครั้ง");
     }
+    setSaveProgress(null);
   };
 
   return (
@@ -155,31 +173,11 @@ const SeatingQrCodes = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => void handleDownloadAllZip()}
-              disabled={filteredItems.length === 0 || Boolean(zipProgress)}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#047857] transition hover:bg-emerald-700 active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {zipProgress ? (
-                <>
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
-                  <span className="tabular-nums">
-                    กำลังเตรียมไฟล์ ({zipProgress.done}/{zipProgress.total})
-                  </span>
-                </>
-              ) : (
-                <>
-                  <FolderDown aria-hidden="true" className="h-4 w-4" />
-                  <span>
-                    ดาวน์โหลดทั้งหมด ({filteredItems.length} โต๊ะ .ZIP)
-                  </span>
-                </>
-              )}
-            </button>
+            <SaveTablesMenu
+              disabled={filteredItems.length === 0}
+              progressLabel={saveProgress}
+              onSave={(format) => void handleSave(format)}
+            />
 
             <button
               type="button"
@@ -310,23 +308,17 @@ const SeatingQrCodes = () => {
                 onChange={(e) => setShowMembers(e.target.checked)}
                 className="h-4 w-4 accent-[#323b55]"
               />
-              <span>แสดงรายชื่อบนการ์ด</span>
+              <span>แสดงรายชื่อบนการ์ดและตอนพิมพ์</span>
             </label>
 
             <div className="inline-flex items-center gap-1 rounded-lg border border-[#d6dce8] bg-[#f4f6fb] p-0.5 text-xs font-bold">
-              {(
-                [
-                  { cols: 2, label: "2 คอลัมน์ (6/หน้า)" },
-                  { cols: 3, label: "3 คอลัมน์ (12/หน้า)" },
-                  { cols: 4, label: "4 คอลัมน์ (20/หน้า)" },
-                ] as const
-              ).map((preset) => (
+              {printPresets.map((preset) => (
                 <button
                   key={preset.cols}
                   type="button"
                   onClick={() => setPrintCols(preset.cols)}
                   className={`cursor-pointer rounded-md px-2.5 py-1 transition ${
-                    printCols === preset.cols
+                    activePrintCols === preset.cols
                       ? "bg-white text-[#1f2433] shadow-2xs"
                       : "text-[#525a6e] hover:text-[#1f2433]"
                   }`}
@@ -454,54 +446,13 @@ const SeatingQrCodes = () => {
             ))}
           </div>
 
-          {/* Print-only Clean Sheet: Strictly QR Code + Table Name Only */}
+          {/* Print-only sheet: QR + ชื่อโต๊ะ และรายชื่อเมื่อเปิดแสดงรายชื่อ */}
           <div className="hidden print:block">
-            <div
-              className={`grid ${
-                printCols === 2
-                  ? "grid-cols-2 gap-[6mm]"
-                  : printCols === 4
-                    ? "grid-cols-4 gap-[3mm]"
-                    : "grid-cols-3 gap-[4mm]"
-              }`}
-            >
-              {filteredItems.map((item) => (
-                <div
-                  key={`print-${item.id}`}
-                  className={`flex break-inside-avoid flex-col items-center justify-center rounded-xl border border-dashed border-slate-400 bg-white text-center ${
-                    printCols === 2
-                      ? "h-[88mm] p-[5mm]"
-                      : printCols === 4
-                        ? "h-[52mm] p-[2.5mm]"
-                        : "h-[65mm] p-[3.5mm]"
-                  }`}
-                >
-                  <img
-                    src={item.qrDataUrl}
-                    alt={`QR Code โต๊ะ ${item.code}`}
-                    style={{ imageRendering: "pixelated" }}
-                    className={
-                      printCols === 2
-                        ? "h-[62mm] w-[62mm] object-contain"
-                        : printCols === 4
-                          ? "h-[36mm] w-[36mm] object-contain"
-                          : "h-[46mm] w-[46mm] object-contain"
-                    }
-                  />
-                  <p
-                    className={`font-['Fredoka','Anuphan',system-ui,sans-serif] leading-none font-bold text-[#1e2436] ${
-                      printCols === 2
-                        ? "mt-[4mm] text-[26pt]"
-                        : printCols === 4
-                          ? "mt-[2mm] text-[15pt]"
-                          : "mt-[3mm] text-[20pt]"
-                    }`}
-                  >
-                    โต๊ะ {item.code}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <TableQrPrintSheet
+              items={filteredItems}
+              columns={activePrintCols}
+              showMembers={showMembers}
+            />
           </div>
         </>
       )}

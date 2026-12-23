@@ -1,3 +1,4 @@
+import LoadError from "@/components/users/LoadError";
 import { TableChairVisual } from "@/components/users/seating/TableChairVisual";
 import { useAuth } from "@/contexts/AuthProvider";
 import UserContaniner from "@/layouts/users/UserContaniner";
@@ -22,7 +23,7 @@ import {
   UserX,
   Vote,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 function getRowSectionHint(rowNumber: number): string {
@@ -39,7 +40,11 @@ const CheckIn = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const { mutate: triggerCheckIn, isPending: isCheckingIn } = useCheckInByQr();
+  const {
+    mutate: triggerCheckIn,
+    isPending: isCheckingIn,
+    isError: isCheckInFailed,
+  } = useCheckInByQr();
   const [result, setResult] = useState<CheckInResult | null>(null);
   const triggeredKeyRef = useRef<string | null>(null);
 
@@ -62,11 +67,7 @@ const CheckIn = () => {
     effectiveResult?.table?.code ?? mySeating?.table?.code ?? null;
   const { isConnected } = useTableRealtimeSync(activeTableCode);
 
-  useEffect(() => {
-    if (!user || !normalizedCode || !token) return;
-    if (triggeredKeyRef.current === requestKey) return;
-    triggeredKeyRef.current = requestKey;
-
+  const submitCheckIn = useCallback(() => {
     triggerCheckIn(
       { tableCode: normalizedCode, token },
       {
@@ -76,7 +77,14 @@ const CheckIn = () => {
         },
       },
     );
-  }, [requestKey, user, normalizedCode, token, triggerCheckIn, refetchMySeating]);
+  }, [normalizedCode, token, triggerCheckIn, refetchMySeating]);
+
+  useEffect(() => {
+    if (!user || !normalizedCode || !token) return;
+    if (triggeredKeyRef.current === requestKey) return;
+    triggeredKeyRef.current = requestKey;
+    submitCheckIn();
+  }, [requestKey, user, normalizedCode, token, submitCheckIn]);
 
   const handleSwitchAccount = async () => {
     await logout();
@@ -103,7 +111,7 @@ const CheckIn = () => {
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Loading state */}
         {isCheckingIn && !effectiveResult && (
-          <div className="rounded-2xl border border-white/15 bg-white p-10 text-center shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
+          <div className="rounded-2xl border border-white/15 bg-white px-5 py-10 text-center shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
             <div className="mx-auto h-11 w-11 animate-spin rounded-full border-4 border-[#323b55] border-t-transparent" />
             <h1 className="mt-4 text-xl font-bold text-[#1f2433]">
               กำลังยืนยันการเช็คอินโต๊ะ {normalizedCode}...
@@ -114,10 +122,19 @@ const CheckIn = () => {
           </div>
         )}
 
+        {/* Request failed: without this the page would stay blank */}
+        {isCheckInFailed && !isCheckingIn && !effectiveResult && (
+          <LoadError
+            title={`เช็คอินโต๊ะ ${normalizedCode} ไม่สำเร็จ`}
+            isRetrying={isCheckingIn}
+            onRetry={submitCheckIn}
+          />
+        )}
+
         {/* Success / Already Checked In */}
         {isSuccess && effectiveResult && (
           <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
-            <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-6 text-white">
+            <div className="bg-gradient-to-r from-emerald-700 to-teal-700 px-4 py-5 sm:px-6 sm:py-6 text-white">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
@@ -157,7 +174,7 @@ const CheckIn = () => {
             </div>
 
             {liveTable && (
-              <div className="space-y-5 p-5 sm:p-6">
+              <div className="space-y-5 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-bold text-[#1f2433]">
@@ -169,7 +186,7 @@ const CheckIn = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs font-semibold text-[#525a6e]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[#525a6e]">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-3 w-3 rounded-sm bg-emerald-500" />
                       เช็คอินแล้ว
@@ -188,10 +205,10 @@ const CheckIn = () => {
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8ebf4] pt-4">
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#1c2233] transition hover:bg-[#272f45]"
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#1c2233] transition hover:bg-[#272f45]"
                     >
                       <Gamepad2 aria-hidden="true" className="h-4 w-4" />
                       <span>ไปหน้าเลือกห้องเกม</span>
@@ -200,7 +217,7 @@ const CheckIn = () => {
 
                     <Link
                       to="/vote"
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] transition hover:bg-[#f4f6fb]"
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] transition hover:bg-[#f4f6fb]"
                     >
                       <Vote aria-hidden="true" className="h-4 w-4" />
                       <span>ไปหน้าโหวตขวัญใจ</span>
@@ -210,7 +227,7 @@ const CheckIn = () => {
                   <button
                     type="button"
                     onClick={() => void handleSwitchAccount()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#667085] hover:text-[#1f2433]"
+                    className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 text-sm font-semibold text-[#5a6379] sm:w-auto hover:text-[#1f2433]"
                   >
                     <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
                     <span>เปลี่ยนรหัสพนักงาน</span>
@@ -224,7 +241,7 @@ const CheckIn = () => {
         {/* Wrong Table Guidance */}
         {isWrongTable && effectiveResult && effectiveResult.assignedTable && (
           <section className="overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
-            <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-6 text-white">
+            <div className="bg-gradient-to-r from-amber-700 to-orange-700 px-4 py-5 sm:px-6 sm:py-6 text-white">
               <div className="flex items-start gap-3.5">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
                   <AlertTriangle aria-hidden="true" className="h-7 w-7" />
@@ -243,8 +260,8 @@ const CheckIn = () => {
               </div>
             </div>
 
-            <div className="space-y-5 p-6">
-              <div className="rounded-2xl border-2 border-[#323b55]/20 bg-[#f4f6fb] p-5">
+            <div className="space-y-5 p-4 sm:p-6">
+              <div className="rounded-2xl border-2 border-[#323b55]/20 bg-[#f4f6fb] p-4 sm:p-5">
                 <p className="text-xs font-bold tracking-wide text-[#525a6e] uppercase">
                   ที่นั่งของคุณคือ
                 </p>
@@ -257,8 +274,8 @@ const CheckIn = () => {
                       โต๊ะ {effectiveResult.assignedTable.code} • ที่นั่งที่{" "}
                       {effectiveResult.assignedSeatNo}
                     </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#475375]">
-                      <Compass aria-hidden="true" className="h-4 w-4 text-[#323b55]" />
+                    <p className="mt-0.5 inline-flex items-start gap-1.5 text-sm font-semibold text-[#475375]">
+                      <Compass aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#323b55]" />
                       <span>
                         แถว {effectiveResult.assignedTable.zone} •{" "}
                         {getRowSectionHint(
@@ -279,10 +296,10 @@ const CheckIn = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
                   <Link
                     to="/seating"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#272f45]"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#272f45]"
                   >
                     <MapPin aria-hidden="true" className="h-4 w-4" />
                     <span>ดูรายละเอียดโต๊ะของฉัน</span>
@@ -290,7 +307,7 @@ const CheckIn = () => {
 
                   <Link
                     to="/"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] px-4 py-2.5 text-sm font-bold text-[#323b55] hover:bg-[#f4f6fb]"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6dce8] px-4 py-2.5 text-sm font-bold text-[#323b55] hover:bg-[#f4f6fb]"
                   >
                     <span>กลับหน้าหลัก</span>
                   </Link>
@@ -299,7 +316,7 @@ const CheckIn = () => {
                 <button
                   type="button"
                   onClick={() => void handleSwitchAccount()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#667085] hover:text-[#1f2433]"
+                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 text-sm font-semibold text-[#5a6379] sm:w-auto hover:text-[#1f2433]"
                 >
                   <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
                   <span>ไม่ใช่ {user?.employee_id}? เปลี่ยนรหัสพนักงาน</span>
@@ -312,7 +329,7 @@ const CheckIn = () => {
         {/* Invalid Token / Not Found / No Seat */}
         {effectiveResult && !isSuccess && !isWrongTable && (
           <section className="overflow-hidden rounded-2xl border border-red-200 bg-white shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
-            <div className="bg-[#1e2436] px-6 py-6 text-white">
+            <div className="bg-[#1e2436] px-4 py-5 sm:px-6 sm:py-6 text-white">
               <div className="flex items-start gap-3.5">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-500/20 text-red-300">
                   {effectiveResult.status === "no_seat" ? (
@@ -336,17 +353,17 @@ const CheckIn = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 p-6">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
+              <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
                 <Link
                   to="/"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#272f45]"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#272f45]"
                 >
                   <span>ไปหน้าหลัก</span>
                 </Link>
                 <Link
                   to="/seating"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] px-4 py-2.5 text-sm font-bold text-[#323b55] hover:bg-[#f4f6fb]"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d6dce8] px-4 py-2.5 text-sm font-bold text-[#323b55] hover:bg-[#f4f6fb]"
                 >
                   <span>ตรวจโต๊ะของฉัน</span>
                 </Link>
@@ -355,7 +372,7 @@ const CheckIn = () => {
               <button
                 type="button"
                 onClick={() => void handleSwitchAccount()}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#667085] hover:text-[#1f2433]"
+                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 text-sm font-semibold text-[#5a6379] sm:w-auto hover:text-[#1f2433]"
               >
                 <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>เปลี่ยนรหัสพนักงาน</span>

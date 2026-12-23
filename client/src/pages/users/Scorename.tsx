@@ -150,7 +150,7 @@ const Score = () => {
               type="button"
               onClick={nextQuestion}
               disabled={isAdvancing}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
             >
               {isAdvancing ? (
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -194,7 +194,7 @@ const Score = () => {
                   {currentUserEntry.name}
                 </span>
               </div>
-              <p className="truncate text-[11px] font-medium text-white/75">
+              <p className="truncate text-xs font-medium text-white/80">
                 {currentUserEntry.department}
               </p>
             </div>
@@ -271,7 +271,7 @@ const Score = () => {
                     {/* Initial letter avatar */}
                     <span
                       aria-hidden="true"
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-base font-bold text-white shadow-sm sm:h-11 sm:w-11 sm:text-lg ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border max-[380px]:hidden text-base font-bold text-white shadow-sm sm:h-11 sm:w-11 sm:text-lg ${
                         isFirstPlace ? "border-[#dfe3ee]" : "border-white/35"
                       } ${avatarBg}`}
                     >
@@ -344,19 +344,19 @@ const Score = () => {
       {totalPages > 1 && (
         <nav
           aria-label="เปลี่ยนหน้าอันดับคะแนน"
-          className="mt-6 flex flex-wrap items-center justify-between gap-3 sm:justify-center sm:gap-5"
+          className="mt-5 flex items-center justify-between gap-2 sm:mt-6 sm:flex-wrap sm:justify-center sm:gap-5"
         >
           <button
             type="button"
             onClick={handlePrevPage}
             disabled={safePage === 1}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 sm:px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
           >
             <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             <span>ก่อนหน้า</span>
           </button>
 
-          <span className="rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white tabular-nums sm:hidden">
+          <span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white tabular-nums sm:hidden">
             หน้า {safePage} / {totalPages}
           </span>
 
@@ -383,7 +383,7 @@ const Score = () => {
                   onClick={() => setCurrentPage(item)}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={`หน้า ${item}`}
-                  className={`flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  className={`flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     isActive
                       ? "bg-white text-[#323b55] shadow-[0_4px_12px_rgba(14,18,30,0.34)]"
                       : "bg-white/15 text-white/90 hover:bg-white/25"
@@ -399,7 +399,7 @@ const Score = () => {
             type="button"
             onClick={handleNextPage}
             disabled={safePage === totalPages}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 sm:px-4 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/55 disabled:shadow-none"
           >
             <span>ถัดไป</span>
             <ChevronRight aria-hidden="true" className="h-4 w-4" />

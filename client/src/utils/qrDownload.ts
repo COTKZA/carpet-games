@@ -1,3 +1,4 @@
+import type { RoomJoinQr } from "@/types/admin";
 import type { TableQrItem } from "@/types/seating";
 
 const CRC32_TABLE = (() => {
@@ -148,14 +149,38 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-export async function renderLabeledQrPng(
-  item: Pick<TableQrItem, "code" | "zone" | "qrDataUrl">,
-): Promise<{ blob: Blob; bytes: Uint8Array; filename: string }> {
+interface QrCardInput {
+  qrDataUrl: string;
+  title: string;
+  subtitle?: string;
+}
+
+function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  // Split by grapheme so Thai vowels and tone marks stay with their consonant
+  const chars = Array.from(
+    new Intl.Segmenter("th", { granularity: "grapheme" }).segment(text),
+    (part) => part.segment,
+  );
+  while (
+    chars.length > 0 &&
+    ctx.measureText(`${chars.join("")}…`).width > maxWidth
+  ) {
+    chars.pop();
+  }
+  return `${chars.join("")}…`;
+}
+
+async function renderQrCardPng(card: QrCardInput): Promise<Blob> {
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
 
-  const qrImg = await loadImage(item.qrDataUrl);
+  const qrImg = await loadImage(card.qrDataUrl);
 
   const width = 660;
   const height = 760;
@@ -186,14 +211,20 @@ export async function renderLabeledQrPng(
   ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
   ctx.imageSmoothingEnabled = true;
 
-  // Table name strictly below QR Code
+  // Label strictly below QR Code
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#1e2436";
   ctx.font = "700 72px 'Fredoka', 'Anuphan', system-ui, sans-serif";
-  ctx.fillText(`โต๊ะ ${item.code}`, width / 2, 668);
+  ctx.fillText(card.title, width / 2, card.subtitle ? 642 : 668);
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
+  if (card.subtitle) {
+    ctx.fillStyle = "#525a6e";
+    ctx.font = "600 30px 'Anuphan', system-ui, sans-serif";
+    ctx.fillText(fitText(ctx, card.subtitle, width - 96), width / 2, 704);
+  }
+
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (result) => {
         if (result) resolve(result);
@@ -203,16 +234,9 @@ export async function renderLabeledQrPng(
       1,
     );
   });
-
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  return {
-    blob,
-    bytes,
-    filename: `QR-Table-${item.code}.png`,
-  };
 }
 
-function triggerBrowserDownload(blob: Blob, filename: string) {
+export function triggerBrowserDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -224,26 +248,22 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 }
 
 export async function downloadSingleLabeledQr(
-  item: Pick<TableQrItem, "code" | "zone" | "qrDataUrl">,
+  item: Pick<TableQrItem, "code" | "qrDataUrl">,
 ): Promise<void> {
-  const { blob, filename } = await renderLabeledQrPng(item);
-  triggerBrowserDownload(blob, filename);
+  const blob = await renderQrCardPng({
+    qrDataUrl: item.qrDataUrl,
+    title: `โต๊ะ ${item.code}`,
+  });
+  triggerBrowserDownload(blob, `QR-Table-${item.code}.png`);
 }
 
-export async function downloadAllLabeledQrsAsZip(
-  items: Pick<TableQrItem, "code" | "zone" | "qrDataUrl">[],
-  zipFilename: string,
-  onProgress?: (done: number, total: number) => void,
+export async function downloadRoomQr(
+  room: Pick<RoomJoinQr, "code" | "title" | "qrDataUrl">,
 ): Promise<void> {
-  const entries: ZipEntryInput[] = [];
-  const total = items.length;
-
-  for (let i = 0; i < total; i += 1) {
-    const { bytes, filename } = await renderLabeledQrPng(items[i]);
-    entries.push({ name: filename, data: bytes });
-    onProgress?.(i + 1, total);
-  }
-
-  const zipBlob = createZipBlob(entries);
-  triggerBrowserDownload(zipBlob, zipFilename);
+  const blob = await renderQrCardPng({
+    qrDataUrl: room.qrDataUrl,
+    title: room.code,
+    subtitle: room.title,
+  });
+  triggerBrowserDownload(blob, `QR-Room-${room.code}.png`);
 }

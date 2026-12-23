@@ -102,6 +102,11 @@ describe('AdminLuckyDrawService', () => {
     expect(result.summary.totalCheckedIn).toBe(3);
     expect(result.summary.totalAssignedSeats).toBe(5);
     expect(result.summary.eligibleCount).toBe(2);
+    expect(result.summary).toMatchObject({
+      removedDisqualified: 0,
+      removedPreviousWinners: 1,
+      removedOtherDepartments: 0,
+    });
     expect(result.data[0].isCheckedIn).toBe(true);
     expect(result.data[0].tableCode).toBe('A1');
     expect(result.data[0].seatNo).toBe(2);

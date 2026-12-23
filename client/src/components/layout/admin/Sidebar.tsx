@@ -166,10 +166,10 @@ const Sidebar = ({
   const [expandedGroups, setExpandedGroups] = useState<
     Record<SidebarGroupId, boolean>
   >({
-    game: true,
-    "lucky-draw": true,
-    vote: true,
-    seating: true,
+    game: false,
+    "lucky-draw": false,
+    vote: false,
+    seating: false,
   });
 
   const handleToggleGroup = (groupId: SidebarGroupId) => {
@@ -250,7 +250,7 @@ const Sidebar = ({
                 className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-white ${
                   isGroupActive
                     ? "bg-[#323b55] text-white shadow-[0_6px_16px_rgba(14,18,30,0.35)] ring-1 ring-[#a89772]/60"
-                    : "bg-white/[0.04] text-white/85 hover:bg-white/10 hover:text-white"
+                    : "bg-white/4 text-white/85 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-3">

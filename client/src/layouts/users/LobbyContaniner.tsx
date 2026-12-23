@@ -1,7 +1,6 @@
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import LobbyHeader from "@/pages/users/Lobby";
 import { useUserRoomDetail } from "@/services/users/rooms.service";
-import { Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface LobbyContainerProps {
@@ -66,17 +65,8 @@ function LobbyContaniner({ children }: LobbyContainerProps) {
 
       {/* Bottom Utility Footer */}
       <footer className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-6 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs font-medium text-white/80 sm:text-sm">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              aria-label="เสียงประกอบล็อบบี้"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-[#1e2436]/80 text-white transition hover:bg-[#1e2436] focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <Volume2 aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <span>เตรียมตัวให้พร้อม คำถามจะเริ่มขึ้นทันทีเมื่อผู้จัดกดเริ่ม</span>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/12 pt-4 text-xs font-medium text-white/80 sm:text-sm">
+          <p>เตรียมตัวให้พร้อม คำถามจะเริ่มขึ้นทันทีเมื่อผู้จัดกดเริ่ม</p>
 
           <p className="font-semibold text-white/90 tabular-nums">
             ผู้เข้าร่วม {playerCount} คน • ห้อง {displayCode}

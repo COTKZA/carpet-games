@@ -66,7 +66,7 @@ const UserProfileMenu = () => {
         <div
           role="dialog"
           aria-label="ข้อมูลโปรไฟล์ผู้ใช้"
-          className="absolute right-0 z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-2xl border border-[#dfe3ee] bg-white text-left text-[#1f2433] shadow-[0_20px_50px_rgba(14,18,30,0.42)]"
+          className="absolute right-0 z-50 mt-3 max-h-[calc(100dvh-5.5rem)] w-80 max-w-[calc(100vw-2rem)] origin-top-right overflow-y-auto overscroll-contain rounded-2xl border border-[#dfe3ee] bg-white text-left text-[#1f2433] shadow-[0_20px_50px_rgba(14,18,30,0.42)]"
         >
           {/* Profile summary header */}
           <div className="flex items-center gap-3.5 bg-[#f4f6fb] px-5 py-4">
@@ -134,7 +134,7 @@ const UserProfileMenu = () => {
                 <Link
                   to="/admin"
                   onClick={() => setIsProfileOpen(false)}
-                  className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#323b55] transition hover:bg-[#f0f3fa] focus-visible:outline-2 focus-visible:outline-[#323b55] active:scale-[0.99]"
+                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#323b55] transition hover:bg-[#f0f3fa] focus-visible:outline-2 focus-visible:outline-[#323b55] active:scale-[0.99]"
                 >
                   <span className="flex items-center gap-2.5">
                     <ShieldCheck aria-hidden="true" className="h-4 w-4" />
@@ -153,7 +153,7 @@ const UserProfileMenu = () => {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#c81e1e] transition hover:bg-[#fef2f2] focus-visible:outline-2 focus-visible:outline-[#c81e1e] active:scale-[0.99]"
+              className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#c81e1e] transition hover:bg-[#fef2f2] focus-visible:outline-2 focus-visible:outline-[#c81e1e] active:scale-[0.99]"
             >
               <LogOut aria-hidden="true" className="h-4 w-4" />
               <span>ออกจากระบบ (Logout)</span>
