@@ -20,7 +20,7 @@ export interface AdminRoom {
   createdAt: string;
 }
 
-export interface AdminRoomQr {
+export interface RoomJoinQr {
   code: string;
   title: string;
   joinUrl: string;

@@ -1,4 +1,4 @@
-import type { AdminRoomQr } from "@/types/admin";
+import type { RoomJoinQr } from "@/types/admin";
 import type { TableQrItem } from "@/types/seating";
 
 const CRC32_TABLE = (() => {
@@ -271,7 +271,7 @@ export async function downloadSingleLabeledQr(
 }
 
 export async function downloadRoomQr(
-  room: Pick<AdminRoomQr, "code" | "title" | "qrDataUrl">,
+  room: Pick<RoomJoinQr, "code" | "title" | "qrDataUrl">,
 ): Promise<void> {
   const blob = await renderQrCardPng({
     qrDataUrl: room.qrDataUrl,

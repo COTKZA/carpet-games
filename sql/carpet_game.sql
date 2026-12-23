@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 192.168.30.212:3307
--- Generation Time: Dec 23, 2026 at 03:45 AM
+-- Generation Time: Dec 23, 2026 at 03:48 AM
 -- Server version: 8.4.13
 -- PHP Version: 8.3.37
 
@@ -1367,13 +1367,6 @@ CREATE TABLE `votes` (
   `voted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `votes`
---
-
-INSERT INTO `votes` (`id`, `candidate_id`, `user_id`, `voted_at`) VALUES
-(4, 2, 10, '2026-12-23 03:38:36');
-
 -- --------------------------------------------------------
 
 --
@@ -1395,7 +1388,7 @@ CREATE TABLE `vote_candidates` (
 --
 
 INSERT INTO `vote_candidates` (`id`, `image_url`, `is_active`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(2, '/api/uploads/votes/vote-1797997090490-30d675d0-2c3d-47e1-8538-a504c5fe9d63.webp', 1, 2, NULL, '2026-12-23 03:38:11', '2026-12-23 03:38:11');
+(2, '/api/uploads/votes/vote-1797997090490-30d675d0-2c3d-47e1-8538-a504c5fe9d63.webp', 0, 2, '2026-12-23 03:48:24', '2026-12-23 03:38:11', '2026-12-23 03:48:24');
 
 -- --------------------------------------------------------
 
