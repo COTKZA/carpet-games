@@ -198,6 +198,10 @@ export interface LuckyEligibleSummary {
   eligibleCount: number;
   confirmedWinnersCount: number;
   departments: string[];
+  /** จำนวนคนเช็คอินที่ถูกตัดออกจากตู้ แยกตามสาเหตุ (นับคนละหนึ่งสาเหตุ) */
+  removedDisqualified: number;
+  removedPreviousWinners: number;
+  removedOtherDepartments: number;
 }
 
 export interface LuckyEligibleResponse {

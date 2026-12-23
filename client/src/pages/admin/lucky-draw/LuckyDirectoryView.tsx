@@ -1,4 +1,3 @@
-import AddParticipantsModal from "@/components/admin/lucky-draw/AddParticipantsModal";
 import { THEME_CONFIG } from "@/config/lucky-draw/theme";
 import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 import type { StageParticipant } from "@/types/lucky-draw";
@@ -8,7 +7,6 @@ import {
   Edit3,
   Gamepad2,
   Loader2,
-  Plus,
   Radio,
   Search,
   Settings,
@@ -46,8 +44,6 @@ export function LuckyDirectoryView() {
   const [query, setQuery] = useState("");
   const [deptKeyFilter, setDeptKeyFilter] = useState("all");
   const [page, setPage] = useState(1);
-
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
   const [editEmpId, setEditEmpId] = useState("");
@@ -170,15 +166,6 @@ export function LuckyDirectoryView() {
             <Settings aria-hidden="true" className="h-4 w-4" />
             <span>ไปตั้งค่ารางวัล</span>
           </Link>
-
-          <button
-            type="button"
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-4 text-xs font-bold text-white shadow-[0_1px_2px_rgba(14,18,30,0.2)] transition enabled:hover:bg-[#272f45] enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            <span>เพิ่มรายชื่อเข้าตู้</span>
-          </button>
         </div>
       </div>
 
@@ -391,7 +378,7 @@ export function LuckyDirectoryView() {
                               ยังไม่มีรายชื่อผู้มีสิทธิ์ในระบบ
                             </p>
                             <p className="text-xs text-[#6b7488]">
-                              กดปุ่ม &ldquo;เพิ่มรายชื่อเข้าตู้&rdquo; ด้านบน หรือปรับแหล่งรายชื่อในหน้าตั้งค่า
+                              รอพนักงานสแกน QR Code เช็คอินเข้างาน หรือตรวจเงื่อนไขในหน้าตั้งค่า
                             </p>
                           </div>
                         ) : (
@@ -626,10 +613,6 @@ export function LuckyDirectoryView() {
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Link>
       </footer>
-
-      {isAddModalOpen && (
-        <AddParticipantsModal onClose={() => setIsAddModalOpen(false)} />
-      )}
     </div>
   );
 }

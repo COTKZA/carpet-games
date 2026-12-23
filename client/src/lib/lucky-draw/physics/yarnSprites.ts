@@ -284,7 +284,7 @@ export class YarnSpriteCache {
     }
 
     const h = hashString(participantId);
-    const baseKey = `reg-${h % THEME_CONFIG.yarnBalls.regularColors.length}-${(h >> 3) % 3}`;
+    const baseKey = `reg-${h % THEME_CONFIG.yarnBalls.regularColors.length}-${(h >>> 3) % 3}`;
     const base = this.baseTextures.get(baseKey);
     if (!base) {
       return undefined;
