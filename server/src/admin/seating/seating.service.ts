@@ -17,6 +17,7 @@ import {
   type RawTableRow,
   type SeatItemPayload,
 } from '../../users/seating/seating.service.js';
+import { createQrSvgDataUrl, resolveSafeBaseUrl } from '../shared/qr-code.util.js';
 import type { CreateTableDto } from './dto/create-table.dto.js';
 
 const PRIMARY_ZONE_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -181,17 +182,7 @@ export class AdminSeatingService {
       return { checkinUrl, qrDataUrl: cached };
     }
 
-    const svg = await QRCode.toString(checkinUrl, {
-      type: 'svg',
-      width: 540,
-      margin: 2,
-      errorCorrectionLevel: 'M',
-      color: {
-        dark: '#1e2436',
-        light: '#ffffff',
-      },
-    });
-    const qrDataUrl = `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+    const qrDataUrl = await createQrSvgDataUrl(checkinUrl);
 
     if (this.qrSvgCache.size >= QR_SVG_CACHE_MAX_ENTRIES) {
       const oldestKey = this.qrSvgCache.keys().next().value;
@@ -212,28 +203,7 @@ export class AdminSeatingService {
   }
 
   resolveSafeBaseUrl(requestedBaseUrl?: string): string {
-    const raw =
-      requestedBaseUrl?.trim() ||
-      process.env.FRONTEND_URL?.trim() ||
-      'http://localhost:5173';
-
-    let parsed: URL;
-    try {
-      parsed = new URL(raw);
-    } catch {
-      throw new BadRequestException(
-        'รูปแบบ Base URL ไม่ถูกต้อง (ต้องขึ้นต้นด้วย http:// หรือ https://)',
-      );
-    }
-
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      throw new BadRequestException(
-        'Base URL ต้องใช้โปรโตคอล http:// หรือ https:// เท่านั้น',
-      );
-    }
-
-    const cleanPath = parsed.pathname.replace(/\/+$/, '');
-    return `${parsed.origin}${cleanPath}`;
+    return resolveSafeBaseUrl(requestedBaseUrl);
   }
 
   buildCheckInUrl(tableCode: string, qrToken: string, baseUrl: string): string {

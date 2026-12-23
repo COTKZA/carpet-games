@@ -1,6 +1,7 @@
 import { api, getApiErrorMessage } from "@/lib/api";
 import type {
   AdminRoom,
+  AdminRoomQr,
   CreateAdminRoomPayload,
   PaginatedResponse,
   RoomStatus,
@@ -36,6 +37,16 @@ export const getAdminRooms = async (
     },
   });
   return res.data;
+};
+
+export const getAdminRoomQr = async (
+  id: number,
+  baseUrl: string,
+): Promise<AdminRoomQr> => {
+  const res = await api.get<{ data: AdminRoomQr }>(`/admin/rooms/${id}/qr`, {
+    params: { baseUrl },
+  });
+  return res.data.data;
 };
 
 export const createAdminRoom = async (
@@ -78,6 +89,14 @@ export const useAdminRooms = (params: GetAdminRoomsParams = {}) => {
     queryKey: [...ADMIN_ROOMS_KEY, { page, limit, status, search }],
     queryFn: () => getAdminRooms({ page, limit, status, search }),
     placeholderData: keepPreviousData,
+  });
+};
+
+export const useAdminRoomQr = (id: number, baseUrl: string) => {
+  return useQuery({
+    queryKey: ["admin", "room-qr", id, baseUrl],
+    queryFn: () => getAdminRoomQr(id, baseUrl),
+    staleTime: Infinity,
   });
 };
 

@@ -20,6 +20,13 @@ export interface AdminRoom {
   createdAt: string;
 }
 
+export interface AdminRoomQr {
+  code: string;
+  title: string;
+  joinUrl: string;
+  qrDataUrl: string;
+}
+
 export interface CreateAdminRoomPayload {
   title: string;
   description?: string;

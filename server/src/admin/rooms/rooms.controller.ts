@@ -47,6 +47,14 @@ export class AdminRoomsController {
     });
   }
 
+  @Get(':id/qr')
+  getJoinQr(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('baseUrl') baseUrl?: string,
+  ) {
+    return this.roomsService.generateJoinQr(id, baseUrl);
+  }
+
   @Post()
   create(
     @Body() dto: CreateRoomDto,
