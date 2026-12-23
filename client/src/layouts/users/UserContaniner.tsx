@@ -40,7 +40,7 @@ function UserContaniner({ children }: params) {
 
       <Header />
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-14 sm:px-6 lg:px-8">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-14 lg:px-8">
         {children}
       </main>
     </div>
