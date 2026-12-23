@@ -39,3 +39,17 @@ export async function createQrSvgDataUrl(content: string): Promise<string> {
   });
   return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
 }
+
+export async function createRoomJoinQr(
+  room: { code: string; title: string },
+  rawBaseUrl?: string,
+) {
+  const joinUrl = `${resolveSafeBaseUrl(rawBaseUrl)}/join/${encodeURIComponent(room.code)}`;
+
+  return {
+    code: room.code,
+    title: room.title,
+    joinUrl,
+    qrDataUrl: await createQrSvgDataUrl(joinUrl),
+  };
+}

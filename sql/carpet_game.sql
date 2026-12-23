@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 192.168.30.212:3307
--- Generation Time: Dec 23, 2026 at 03:45 AM
+-- Generation Time: Dec 23, 2026 at 04:23 AM
 -- Server version: 8.4.13
 -- PHP Version: 8.3.37
 
@@ -89,7 +89,7 @@ CREATE TABLE `event_tables` (
 --
 
 INSERT INTO `event_tables` (`id`, `code`, `zone`, `row_number`, `capacity`, `qr_token`, `created_at`, `updated_at`) VALUES
-(1, 'A1', 'A', 1, 6, 'bSkA_4L2YdYO', '2026-12-21 06:33:09', '2026-12-21 06:33:09'),
+(1, 'A1', 'A', 1, 6, 'wBbNh9uWJVDp', '2026-12-21 06:33:09', '2026-12-23 04:19:03'),
 (2, 'A2', 'A', 2, 6, '_dzcKhFaCn81', '2026-12-21 06:33:09', '2026-12-21 06:33:09'),
 (3, 'A3', 'A', 3, 6, '099CCV8wtG2e', '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
 (4, 'A4', 'A', 4, 6, 'uI1ftQxxUdrH', '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
@@ -132,7 +132,7 @@ INSERT INTO `event_tables` (`id`, `code`, `zone`, `row_number`, `capacity`, `qr_
 (41, 'D8', 'D', 8, 6, 'fY6E4OEZqwNL', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (42, 'D9', 'D', 9, 6, 'reeNJgtnxaEK', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (43, 'D10', 'D', 10, 6, 'nP927xSeG3Nl', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
-(44, 'D11', 'D', 11, 6, 'MBgi5spr1JKs', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+(44, 'D11', 'D', 11, 6, 'zxgYxF84LrTw', '2026-12-21 06:33:15', '2026-12-23 04:18:33'),
 (45, 'E1', 'E', 1, 6, 'TObvA-rzZFzL', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (46, 'E2', 'E', 2, 6, 'PnVKOdp1HOBC', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (47, 'E3', 'E', 3, 6, 'xK1nQh6bOGDO', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
@@ -208,6 +208,13 @@ CREATE TABLE `player_answers` (
   `points_earned` int UNSIGNED NOT NULL DEFAULT '0',
   `answered_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `player_answers`
+--
+
+INSERT INTO `player_answers` (`id`, `room_id`, `participant_id`, `question_id`, `choice_id`, `is_correct`, `response_time_ms`, `points_earned`, `answered_at`) VALUES
+(88, 14, 44, 16, 63, 1, 3790, 905, '2026-12-23 04:09:44.684');
 
 -- --------------------------------------------------------
 
@@ -356,6 +363,13 @@ CREATE TABLE `rooms` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `rooms`
+--
+
+INSERT INTO `rooms` (`id`, `code`, `title`, `description`, `quiz_set_id`, `host_user_id`, `max_players`, `time_per_question`, `status`, `is_locked`, `cover_theme`, `icon`, `current_question_index`, `question_started_at`, `started_at`, `finished_at`, `created_at`, `updated_at`) VALUES
+(14, 'RM-101', 'test', 'แข่งขันตอบคำถามจากชุด \"งานเลี้ยงปีใหม่\" ร่วมสนุกและชิงคะแนนโบนัสความไว', 5, 2, 50, 20, 'finished', 1, 'navy', 'sparkles', 9, '2026-12-23 04:13:08.748', '2026-12-23 04:09:41', '2026-12-23 04:13:34', '2026-12-23 03:50:16', '2026-12-23 04:13:34');
+
 -- --------------------------------------------------------
 
 --
@@ -377,6 +391,14 @@ CREATE TABLE `room_participants` (
   `joined_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `left_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `room_participants`
+--
+
+INSERT INTO `room_participants` (`id`, `room_id`, `user_id`, `score`, `correct_count`, `answered_count`, `current_streak`, `max_streak`, `previous_rank`, `final_rank`, `is_connected`, `joined_at`, `left_at`) VALUES
+(42, 14, 2, 0, 0, 0, 0, 0, 2, 2, 1, '2026-12-23 03:50:18', NULL),
+(44, 14, 10, 905, 1, 1, 0, 1, 1, 1, 1, '2026-12-23 03:50:57', NULL);
 
 -- --------------------------------------------------------
 
@@ -734,7 +756,7 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (332, 56, 2, 369, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (333, 56, 3, 248, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (334, 56, 4, 204, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
-(335, 56, 5, 338, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+(335, 56, 5, 338, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 04:07:05'),
 (336, 56, 6, 35, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (337, 57, 1, 283, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (338, 57, 2, 347, NULL, NULL, '2026-12-21 06:33:17', '2026-12-21 06:33:17'),
@@ -790,7 +812,7 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (388, 65, 4, 395, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
 (389, 65, 5, 110, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
 (390, 65, 6, 302, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
-(391, 66, 1, 332, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
+(391, 66, 1, 332, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 04:06:42'),
 (392, 66, 2, 126, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
 (393, 66, 3, 398, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
 (394, 66, 4, 111, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
@@ -1367,13 +1389,6 @@ CREATE TABLE `votes` (
   `voted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `votes`
---
-
-INSERT INTO `votes` (`id`, `candidate_id`, `user_id`, `voted_at`) VALUES
-(4, 2, 10, '2026-12-23 03:38:36');
-
 -- --------------------------------------------------------
 
 --
@@ -1395,7 +1410,7 @@ CREATE TABLE `vote_candidates` (
 --
 
 INSERT INTO `vote_candidates` (`id`, `image_url`, `is_active`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(2, '/api/uploads/votes/vote-1797997090490-30d675d0-2c3d-47e1-8538-a504c5fe9d63.webp', 1, 2, NULL, '2026-12-23 03:38:11', '2026-12-23 03:38:11');
+(2, '/api/uploads/votes/vote-1797997090490-30d675d0-2c3d-47e1-8538-a504c5fe9d63.webp', 0, 2, '2026-12-23 03:48:24', '2026-12-23 03:38:11', '2026-12-23 03:48:24');
 
 -- --------------------------------------------------------
 
@@ -1587,7 +1602,7 @@ ALTER TABLE `lucky_prizes`
 -- AUTO_INCREMENT for table `player_answers`
 --
 ALTER TABLE `player_answers`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=88;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=89;
 
 --
 -- AUTO_INCREMENT for table `questions`
@@ -1611,13 +1626,13 @@ ALTER TABLE `quiz_sets`
 -- AUTO_INCREMENT for table `rooms`
 --
 ALTER TABLE `rooms`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `room_participants`
 --
 ALTER TABLE `room_participants`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=42;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
 
 --
 -- AUTO_INCREMENT for table `table_seats`

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { GameGateway } from '../../users/game/game.gateway.js';
-import { createQrSvgDataUrl, resolveSafeBaseUrl } from '../shared/qr-code.util.js';
+import { createRoomJoinQr } from '../shared/qr-code.util.js';
 import type { CreateRoomDto } from './dto/create-room.dto.js';
 import type { UpdateRoomStatusDto } from './dto/update-room-status.dto.js';
 import type { room_status } from '../../../generated/prisma/client.js';
@@ -164,8 +164,6 @@ export class AdminRoomsService {
   }
 
   async generateJoinQr(id: number, rawBaseUrl?: string) {
-    const baseUrl = resolveSafeBaseUrl(rawBaseUrl);
-
     const room = await this.prisma.rooms.findUnique({
       where: { id },
       select: { code: true, title: true },
@@ -175,16 +173,7 @@ export class AdminRoomsService {
       throw new NotFoundException('ไม่พบห้องเล่นเกมนี้');
     }
 
-    const joinUrl = `${baseUrl}/join/${encodeURIComponent(room.code)}`;
-
-    return {
-      data: {
-        code: room.code,
-        title: room.title,
-        joinUrl,
-        qrDataUrl: await createQrSvgDataUrl(joinUrl),
-      },
-    };
+    return { data: await createRoomJoinQr(room, rawBaseUrl) };
   }
 
   async create(dto: CreateRoomDto, hostUserId: number) {

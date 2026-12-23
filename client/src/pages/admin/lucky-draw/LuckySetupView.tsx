@@ -391,7 +391,7 @@ export function LuckySetupView() {
           <div className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e6f0] px-5 py-4">
               <div className="flex flex-1 flex-wrap items-center gap-2.5">
-                <div className="relative min-w-[220px] max-w-xs flex-1">
+                <div className="relative min-w-55 max-w-xs flex-1">
                   <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6b7488]"
@@ -522,7 +522,7 @@ export function LuckySetupView() {
                                     required: true,
                                     validate: (v) => v.trim().length > 0,
                                   })}
-                                  className="h-8 w-full min-w-[160px] rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none"
+                                  className="h-8 w-full min-w-40 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none"
                                 />
                               ) : (
                                 <div className="flex items-center gap-2">
@@ -545,7 +545,7 @@ export function LuckySetupView() {
                                   maxLength={255}
                                   aria-label="แก้ไขแผนก"
                                   {...registerEditParticipant("department")}
-                                  className="h-8 w-full min-w-[140px] rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none"
+                                  className="h-8 w-full min-w-35 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none"
                                 />
                               ) : (
                                 <span className="inline-flex items-center gap-1.5">
@@ -860,7 +860,7 @@ export function LuckySetupView() {
                           {String(idx + 1).padStart(2, "0")}
                         </span>
 
-                        <div className="min-w-[180px] flex-1">
+                        <div className="min-w-45 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold text-[#1f2433] sm:text-base">
                               {prize.name}

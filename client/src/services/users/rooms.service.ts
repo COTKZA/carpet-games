@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { RoomJoinQr } from "@/types/admin";
 import type {
   LeaderboardResponse,
   RoomDetailResponse,
@@ -41,6 +42,17 @@ export const getUserRoomResult = async (
   return res.data.data;
 };
 
+export const getUserRoomQr = async (
+  code: string,
+  baseUrl: string,
+): Promise<RoomJoinQr> => {
+  const res = await api.get<{ data: RoomJoinQr }>(
+    `/users/rooms/${encodeURIComponent(code)}/qr`,
+    { params: { baseUrl } },
+  );
+  return res.data.data;
+};
+
 export const useUserRooms = () => {
   return useQuery({
     queryKey: USER_ROOMS_KEY,
@@ -69,5 +81,13 @@ export const useUserRoomResult = (code?: string, enabled = true) => {
     queryKey: [...USER_ROOMS_KEY, "result", code ?? ""],
     queryFn: () => getUserRoomResult(code!),
     enabled: Boolean(code) && enabled,
+  });
+};
+
+export const useUserRoomQr = (code: string, baseUrl: string) => {
+  return useQuery({
+    queryKey: ["users", "room-qr", code, baseUrl],
+    queryFn: () => getUserRoomQr(code, baseUrl),
+    staleTime: Infinity,
   });
 };

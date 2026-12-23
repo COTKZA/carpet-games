@@ -1,6 +1,7 @@
 import { useAdminRoomQr } from "@/services/admin/rooms.service";
 import type { AdminRoom } from "@/types/admin";
 import { copyText } from "@/utils/clipboard";
+import { isLocalOnlyUrl } from "@/utils/localUrl";
 import { downloadRoomQr } from "@/utils/qrDownload";
 import { toastError, toastSuccess } from "@/utils/toast";
 import { AlertTriangle, Copy, Download, X } from "lucide-react";
@@ -15,8 +16,6 @@ interface RoomQrModalProps {
 interface BaseUrlFormValues {
   baseUrl: string;
 }
-
-const LOCAL_ONLY_URL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i;
 
 function validateBaseUrl(value: string): true | string {
   try {
@@ -154,7 +153,7 @@ const RoomQrModal = ({ room, onClose }: RoomQrModalProps) => {
             }
             className="border-t border-[#e8ebf4] pt-4"
           >
-            {LOCAL_ONLY_URL.test(baseUrl) && (
+            {isLocalOnlyUrl(baseUrl) && (
               <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
                 <AlertTriangle
                   aria-hidden="true"

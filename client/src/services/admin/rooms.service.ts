@@ -1,9 +1,9 @@
 import { api, getApiErrorMessage } from "@/lib/api";
 import type {
   AdminRoom,
-  AdminRoomQr,
   CreateAdminRoomPayload,
   PaginatedResponse,
+  RoomJoinQr,
   RoomStatus,
 } from "@/types/admin";
 import { toastError, toastSuccess } from "@/utils/toast";
@@ -42,8 +42,8 @@ export const getAdminRooms = async (
 export const getAdminRoomQr = async (
   id: number,
   baseUrl: string,
-): Promise<AdminRoomQr> => {
-  const res = await api.get<{ data: AdminRoomQr }>(`/admin/rooms/${id}/qr`, {
+): Promise<RoomJoinQr> => {
+  const res = await api.get<{ data: RoomJoinQr }>(`/admin/rooms/${id}/qr`, {
     params: { baseUrl },
   });
   return res.data.data;

@@ -132,7 +132,12 @@ describe('AdminRoomsService', () => {
 
   it('rejects join QR for an unknown room or an unsafe base URL', async () => {
     const prisma = {
-      rooms: { findUnique: vi.fn().mockResolvedValue(null) },
+      rooms: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue({ code: 'RM-101', title: 'ห้องทดสอบ' }),
+      },
     } as unknown as PrismaService;
     const service = new AdminRoomsService(prisma, {} as GameGateway);
 

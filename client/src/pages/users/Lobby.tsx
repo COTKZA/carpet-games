@@ -1,5 +1,6 @@
 import cmtLogo from "@/assets/cmt-logo.png";
 import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
+import LobbyQrModal from "@/components/users/lobby/LobbyQrModal";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import { useUserRoomDetail } from "@/services/users/rooms.service";
@@ -10,14 +11,18 @@ import {
   Lock,
   LockOpen,
   Play,
+  QrCode,
   Users,
 } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 
 const Lobby = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { code, lobby, leaveRoom, toggleLock, startGame } = useGameSession();
+  const { code, lobby, lastError, leaveRoom, toggleLock, startGame } =
+    useGameSession();
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const { data: roomDetail } = useUserRoomDetail(code);
 
   const isAdmin = user?.role === "admin";
@@ -115,6 +120,19 @@ const Lobby = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {(lobby || !lastError) && (
+            <button
+              type="button"
+              onClick={() => setIsQrModalOpen(true)}
+              title="แสดง QR Code เข้าห้อง"
+              aria-label="แสดง QR Code เข้าห้อง"
+              className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-white text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-4"
+            >
+              <QrCode aria-hidden="true" className="h-4 w-4" />
+              <span className="hidden sm:inline">QR Code</span>
+            </button>
+          )}
+
           {isAdmin ? (
             <>
               <button
@@ -159,6 +177,10 @@ const Lobby = () => {
           )}
         </div>
       </div>
+
+      {isQrModalOpen && (
+        <LobbyQrModal code={code} onClose={() => setIsQrModalOpen(false)} />
+      )}
     </header>
   );
 };
