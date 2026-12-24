@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* จอเตี้ย เช่น มือถือแนวนอน ซึ่งความกว้างอาจถึง md แต่ความสูงไม่พอ */
+@custom-variant short (@media (max-height: 520px));
+
 /* ==========================================================================
    Scoped Weave-of-Luck Atelier Theme Tokens & Utilities (Admin Lucky Draw)
    Scoped under .lucky-atelier-scope so other Carpet Games admin pages keep
@@ -209,5 +212,19 @@
   .btn-atelier-primary:hover:not(:disabled),
   .btn-atelier-primary:active:not(:disabled) {
     transform: none;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 }

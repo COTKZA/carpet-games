@@ -4,7 +4,6 @@ import Topbar from "@/components/layout/admin/Topbar";
 import { useAdminQuizzes } from "@/services/admin/quizzes.service";
 import {
   useAdminRooms,
-  useDeleteAdminRoom,
   useToggleAdminRoomStatus,
 } from "@/services/admin/rooms.service";
 import { useRoomsRealtimeSync } from "@/services/users/game.service";
@@ -33,7 +32,6 @@ function AdminContainer() {
     useAdminQuizzes();
 
   const toggleStatusMutation = useToggleAdminRoomStatus();
-  const deleteRoomMutation = useDeleteAdminRoom();
 
   const openRoomsCount = rooms.filter(
     (room) => room.status === "open" || room.status === "playing",
@@ -56,10 +54,6 @@ function AdminContainer() {
     toggleStatusMutation.mutate({ id: room.id, status: nextStatus });
   };
 
-  const deleteRoom = (roomId: number) => {
-    deleteRoomMutation.mutate(roomId);
-  };
-
   const outletContext: AdminOutletContext = {
     rooms,
     quizSets,
@@ -68,13 +62,11 @@ function AdminContainer() {
     openRoomsCount,
     openCreateModal,
     toggleRoomOpenStatus,
-    deleteRoom,
     isTogglingRoom: toggleStatusMutation.isPending,
-    isDeletingRoom: deleteRoomMutation.isPending,
   };
 
   return (
-    <div className="flex min-h-dvh w-full bg-[#f3f4f8] font-['Anuphan',system-ui,sans-serif] text-[#1f2433] antialiased selection:bg-[#323b55] selection:text-white">
+    <div className="flex min-h-dvh w-full bg-[#f3f4f8] font-['Anuphan',system-ui,sans-serif] text-[#1f2433] antialiased selection:bg-[#323b55] selection:text-white print:block print:min-h-0 print:bg-white">
       <Sidebar
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
@@ -88,7 +80,7 @@ function AdminContainer() {
           className={
             isLuckyDrawRoute
               ? "flex w-full flex-1 flex-col"
-              : "mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
+              : "mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
           }
         >
           <Outlet context={outletContext} />

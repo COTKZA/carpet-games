@@ -1,6 +1,6 @@
 import ResultHeader from "@/components/layout/users/Result";
+import FullscreenButton from "@/components/users/FullscreenButton";
 import { useGameSession } from "@/contexts/GameSessionProvider";
-import { Maximize2, Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface ResultContainerProps {
@@ -26,14 +26,6 @@ const CONFETTI_PIECES = [
 
 function ResultContaniner({ children }: ResultContainerProps) {
   const { code } = useGameSession();
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      void document.exitFullscreen().catch(() => {});
-    }
-  };
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#262d42] font-['Anuphan',system-ui,sans-serif] text-white antialiased selection:bg-[#323b55] selection:text-white">
@@ -85,27 +77,11 @@ function ResultContaniner({ children }: ResultContainerProps) {
       </main>
 
       {/* Bottom status bar matching reference */}
-      <footer className="relative z-20 border-t border-white/10 bg-[#1a2030]/92 px-4 py-2.5 text-xs font-semibold text-white/85 sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+      <footer className="relative z-20 border-t border-white/10 bg-[#1a2030]/92 px-4 py-1.5 text-xs font-semibold text-white/85 sm:px-6">
+        <div className="mx-auto flex min-h-10 max-w-6xl items-center justify-between gap-3">
           <span>สรุปผลการแข่งขัน • ห้อง {code}</span>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="เสียงประกอบ"
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <Volume2 aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label="ขยายเต็มหน้าจอ"
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <Maximize2 aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </div>
+          <FullscreenButton className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white" />
         </div>
       </footer>
     </div>

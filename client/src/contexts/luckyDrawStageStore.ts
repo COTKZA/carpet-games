@@ -5,12 +5,10 @@ import type {
 } from "@/types/lucky-draw";
 import type {
   AdminRoom,
-  CreateLuckyParticipantPayload,
   CreateLuckyPrizePayload,
   LuckyEligibilityMode,
   LuckyEligibleSummary,
   LuckyEligibleUser,
-  LuckyParticipantRecord,
   LuckyPrize,
   LuckyWinner,
   UpdateLuckyParticipantPayload,
@@ -34,11 +32,6 @@ export interface LuckyDrawStageContextValue {
   isWinnersLoading: boolean;
 
   mode: LuckyEligibilityMode;
-  setMode: (mode: LuckyEligibilityMode) => void;
-  includeAllUsers: boolean;
-  setIncludeAllUsers: (value: boolean) => void;
-  roomId: number | null;
-  setRoomId: (roomId: number | null) => void;
   department: string;
   setDepartment: (dept: string) => void;
   excludeAdmins: boolean;
@@ -56,8 +49,6 @@ export interface LuckyDrawStageContextValue {
   disqualifyUsers: (userIds: number[]) => void;
   restoreDisqualifiedUser: (userId: number) => void;
   clearDisqualifiedUsers: () => void;
-  manualIncludedUserIds: number[];
-  addManualParticipants: (userIds: number[]) => number;
 
   settings: LuckyStageSettings;
   updateSettings: (partial: Partial<LuckyStageSettings>) => void;
@@ -81,9 +72,6 @@ export interface LuckyDrawStageContextValue {
   resetAllDraws: (prizeId?: number) => Promise<void>;
   isMutatingPrize: boolean;
   isResettingDraws: boolean;
-  createParticipant: (
-    payload: CreateLuckyParticipantPayload,
-  ) => Promise<LuckyParticipantRecord | null>;
   updateParticipant: (
     id: number,
     payload: UpdateLuckyParticipantPayload,

@@ -1,4 +1,4 @@
-import { resolveVoteImageUrl } from "@/services/vote/vote.service";
+import { resolveVoteImageUrl } from "@/services/admin/vote.service";
 import type { VoteCandidateResult } from "@/types/vote";
 import { ImagePlus, UploadCloud, X } from "lucide-react";
 import {

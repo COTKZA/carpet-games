@@ -1117,6 +1117,140 @@ export class GameService {
     };
   }
 
+  private async finalizeRoom(
+    room: {
+      id: number;
+      code: string;
+      title: string;
+      participants: {
+        id: number;
+        score: number;
+        correct_count: number;
+        user: {
+          id: number;
+          name: string | null;
+          departments: { name: string | null } | null;
+        };
+      }[];
+    },
+    totalQuestions: number,
+  ): Promise<GameFinishedResultPayload> {
+    const now = new Date();
+    this.activeQuestions.delete(room.code);
+
+    await this.prisma.$transaction([
+      this.prisma.rooms.update({
+        where: { id: room.id },
+        data: {
+          status: 'finished',
+          finished_at: now,
+        },
+      }),
+      ...this.buildBulkRankUpdateQueries(
+        'final_rank',
+        room.participants.map((p) => p.id),
+      ),
+    ]);
+
+    return {
+      room: {
+        id: room.id,
+        code: room.code,
+        title: room.title,
+        status: 'finished',
+        totalQuestions,
+        finishedAt: now.toISOString(),
+      },
+      podium: room.participants.slice(0, 3).map((p, idx) => ({
+        id: p.id,
+        userId: p.user.id,
+        rank: idx + 1,
+        name: p.user.name ?? 'ไม่ระบุชื่อ',
+        department: p.user.departments?.name ?? 'ไม่ระบุแผนก',
+        score: p.score,
+        correctCount: p.correct_count,
+        totalQuestions,
+        isCurrentUser: false,
+      })),
+      totalPlayers: room.participants.length,
+    };
+  }
+
+  /** จบเกมก่อนครบทุกข้อ โดยสรุปอันดับจากคะแนนที่บันทึกไว้ ณ ตอนนั้น */
+  async endGame(rawCode: string): Promise<{
+    code: string;
+    result: GameFinishedResultPayload;
+    scoreboard: ScoreboardPayload;
+  }> {
+    const code = this.normalizeCode(rawCode);
+
+    const room = await this.prisma.rooms.findUnique({
+      where: { code },
+      include: {
+        quiz_set: {
+          select: {
+            questions: {
+              where: { deleted_at: null },
+              select: { id: true },
+            },
+          },
+        },
+        participants: {
+          where: { left_at: null },
+          orderBy: [
+            { score: 'desc' },
+            { correct_count: 'desc' },
+            { joined_at: 'asc' },
+          ],
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                departments: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!room) {
+      throw new Error('ไม่พบห้องเล่นเกมนี้');
+    }
+
+    if (room.status !== 'playing') {
+      throw new Error('ห้องนี้ไม่ได้อยู่ในสถานะกำลังแข่งขัน');
+    }
+
+    const totalQuestions = room.quiz_set.questions.length;
+    const result = await this.finalizeRoom(room, totalQuestions);
+
+    return {
+      code: room.code,
+      result,
+      scoreboard: {
+        code: room.code,
+        roomTitle: room.title,
+        questionNumber: room.current_question_index + 1,
+        totalQuestions,
+        leaderboard: room.participants.map((p, index) => ({
+          id: p.id,
+          userId: p.user.id,
+          rank: index + 1,
+          name: p.user.name ?? 'ไม่ระบุชื่อ',
+          department: p.user.departments?.name ?? 'ไม่ระบุแผนก',
+          score: p.score,
+          correctCount: p.correct_count,
+          answeredCount: p.answered_count,
+          streak: p.current_streak,
+          climbed: p.previous_rank !== null && index + 1 < p.previous_rank,
+        })),
+        hasNextQuestion: false,
+      },
+    };
+  }
+
   async advanceToNextQuestion(rawCode: string): Promise<
     | { finished: true; code: string; result: GameFinishedResultPayload }
     | { finished: false; questionPayload: LiveQuestionPayload }
@@ -1173,43 +1307,7 @@ export class GameService {
     const rankedParticipantIds = room.participants.map((p) => p.id);
 
     if (nextIndex >= questions.length) {
-      const now = new Date();
-      this.activeQuestions.delete(code);
-
-      await this.prisma.$transaction([
-        this.prisma.rooms.update({
-          where: { id: room.id },
-          data: {
-            status: 'finished',
-            finished_at: now,
-          },
-        }),
-        ...this.buildBulkRankUpdateQueries('final_rank', rankedParticipantIds),
-      ]);
-
-      const result: GameFinishedResultPayload = {
-        room: {
-          id: room.id,
-          code: room.code,
-          title: room.title,
-          status: 'finished',
-          totalQuestions: questions.length,
-          finishedAt: now.toISOString(),
-        },
-        podium: room.participants.slice(0, 3).map((p, idx) => ({
-          id: p.id,
-          userId: p.user.id,
-          rank: idx + 1,
-          name: p.user.name ?? 'ไม่ระบุชื่อ',
-          department: p.user.departments?.name ?? 'ไม่ระบุแผนก',
-          score: p.score,
-          correctCount: p.correct_count,
-          totalQuestions: questions.length,
-          isCurrentUser: false,
-        })),
-        totalPlayers: room.participants.length,
-      };
-
+      const result = await this.finalizeRoom(room, questions.length);
       return { finished: true, code: room.code, result };
     }
 

@@ -5,6 +5,7 @@ import type { LuckyWinner } from "@/types/admin";
 const UTF8_BOM = "\uFEFF";
 
 const SOURCE_LABELS: Record<LuckyWinner["eligibilitySource"], string> = {
+  checked_in: "เช็คอิน QR แล้ว",
   both: "ออนไลน์/เล่นเกม",
   online: "ออนไลน์",
   participants: "เข้าร่วมเกม",

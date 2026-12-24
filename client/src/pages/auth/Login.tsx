@@ -1,9 +1,15 @@
 import cmtLogo from "@/assets/cmt-logo.png";
 import { useAuth } from "@/contexts/AuthProvider";
+import { usePublicTablePreview } from "@/services/users/seating.service";
+import {
+  getSafeRedirectPath,
+  parseCheckInRedirect,
+} from "@/utils/seatingHelpers";
 import { toastError } from "@/utils/toast";
 import { useMutation } from "@tanstack/react-query";
+import { AlertTriangle, QrCode } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 interface LoginForm {
   employee_id: string;
@@ -12,6 +18,14 @@ interface LoginForm {
 const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const safeRedirect = getSafeRedirectPath(searchParams.get("redirect"));
+  const checkInInfo = parseCheckInRedirect(safeRedirect);
+  const { data: preview } = usePublicTablePreview(
+    checkInInfo?.tableCode,
+    checkInInfo?.token,
+  );
 
   const {
     register,
@@ -26,15 +40,24 @@ const Login = () => {
   const loginMutation = useMutation({
     mutationFn: (data: LoginForm) => login({ employee_id: data.employee_id }),
     onSuccess: () => {
-      navigate("/");
+      void navigate(safeRedirect ?? "/", { replace: true });
     },
-    onError: (error: any) => {
-      toastError(error.response?.data?.message);
+    onError: (error: unknown) => {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: unknown } } })
+          .response?.data?.message === "string"
+          ? (error as { response: { data: { message: string } } }).response
+              .data.message
+          : "ไม่สามารถเข้าสู่ระบบได้";
+      toastError(message);
     },
   });
 
   const onSubmit = (data: LoginForm) => {
-    loginMutation.mutate({ ...data });
+    loginMutation.mutate({ employee_id: data.employee_id.trim() });
   };
 
   return (
@@ -85,7 +108,43 @@ const Login = () => {
           aria-label="รหัสพนักงาน"
           className="w-full max-w-90 rounded-xl border border-[#a89772]/45 bg-white p-5 shadow-[0_16px_40px_rgba(14,18,30,0.4)] sm:p-6"
         >
-          <form onSubmit={handleSubmit(onSubmit)}>
+          {checkInInfo && (
+            <div
+              className={`mb-4 rounded-xl border px-3.5 py-3 text-left ${
+                preview && (!preview.exists || !preview.validToken)
+                  ? "border-amber-200 bg-amber-50 text-amber-900"
+                  : "border-emerald-200 bg-emerald-50/90 text-emerald-950"
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                {preview && (!preview.exists || !preview.validToken) ? (
+                  <AlertTriangle
+                    aria-hidden="true"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+                  />
+                ) : (
+                  <QrCode
+                    aria-hidden="true"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">
+                    {preview && (!preview.exists || !preview.validToken)
+                      ? `ลิงก์ QR โต๊ะ ${checkInInfo.tableCode} อาจไม่ถูกต้อง`
+                      : `เช็คอินเข้าโต๊ะ ${checkInInfo.tableCode}`}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed opacity-85">
+                    {preview && (!preview.exists || !preview.validToken)
+                      ? "กรุณาสแกนจากป้าย QR Code บนโต๊ะจริง หรือกรอกรหัสพนักงานเพื่อเข้าสู่ระบบ"
+                      : "กรอกรหัสพนักงานเพื่อเข้าสู่ระบบและยืนยันการเช็คอินเข้าโต๊ะอัตโนมัติ"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
             <label
               htmlFor="employee-id"
               className="mb-3 block text-center text-base font-bold text-[#1f2433]"
@@ -96,11 +155,13 @@ const Login = () => {
             <input
               id="employee-id"
               type="text"
+              inputMode="numeric"
+              autoComplete="username"
               {...register("employee_id", {
                 required: "กรุณากรอกรหัสพนักงานของคุณ",
-                maxLength: 7,
+                maxLength: 10,
               })}
-              maxLength={7}
+              maxLength={10}
               placeholder="กรอกรหัสพนักงาน"
               className="h-12 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-4 text-center text-base font-bold tracking-wide text-[#1f2433] caret-[#323b55] transition placeholder:font-semibold placeholder:text-[#667085] focus:border-[#323b55] focus:ring-3 focus:ring-[#323b55]/20 focus:outline-none"
             />
@@ -114,9 +175,13 @@ const Login = () => {
             <button
               type="submit"
               disabled={loginMutation.isPending}
-              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#323b55] text-base font-bold text-white shadow-[0_4px_0_#1c2233] transition-all hover:bg-[#272f45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] active:translate-y-0.5 active:shadow-[0_2px_0_#1c2233]"
+              className="mt-4 flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#323b55] text-base font-bold text-white shadow-[0_4px_0_#1c2233] transition-all hover:bg-[#272f45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] active:translate-y-0.5 active:shadow-[0_2px_0_#1c2233] disabled:opacity-60"
             >
-              {loginMutation.isPending ? "กำลังเข้าสู่ระบบ..." : "เข้าร่วม"}
+              {loginMutation.isPending
+                ? "กำลังเข้าสู่ระบบ..."
+                : checkInInfo
+                  ? `เข้าสู่ระบบและเช็คอินโต๊ะ ${checkInInfo.tableCode}`
+                  : "เข้าร่วม"}
             </button>
           </form>
         </section>

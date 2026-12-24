@@ -121,7 +121,7 @@ const Result = () => {
                     </span>
                   </div>
 
-                  <div className="flex min-h-60 w-full flex-col items-center rounded-tl-xl border-t border-l border-white/15 bg-[#323b55] px-2 pt-10 pb-16 text-center shadow-[0_-10px_28px_rgba(14,18,30,0.36)] sm:min-h-72 sm:px-4 sm:pt-12 sm:pb-20">
+                  <div className="flex min-h-52 w-full flex-col items-center rounded-tl-xl border-t border-l border-white/15 bg-[#323b55] px-1.5 pt-10 pb-8 text-center short:pb-6 shadow-[0_-10px_28px_rgba(14,18,30,0.36)] sm:min-h-72 short:min-h-0 sm:px-4 sm:pt-12 sm:pb-20">
                     {renderMedalBadge(2)}
 
                     <p className="mt-3 line-clamp-2 text-sm font-bold text-white sm:text-lg">
@@ -135,7 +135,7 @@ const Result = () => {
                       {second.score.toLocaleString()}
                     </p>
 
-                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
+                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/12 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white/90">
                       <CheckCircle2
                         aria-hidden="true"
                         className="h-3 w-3 text-emerald-300"
@@ -164,7 +164,7 @@ const Result = () => {
                 </span>
               </div>
 
-              <div className="flex min-h-76 w-full flex-col items-center rounded-t-xl border-x border-t border-white/25 bg-[#3e4a6b] px-2 pt-11 pb-16 text-center shadow-[0_-14px_38px_rgba(14,18,30,0.46)] sm:min-h-88 sm:px-4 sm:pt-14 sm:pb-20">
+              <div className="flex min-h-64 w-full flex-col items-center rounded-t-xl border-x border-t border-white/25 bg-[#3e4a6b] px-1.5 pt-11 pb-10 text-center short:pb-6 shadow-[0_-14px_38px_rgba(14,18,30,0.46)] sm:min-h-88 short:min-h-0 sm:px-4 sm:pt-14 sm:pb-20">
                 {renderMedalBadge(1)}
 
                 <p className="mt-3 line-clamp-2 text-base font-bold text-white sm:text-xl">
@@ -201,7 +201,7 @@ const Result = () => {
                     </span>
                   </div>
 
-                  <div className="flex min-h-52 w-full flex-col items-center rounded-tr-xl border-t border-r border-white/15 bg-[#283047] px-2 pt-10 pb-16 text-center shadow-[0_-10px_28px_rgba(14,18,30,0.36)] sm:min-h-64 sm:px-4 sm:pt-12 sm:pb-20">
+                  <div className="flex min-h-44 w-full flex-col items-center rounded-tr-xl border-t border-r border-white/15 bg-[#283047] px-1.5 pt-10 pb-8 text-center short:pb-6 shadow-[0_-10px_28px_rgba(14,18,30,0.36)] sm:min-h-64 short:min-h-0 sm:px-4 sm:pt-12 sm:pb-20">
                     {renderMedalBadge(3)}
 
                     <p className="mt-3 line-clamp-2 text-sm font-bold text-white sm:text-lg">
@@ -215,7 +215,7 @@ const Result = () => {
                       {third.score.toLocaleString()}
                     </p>
 
-                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
+                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/12 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white/90">
                       <CheckCircle2
                         aria-hidden="true"
                         className="h-3 w-3 text-emerald-300"
@@ -234,7 +234,7 @@ const Result = () => {
         {/* Personal Summary Pill */}
         {myResult && (
           <div className="mt-5 flex justify-center">
-            <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/20 bg-[#1e2436]/85 px-4 py-1.5 text-xs font-bold text-white shadow-sm sm:text-sm">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/20 bg-[#1e2436]/85 px-4 py-2 text-sm font-bold text-white shadow-sm">
               <span className="text-amber-300">อันดับของคุณ #{myResult.rank}</span>
               <span className="text-white/40">•</span>
               <span className="tabular-nums">
@@ -249,13 +249,13 @@ const Result = () => {
         )}
 
         {/* Bottom Action Buttons */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-5 flex flex-col items-stretch justify-center gap-3 min-[400px]:flex-row min-[400px]:flex-wrap min-[400px]:items-center sm:mt-6">
           <button
             type="button"
             onClick={() =>
               void navigate(`/score/${code}`, { state: { from: "result" } })
             }
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-[#1f2433] shadow-[0_4px_0_#cfd5e4] transition hover:bg-[#f2f4fa] active:translate-y-0.5 active:shadow-[0_2px_0_#cfd5e4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Trophy aria-hidden="true" className="h-4 w-4 text-amber-600" />
             <span>ดูอันดับทั้งหมด</span>
@@ -264,7 +264,7 @@ const Result = () => {
           <button
             type="button"
             onClick={() => void navigate("/")}
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#1d2334] px-5 text-sm font-bold text-white shadow-[0_4px_0_#111520] transition hover:bg-[#161b29] active:translate-y-0.5 active:shadow-[0_2px_0_#111520] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1d2334] px-5 text-sm font-bold text-white shadow-[0_4px_0_#111520] transition hover:bg-[#161b29] active:translate-y-0.5 active:shadow-[0_2px_0_#111520] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Home aria-hidden="true" className="h-4 w-4" />
             <span>กลับหน้าเลือกห้อง</span>

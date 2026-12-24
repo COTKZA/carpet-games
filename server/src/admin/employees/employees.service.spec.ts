@@ -148,6 +148,11 @@ describe('AdminEmployeesService', () => {
                   { name: { contains: 'สมศักดิ์' } },
                   { employee_id: { contains: 'สมศักดิ์' } },
                   { departments: { name: { contains: 'สมศักดิ์' } } },
+                  {
+                    table_seat: {
+                      is: { table: { code: { contains: 'สมศักดิ์' } } },
+                    },
+                  },
                 ],
               },
               { departments: { is: { name: 'ฝ่ายไอที' } } },
@@ -162,6 +167,75 @@ describe('AdminEmployeesService', () => {
         limit: 1,
         total_page: 2,
       });
+    });
+
+    it('returns tableCode, seatNo, and isCheckedIn for assigned and unassigned employees', async () => {
+      const findManyMock = vi.fn().mockResolvedValue([
+        {
+          id: 1,
+          employee_id: '6420035',
+          name: 'อภิชัย ทองไทย',
+          role: 'user',
+          departments: { id: 8, name: 'การตลาด' },
+          table_seat: {
+            seat_no: 1,
+            checked_in_at: new Date('2026-12-21T11:00:00.000Z'),
+            table: { code: 'A1' },
+          },
+          room_participants: [],
+        },
+        {
+          id: 2,
+          employee_id: '6750127',
+          name: 'จิระศักดิ์ สุขตะกั่ว',
+          role: 'admin',
+          departments: { id: 2, name: 'เทคโนโลยีสารสนเทศ/จัดซื้อ' },
+          table_seat: null,
+          room_participants: [],
+        },
+      ]);
+      const prisma = {
+        users: { findMany: findManyMock },
+      } as unknown as PrismaService;
+
+      const service = new AdminEmployeesService(prisma);
+      const result = await service.findAll();
+
+      expect(result.data[0]).toMatchObject({
+        id: 1,
+        tableCode: 'A1',
+        seatNo: 1,
+        isCheckedIn: true,
+      });
+      expect(result.data[1]).toMatchObject({
+        id: 2,
+        tableCode: null,
+        seatNo: null,
+        isCheckedIn: false,
+      });
+    });
+
+    it('filters by seating status assigned and unassigned', async () => {
+      const findManyMock = vi.fn().mockResolvedValue([]);
+      const prisma = {
+        users: { findMany: findManyMock },
+      } as unknown as PrismaService;
+
+      const service = new AdminEmployeesService(prisma);
+
+      await service.findAll({ seating: 'assigned' });
+      expect(findManyMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: { AND: [{ table_seat: { isNot: null } }] },
+        }),
+      );
+
+      await service.findAll({ seating: 'unassigned' });
+      expect(findManyMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: { AND: [{ table_seat: { is: null } }] },
+        }),
+      );
     });
   });
 
@@ -240,6 +314,9 @@ describe('AdminEmployeesService', () => {
           employeeId: 'EMP055',
           fullName: 'สมชาย ใจดี',
           department: 'ฝ่ายผลิต',
+          tableCode: null,
+          seatNo: null,
+          isCheckedIn: false,
           gamesPlayed: 0,
           totalScore: 0,
           avgAccuracy: 0,
@@ -343,6 +420,9 @@ describe('AdminEmployeesService', () => {
           employeeId: 'EMP020',
           fullName: 'สุดา ใหม่',
           department: 'บุคคล',
+          tableCode: null,
+          seatNo: null,
+          isCheckedIn: false,
           gamesPlayed: 1,
           totalScore: 1200,
           avgAccuracy: 80,

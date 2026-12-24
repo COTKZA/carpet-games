@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthProvider";
 import { getGameSocket } from "@/lib/socket";
 import { useEffect } from "react";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 interface ProtectedRouteProps {
   requiredRole?: "user" | "admin";
@@ -9,6 +9,7 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = ({ requiredRole }: ProtectedRouteProps) => {
   const { isAuthenticated, user, isAuthLoading } = useAuth();
+  const location = useLocation();
 
   useEffect(() => {
     if (!isAuthenticated || !user) return;
@@ -23,7 +24,12 @@ const ProtectedRoute = ({ requiredRole }: ProtectedRouteProps) => {
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
+    const targetPath = `${location.pathname}${location.search}`;
+    const loginUrl =
+      targetPath && targetPath !== "/"
+        ? `/login?redirect=${encodeURIComponent(targetPath)}`
+        : "/login";
+    return <Navigate to={loginUrl} replace />;
   }
 
   if (requiredRole && user.role !== requiredRole) {

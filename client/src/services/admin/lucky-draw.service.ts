@@ -1,5 +1,5 @@
 import { api, getApiErrorMessage } from "@/lib/api";
-import { getGameSocket } from "@/lib/socket";
+import { getGameSocket, getSeatingSocket } from "@/lib/socket";
 import type {
   CreateLuckyParticipantPayload,
   CreateLuckyPrizePayload,
@@ -63,9 +63,7 @@ export const getLuckyEligible = async (
     "/admin/lucky-draw/eligible",
     {
       params: {
-        mode: params.mode ?? "both",
-        includeAllUsers: params.includeAllUsers ?? false,
-        ...(params.roomId ? { roomId: params.roomId } : {}),
+        mode: params.mode ?? "checked_in",
         excludeAdmins: params.excludeAdmins ?? true,
         excludePreviousWinners: params.excludePreviousWinners ?? true,
         ...(params.department && params.department !== "all"
@@ -230,9 +228,7 @@ export const resetLuckyDraws = async (
 };
 
 export const useLuckyEligible = (params: GetLuckyEligibleParams = {}) => {
-  const mode = params.mode ?? "both";
-  const includeAllUsers = params.includeAllUsers ?? false;
-  const roomId = params.roomId ?? null;
+  const mode = params.mode ?? "checked_in";
   const excludeAdmins = params.excludeAdmins ?? true;
   const excludePreviousWinners = params.excludePreviousWinners ?? true;
   const department = params.department ?? "all";
@@ -245,8 +241,6 @@ export const useLuckyEligible = (params: GetLuckyEligibleParams = {}) => {
       ...ADMIN_LUCKY_ELIGIBLE_KEY,
       {
         mode,
-        includeAllUsers,
-        roomId,
         excludeAdmins,
         excludePreviousWinners,
         department,
@@ -258,8 +252,6 @@ export const useLuckyEligible = (params: GetLuckyEligibleParams = {}) => {
     queryFn: () =>
       getLuckyEligible({
         mode,
-        includeAllUsers,
-        roomId,
         excludeAdmins,
         excludePreviousWinners,
         department,
@@ -474,13 +466,18 @@ export function useAdminPresenceSync() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    const socket = getGameSocket();
+    const gameSocket = getGameSocket();
+    const seatingSocket = getSeatingSocket();
 
-    const subscribe = () => {
-      socket.emit("admin:presence_subscribe");
+    const subscribeGame = () => {
+      gameSocket.emit("admin:presence_subscribe");
     };
 
-    const handlePresenceUpdated = () => {
+    const subscribeSeating = () => {
+      seatingSocket.emit("seating:admin_subscribe");
+    };
+
+    const handlePoolUpdated = () => {
       void queryClient.invalidateQueries({
         queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
       });
@@ -489,22 +486,39 @@ export function useAdminPresenceSync() {
       });
     };
 
-    socket.on("connect", subscribe);
-    socket.on("presence:updated", handlePresenceUpdated);
-    socket.on("rooms:updated", handlePresenceUpdated);
+    gameSocket.on("connect", subscribeGame);
+    gameSocket.on("presence:updated", handlePoolUpdated);
+    gameSocket.on("rooms:updated", handlePoolUpdated);
 
-    if (socket.connected) {
-      subscribe();
+    seatingSocket.on("connect", subscribeSeating);
+    seatingSocket.on("seating:overview_updated", handlePoolUpdated);
+    seatingSocket.on("seating:all_updated", handlePoolUpdated);
+
+    if (gameSocket.connected) {
+      subscribeGame();
     } else {
-      socket.connect();
+      gameSocket.connect();
+    }
+
+    if (seatingSocket.connected) {
+      subscribeSeating();
+    } else {
+      seatingSocket.connect();
     }
 
     return () => {
-      socket.off("connect", subscribe);
-      socket.off("presence:updated", handlePresenceUpdated);
-      socket.off("rooms:updated", handlePresenceUpdated);
-      if (socket.connected) {
-        socket.emit("admin:presence_unsubscribe");
+      gameSocket.off("connect", subscribeGame);
+      gameSocket.off("presence:updated", handlePoolUpdated);
+      gameSocket.off("rooms:updated", handlePoolUpdated);
+      if (gameSocket.connected) {
+        gameSocket.emit("admin:presence_unsubscribe");
+      }
+
+      seatingSocket.off("connect", subscribeSeating);
+      seatingSocket.off("seating:overview_updated", handlePoolUpdated);
+      seatingSocket.off("seating:all_updated", handlePoolUpdated);
+      if (seatingSocket.connected) {
+        seatingSocket.emit("seating:admin_unsubscribe");
       }
     };
   }, [queryClient]);
