@@ -1,6 +1,10 @@
 import LoadError from "@/components/users/LoadError";
+import MiniFloorPlan from "@/components/users/seating/MiniFloorPlan";
 import { TableChairVisual } from "@/components/users/seating/TableChairVisual";
-import { getTableLocationHint } from "@/config/seating/floorPlan";
+import {
+  getTableLocationHint,
+  isPlannedTable,
+} from "@/config/seating/floorPlan";
 import { useAuth } from "@/contexts/AuthProvider";
 import UserContaniner from "@/layouts/users/UserContaniner";
 import {
@@ -80,8 +84,8 @@ const MySeating = () => {
             {/* Top summary banner */}
             <div
               className={`px-4 py-5 text-white sm:px-6 sm:py-6 ${data.isCheckedIn
-                  ? "bg-gradient-to-r from-emerald-700 to-teal-700"
-                  : "bg-gradient-to-r from-[#323b55] to-[#1e2436]"
+                  ? "bg-linear-to-r from-emerald-700 to-teal-700"
+                  : "bg-linear-to-r from-[#323b55] to-[#1e2436]"
                 }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -133,6 +137,15 @@ const MySeating = () => {
                 </div>
               </div>
             </div>
+
+            {isPlannedTable(data.table.code) && (
+              <div className="border-b border-[#e8ebf4] p-4 sm:p-6">
+                <h3 className="mb-3 text-base font-bold text-[#1f2433]">
+                  โต๊ะของคุณอยู่ตรงนี้
+                </h3>
+                <MiniFloorPlan tableCode={data.table.code} />
+              </div>
+            )}
 
             {/* Table chair visual + roster */}
             <div className="space-y-5 p-4 sm:p-6">

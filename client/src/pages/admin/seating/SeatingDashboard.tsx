@@ -455,9 +455,10 @@ const SeatingDashboard = () => {
           กำลังโหลดผังที่นั่งและสถานะเช็คอิน...
         </div>
       ) : viewMode === "floorplan" ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
+        // ผัง 9 คอลัมน์ต้องกว้างอย่างน้อย 960px จึงวางรายการเช็คอินไว้ข้าง ๆ เฉพาะจอที่กว้างพอ
+        <div className="grid grid-cols-1 gap-6 min-[1660px]:grid-cols-4">
           {/* Interactive Floor Plan */}
-          <div className="rounded-2xl border border-[#e3e7f1] bg-white p-4 shadow-xs xl:col-span-3">
+          <div className="rounded-2xl border border-[#e3e7f1] bg-white p-4 shadow-xs min-[1660px]:col-span-3">
             <FloorPlanGrid
               tables={tables}
               matchingTableIds={matchingTableIds}

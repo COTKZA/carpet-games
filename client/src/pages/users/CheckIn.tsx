@@ -1,4 +1,5 @@
 import LoadError from "@/components/users/LoadError";
+import MiniFloorPlan from "@/components/users/seating/MiniFloorPlan";
 import { TableChairVisual } from "@/components/users/seating/TableChairVisual";
 import { getTableLocationHint } from "@/config/seating/floorPlan";
 import { useAuth } from "@/contexts/AuthProvider";
@@ -129,7 +130,7 @@ const CheckIn = () => {
         {/* Success / Already Checked In */}
         {isSuccess && effectiveResult && (
           <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
-            <div className="bg-gradient-to-r from-emerald-700 to-teal-700 px-4 py-5 sm:px-6 sm:py-6 text-white">
+            <div className="bg-linear-to-r from-emerald-700 to-teal-700 px-4 py-5 sm:px-6 sm:py-6 text-white">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
@@ -236,7 +237,7 @@ const CheckIn = () => {
         {/* Wrong Table Guidance */}
         {isWrongTable && effectiveResult && effectiveResult.assignedTable && (
           <section className="overflow-hidden rounded-2xl border border-amber-300 bg-white shadow-[0_20px_50px_rgba(14,18,30,0.35)]">
-            <div className="bg-gradient-to-r from-amber-700 to-orange-700 px-4 py-5 sm:px-6 sm:py-6 text-white">
+            <div className="bg-linear-to-r from-amber-700 to-orange-700 px-4 py-5 sm:px-6 sm:py-6 text-white">
               <div className="flex items-start gap-3.5">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
                   <AlertTriangle aria-hidden="true" className="h-7 w-7" />
@@ -288,6 +289,11 @@ const CheckIn = () => {
                   </div>
                 </div>
               </div>
+
+              <MiniFloorPlan
+                tableCode={effectiveResult.assignedTable.code}
+                currentTableCode={effectiveResult.scannedTableCode}
+              />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
