@@ -11,6 +11,8 @@ interface TableChairVisualProps {
   highlightSeatNo?: number | null;
   highlightQuery?: string;
   isSelected?: boolean;
+  /** โต๊ะยาวในผัง ยืดเต็มความสูงและไล่เลขเก้าอี้วนจากด้านเวที */
+  isLong?: boolean;
   onSelectTable?: () => void;
   onSelectSeat?: (seat: SeatItem) => void;
 }
@@ -43,6 +45,7 @@ export const TableChairVisual = ({
   highlightSeatNo = null,
   highlightQuery = "",
   isSelected = false,
+  isLong = false,
   onSelectTable,
   onSelectSeat,
 }: TableChairVisualProps) => {
@@ -100,7 +103,7 @@ export const TableChairVisual = ({
         type="button"
         onClick={onSelectTable}
         aria-label={`โต๊ะ ${table.code} เช็คอินแล้ว ${table.checkedInCount} จาก ${table.assignedCount} คน`}
-        className={`group flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl p-1 transition-all focus-visible:outline-2 focus-visible:outline-[#323b55] ${
+        className={`group flex w-full cursor-pointer justify-center gap-1 rounded-xl p-1 ${isLong ? "h-full items-stretch" : "items-center"} transition-all focus-visible:outline-2 focus-visible:outline-[#323b55] ${
           isSelected
             ? "bg-amber-100/90 ring-2 ring-[#323b55]"
             : isMatched
@@ -109,7 +112,9 @@ export const TableChairVisual = ({
         }`}
       >
         {/* Left chairs */}
-        <div className="flex flex-col gap-1">
+        <div
+          className={`flex gap-1 ${isLong ? "flex-col-reverse justify-around py-1" : "flex-col"}`}
+        >
           {left.map((seat) => renderCompactChair(seat, "left"))}
         </div>
 
@@ -121,7 +126,9 @@ export const TableChairVisual = ({
               : "border-[#253152] bg-gradient-to-b from-[#2f4578] to-[#1e2d52] text-white"
           }`}
         >
-          <span className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-sm leading-none font-bold tracking-tight">
+          <span
+            className={`font-['Fredoka','Anuphan',system-ui,sans-serif] leading-none font-bold tracking-tight ${isLong ? "text-4xl" : "text-sm"}`}
+          >
             {table.code}
           </span>
           <span
@@ -138,7 +145,9 @@ export const TableChairVisual = ({
         </div>
 
         {/* Right chairs */}
-        <div className="flex flex-col gap-1">
+        <div
+          className={`flex flex-col gap-1 ${isLong ? "justify-around py-1" : ""}`}
+        >
           {right.map((seat) => renderCompactChair(seat, "right"))}
         </div>
       </button>

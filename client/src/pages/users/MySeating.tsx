@@ -1,5 +1,6 @@
 import LoadError from "@/components/users/LoadError";
 import { TableChairVisual } from "@/components/users/seating/TableChairVisual";
+import { getTableLocationHint } from "@/config/seating/floorPlan";
 import { useAuth } from "@/contexts/AuthProvider";
 import UserContaniner from "@/layouts/users/UserContaniner";
 import {
@@ -16,12 +17,6 @@ import {
   QrCode,
   Radio,
 } from "lucide-react";
-
-function getRowSectionHint(rowNumber: number): string {
-  if (rowNumber <= 4) return "โซนหน้า (ใกล้เวที แถว 1–4)";
-  if (rowNumber <= 8) return "โซนกลาง (ระหว่างทางเดินตัดขวาง แถว 5–8)";
-  return "โซนด้านหลัง (แถว 9–11)";
-}
 
 const MySeating = () => {
   const { user } = useAuth();
@@ -111,8 +106,7 @@ const MySeating = () => {
                   <p className="mt-1 inline-flex items-start gap-1.5 text-sm text-white/90">
                     <Compass aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      แถว {data.table.zone} •{" "}
-                      {getRowSectionHint(data.table.rowNumber)}
+                      {getTableLocationHint(data.table.code)}
                     </span>
                   </p>
                 </div>

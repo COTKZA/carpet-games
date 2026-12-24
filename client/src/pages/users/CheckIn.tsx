@@ -1,5 +1,6 @@
 import LoadError from "@/components/users/LoadError";
 import { TableChairVisual } from "@/components/users/seating/TableChairVisual";
+import { getTableLocationHint } from "@/config/seating/floorPlan";
 import { useAuth } from "@/contexts/AuthProvider";
 import UserContaniner from "@/layouts/users/UserContaniner";
 import {
@@ -25,12 +26,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-
-function getRowSectionHint(rowNumber: number): string {
-  if (rowNumber <= 4) return "โซนหน้า (ใกล้เวที แถว 1–4)";
-  if (rowNumber <= 8) return "โซนกลาง (ระหว่างทางเดินตัดขวาง แถว 5–8)";
-  return "โซนด้านหลัง (แถว 9–11)";
-}
 
 const CheckIn = () => {
   const { tableCode = "" } = useParams<{ tableCode: string }>();
@@ -277,9 +272,8 @@ const CheckIn = () => {
                     <p className="mt-0.5 inline-flex items-start gap-1.5 text-sm font-semibold text-[#475375]">
                       <Compass aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#323b55]" />
                       <span>
-                        แถว {effectiveResult.assignedTable.zone} •{" "}
-                        {getRowSectionHint(
-                          effectiveResult.assignedTable.rowNumber,
+                        {getTableLocationHint(
+                          effectiveResult.assignedTable.code,
                         )}
                       </span>
                     </p>
