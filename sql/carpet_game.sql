@@ -2,8 +2,13 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
+<<<<<<< HEAD
+-- Host: mysql:3306
+-- Generation Time: Dec 24, 2026 at 07:02 AM
+=======
 -- Host: 192.168.30.212:3307
 -- Generation Time: Dec 23, 2026 at 04:23 AM
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 -- Server version: 8.4.13
 -- PHP Version: 8.3.37
 
@@ -29,7 +34,11 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `departments` (
   `id` int NOT NULL,
+<<<<<<< HEAD
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL
+=======
   `name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -75,11 +84,19 @@ INSERT INTO `departments` (`id`, `name`) VALUES
 
 CREATE TABLE `event_tables` (
   `id` int NOT NULL,
+<<<<<<< HEAD
+  `code` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `zone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `row_number` smallint UNSIGNED NOT NULL,
+  `capacity` tinyint UNSIGNED NOT NULL DEFAULT '6',
+  `qr_token` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+=======
   `code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `zone` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `row_number` smallint UNSIGNED NOT NULL,
   `capacity` tinyint UNSIGNED NOT NULL DEFAULT '6',
   `qr_token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -89,7 +106,11 @@ CREATE TABLE `event_tables` (
 --
 
 INSERT INTO `event_tables` (`id`, `code`, `zone`, `row_number`, `capacity`, `qr_token`, `created_at`, `updated_at`) VALUES
+<<<<<<< HEAD
+(1, 'A1', 'A', 1, 6, 'bSkA_4L2YdYO', '2026-12-21 06:33:09', '2026-12-21 06:33:09'),
+=======
 (1, 'A1', 'A', 1, 6, 'wBbNh9uWJVDp', '2026-12-21 06:33:09', '2026-12-23 04:19:03'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (2, 'A2', 'A', 2, 6, '_dzcKhFaCn81', '2026-12-21 06:33:09', '2026-12-21 06:33:09'),
 (3, 'A3', 'A', 3, 6, '099CCV8wtG2e', '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
 (4, 'A4', 'A', 4, 6, 'uI1ftQxxUdrH', '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
@@ -132,7 +153,11 @@ INSERT INTO `event_tables` (`id`, `code`, `zone`, `row_number`, `capacity`, `qr_
 (41, 'D8', 'D', 8, 6, 'fY6E4OEZqwNL', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (42, 'D9', 'D', 9, 6, 'reeNJgtnxaEK', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (43, 'D10', 'D', 10, 6, 'nP927xSeG3Nl', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+<<<<<<< HEAD
+(44, 'D11', 'D', 11, 6, 'MBgi5spr1JKs', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+=======
 (44, 'D11', 'D', 11, 6, 'zxgYxF84LrTw', '2026-12-21 06:33:15', '2026-12-23 04:18:33'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (45, 'E1', 'E', 1, 6, 'TObvA-rzZFzL', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (46, 'E2', 'E', 2, 6, 'PnVKOdp1HOBC', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (47, 'E3', 'E', 3, 6, 'xK1nQh6bOGDO', '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
@@ -167,7 +192,11 @@ CREATE TABLE `lucky_draws` (
   `prize_id` int NOT NULL,
   `user_id` int NOT NULL,
   `room_id` int DEFAULT NULL,
+<<<<<<< HEAD
+  `eligibility_source` enum('online','participants','both','checked_in') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'checked_in',
+=======
   `eligibility_source` enum('online','participants','both','checked_in') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'checked_in',
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
   `status` enum('confirmed','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'confirmed',
   `drawn_by_user_id` int DEFAULT NULL,
   `drawn_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -240,6 +269,18 @@ CREATE TABLE `questions` (
 --
 
 INSERT INTO `questions` (`id`, `quiz_set_id`, `question_text`, `image_url`, `time_limit_sec`, `base_points`, `order_no`, `deleted_at`, `created_at`, `updated_at`) VALUES
+<<<<<<< HEAD
+(16, 5, 'ข้อที่ 1 โลโก้ในภาพมีสีอะไรเป็นสีหลัก?', '/api/uploads/quizzes/quiz-1797846349035-ac725296-b7b9-4bd1-9bc5-efe65579dc7b.webp', 20, 1000, 1, NULL, '2026-12-21 04:49:18', '2026-12-21 09:45:49'),
+(17, 5, 'ข้อที่ 2 สัญลักษณ์ของโลโก้มีลักษณะคล้ายสิ่งใด?', '/api/uploads/quizzes/quiz-1797846420440-d9aa1ce0-dc91-4564-bfdb-ef8a0fbf79bd.webp', 20, 1000, 2, NULL, '2026-12-21 04:49:48', '2026-12-21 09:47:01'),
+(18, 5, 'ข้อที่ 3 เครื่องหมายการค้าในภาพมีสถานะอย่างไร?', '/api/uploads/quizzes/quiz-1797846425521-f69cdb27-e49b-4dd3-86e7-f8b24cac5818.webp', 20, 1000, 3, NULL, '2026-12-21 04:50:21', '2026-12-21 09:47:06'),
+(19, 5, 'ข้อที่ 4 เอกสารอะไรที่พนักงานได้รับทุกเดือน?', NULL, 20, 1000, 4, NULL, '2026-12-21 04:51:15', '2026-12-21 04:51:15'),
+(20, 5, 'ข้อที่ 5 องค์การยูเนสโกประกาศขึ้นทะเบียนชุดไทยเป็นมรดกวัฒนธรรมประเภทใด?', '/api/uploads/quizzes/quiz-1797846371668-f2eef443-0438-4456-b1f7-8b750b7f1ada.webp', 20, 1000, 5, NULL, '2026-12-21 04:52:00', '2026-12-21 09:46:12'),
+(21, 5, 'ข้อที่ 6 ชุดไทยพระราชนิยมสำหรับสุภาพสตรี มีกี่รูปแบบ?', '/api/uploads/quizzes/quiz-1797846383723-03081f04-2af3-4586-9999-65ca8e1a6a78.webp', 20, 1000, 6, NULL, '2026-12-21 04:52:54', '2026-12-21 09:46:24'),
+(22, 5, 'ข้อที่ 7 จากภาพ เป็นชุดไทยพระราชนิยมรูปแบบใด ซึ่งมีลักษณะเด่นคือการห่มสไบเปิดไหล่ข้างหนึ่ง?', '/api/uploads/quizzes/quiz-1797846396255-a1fdc46f-e900-4652-ad21-3883702796d0.webp', 20, 1000, 7, NULL, '2026-12-21 04:53:30', '2026-12-21 09:46:36'),
+(23, 5, 'ข้อที่ 8 การขึ้นทะเบียนชุดไทยเป็นมรดกวัฒนธรรมของยูเนสโก มีความสำคัญต่อประเทศไทยอย่างไร?', '/api/uploads/quizzes/quiz-1797846402999-17bfa0d5-9007-4dd7-a85b-55c06f8fa74c.webp', 20, 1000, 8, NULL, '2026-12-21 04:54:07', '2026-12-21 09:46:43'),
+(24, 5, '9.หากพนักงานมีความประสงค์จะลางาน ควรดำเนินการตามขั้นตอนใดจึงจะถูกต้องและครบถ้วนที่สุด ?', NULL, 20, 1000, 9, NULL, '2026-12-21 04:54:31', '2026-12-21 04:54:31'),
+(25, 5, '10.ถ้าลบชื่อบริษัทออกจากโลโก้ จะเหลือสัญลักษณ์อะไร?', '/api/uploads/quizzes/quiz-1797846413868-2ebfc3b2-e7c7-47c6-840b-eda131380382.webp', 20, 1000, 10, NULL, '2026-12-21 04:55:06', '2026-12-21 09:46:54');
+=======
 (16, 5, 'ข้อที่ 1 โลโก้ในภาพมีสีอะไรเป็นสีหลัก?', '/api/uploads/quizzes/quiz-1797828557499-35a3f46b-86a7-43ba-864a-d19e571f6ff9.webp', 20, 1000, 1, NULL, '2026-12-21 04:49:18', '2026-12-21 04:49:18'),
 (17, 5, 'ข้อที่ 2 สัญลักษณ์ของโลโก้มีลักษณะคล้ายสิ่งใด?', '/api/uploads/quizzes/quiz-1797828588376-2bc8fee9-ab52-4578-90d7-93ef1216fa99.webp', 20, 1000, 2, NULL, '2026-12-21 04:49:48', '2026-12-21 04:49:48'),
 (18, 5, 'ข้อที่ 3 เครื่องหมายการค้าในภาพมีสถานะอย่างไร?', '/api/uploads/quizzes/quiz-1797828621397-ce4dcb5c-79d3-4645-a80c-6adc2c08becf.webp', 20, 1000, 3, NULL, '2026-12-21 04:50:21', '2026-12-21 04:50:21'),
@@ -250,6 +291,7 @@ INSERT INTO `questions` (`id`, `quiz_set_id`, `question_text`, `image_url`, `tim
 (23, 5, 'ข้อที่ 8 การขึ้นทะเบียนชุดไทยเป็นมรดกวัฒนธรรมของยูเนสโก มีความสำคัญต่อประเทศไทยอย่างไร?', '/api/uploads/quizzes/quiz-1797828846493-f7cb3c49-6432-449c-9c66-7ec2b924ebf0.webp', 20, 1000, 8, NULL, '2026-12-21 04:54:07', '2026-12-21 04:54:07'),
 (24, 5, '9.หากพนักงานมีความประสงค์จะลางาน ควรดำเนินการตามขั้นตอนใดจึงจะถูกต้องและครบถ้วนที่สุด ?', NULL, 20, 1000, 9, NULL, '2026-12-21 04:54:31', '2026-12-21 04:54:31'),
 (25, 5, '10.ถ้าลบชื่อบริษัทออกจากโลโก้ จะเหลือสัญลักษณ์อะไร?', '/api/uploads/quizzes/quiz-1797828905736-7a3455e0-09eb-4e1e-b4d1-0715fb21a632.webp', 20, 1000, 10, NULL, '2026-12-21 04:55:06', '2026-12-21 04:55:06');
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 -- --------------------------------------------------------
 
@@ -334,7 +376,11 @@ CREATE TABLE `quiz_sets` (
 --
 
 INSERT INTO `quiz_sets` (`id`, `title`, `category`, `description`, `default_time_sec`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
+<<<<<<< HEAD
+(5, 'งานเลี้ยงปีใหม่', 'งานเลี้ยงปีใหม่', NULL, 20, 3, NULL, '2026-12-21 04:47:31', '2026-12-21 09:47:06');
+=======
 (5, 'งานเลี้ยงปีใหม่', 'งานเลี้ยงปีใหม่', NULL, 20, 3, NULL, '2026-12-21 04:47:31', '2026-12-21 04:55:06');
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 -- --------------------------------------------------------
 
@@ -368,7 +414,11 @@ CREATE TABLE `rooms` (
 --
 
 INSERT INTO `rooms` (`id`, `code`, `title`, `description`, `quiz_set_id`, `host_user_id`, `max_players`, `time_per_question`, `status`, `is_locked`, `cover_theme`, `icon`, `current_question_index`, `question_started_at`, `started_at`, `finished_at`, `created_at`, `updated_at`) VALUES
+<<<<<<< HEAD
+(9, 'RM-101', 'เกมตอบคำถาม', 'แข่งขันตอบคำถามจากชุด \"งานเลี้ยงปีใหม่\" ร่วมสนุกและชิงคะแนนโบนัสความไว', 5, 2, NULL, 20, 'open', 0, 'amber', 'sparkles', 0, NULL, NULL, NULL, '2026-12-23 04:51:31', '2026-12-23 04:51:31');
+=======
 (14, 'RM-101', 'test', 'แข่งขันตอบคำถามจากชุด \"งานเลี้ยงปีใหม่\" ร่วมสนุกและชิงคะแนนโบนัสความไว', 5, 2, 50, 20, 'finished', 1, 'navy', 'sparkles', 9, '2026-12-23 04:13:08.748', '2026-12-23 04:09:41', '2026-12-23 04:13:34', '2026-12-23 03:50:16', '2026-12-23 04:13:34');
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 -- --------------------------------------------------------
 
@@ -397,8 +447,13 @@ CREATE TABLE `room_participants` (
 --
 
 INSERT INTO `room_participants` (`id`, `room_id`, `user_id`, `score`, `correct_count`, `answered_count`, `current_streak`, `max_streak`, `previous_rank`, `final_rank`, `is_connected`, `joined_at`, `left_at`) VALUES
+<<<<<<< HEAD
+(36, 9, 2, 0, 0, 0, 0, 0, NULL, NULL, 1, '2026-12-23 04:52:16', NULL),
+(37, 9, 111, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-23 04:55:30', NULL);
+=======
 (42, 14, 2, 0, 0, 0, 0, 0, 2, 2, 1, '2026-12-23 03:50:18', NULL),
 (44, 14, 10, 905, 1, 1, 0, 1, 1, 1, 1, '2026-12-23 03:50:57', NULL);
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 -- --------------------------------------------------------
 
@@ -469,7 +524,11 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (45, 8, 3, 84, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
 (46, 8, 4, 138, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
 (47, 8, 5, 409, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
+<<<<<<< HEAD
+(48, 8, 6, NULL, NULL, NULL, '2026-12-21 06:33:10', '2026-12-24 06:41:03'),
+=======
 (48, 8, 6, 44, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (49, 9, 1, 57, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:40:22'),
 (50, 9, 2, 273, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
 (51, 9, 3, 87, NULL, NULL, '2026-12-21 06:33:10', '2026-12-21 06:33:10'),
@@ -519,9 +578,15 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (95, 16, 5, 440, NULL, NULL, '2026-12-21 06:33:11', '2026-12-21 06:33:11'),
 (96, 16, 6, 148, NULL, NULL, '2026-12-21 06:33:11', '2026-12-21 06:33:11'),
 (97, 17, 1, 55, NULL, NULL, '2026-12-21 06:33:11', '2026-12-21 06:33:11'),
+<<<<<<< HEAD
+(98, 17, 2, 9, NULL, NULL, '2026-12-21 06:33:11', '2026-12-24 06:58:19'),
+(99, 17, 3, 7, NULL, NULL, '2026-12-21 06:33:11', '2026-12-24 06:58:19'),
+(100, 17, 4, 8, NULL, NULL, '2026-12-21 06:33:12', '2026-12-24 06:58:19'),
+=======
 (98, 17, 2, 466, NULL, NULL, '2026-12-21 06:33:11', '2026-12-21 06:33:11'),
 (99, 17, 3, 82, NULL, NULL, '2026-12-21 06:33:11', '2026-12-21 06:33:11'),
 (100, 17, 4, 230, NULL, NULL, '2026-12-21 06:33:12', '2026-12-21 06:33:12'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (101, 17, 5, 418, NULL, NULL, '2026-12-21 06:33:12', '2026-12-21 06:33:12'),
 (102, 17, 6, 266, NULL, NULL, '2026-12-21 06:33:12', '2026-12-21 06:33:12'),
 (103, 18, 1, 65, NULL, NULL, '2026-12-21 06:33:12', '2026-12-21 06:33:12'),
@@ -675,19 +740,31 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (251, 42, 5, 416, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (252, 42, 6, 406, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (253, 43, 1, 83, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+<<<<<<< HEAD
+(254, 43, 2, 466, NULL, NULL, '2026-12-21 06:33:15', '2026-12-24 06:58:19'),
+=======
 (254, 43, 2, 9, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (255, 43, 3, 383, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (256, 43, 4, 196, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (257, 43, 5, 417, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (258, 43, 6, 414, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (259, 44, 1, 95, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+<<<<<<< HEAD
+(260, 44, 2, 82, NULL, NULL, '2026-12-21 06:33:15', '2026-12-24 06:58:19'),
+=======
 (260, 44, 2, 7, NULL, NULL, '2026-12-21 06:33:15', '2026-12-23 02:45:03'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (261, 44, 3, 226, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (262, 44, 4, 198, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (263, 44, 5, 437, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (264, 44, 6, 435, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (265, 45, 1, 364, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+<<<<<<< HEAD
+(266, 45, 2, 230, NULL, NULL, '2026-12-21 06:33:15', '2026-12-24 06:58:19'),
+=======
 (266, 45, 2, 8, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (267, 45, 3, 233, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (268, 45, 4, 202, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (269, 45, 5, 447, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
@@ -711,11 +788,19 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (287, 48, 5, 490, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (288, 48, 6, 431, NULL, NULL, '2026-12-21 06:33:15', '2026-12-21 06:33:15'),
 (289, 49, 1, 371, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+<<<<<<< HEAD
+(290, 49, 2, 149, NULL, NULL, '2026-12-21 06:33:16', '2026-12-24 06:58:19'),
+(291, 49, 3, 225, NULL, NULL, '2026-12-21 06:33:16', '2026-12-24 06:58:19'),
+(292, 49, 4, 324, NULL, NULL, '2026-12-21 06:33:16', '2026-12-24 06:58:19'),
+(293, 49, 5, 322, NULL, NULL, '2026-12-21 06:33:16', '2026-12-24 06:58:19'),
+(294, 49, 6, NULL, NULL, NULL, '2026-12-21 06:33:16', '2026-12-24 06:58:19'),
+=======
 (290, 49, 2, 39, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (291, 49, 3, 149, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (292, 49, 4, 225, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (293, 49, 5, 324, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (294, 49, 6, 322, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (295, 50, 1, 372, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (296, 50, 2, 288, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (297, 50, 3, 155, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
@@ -727,7 +812,11 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (303, 51, 3, 229, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (304, 51, 4, 228, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (305, 51, 5, 321, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+<<<<<<< HEAD
+(306, 51, 6, NULL, NULL, NULL, '2026-12-21 06:33:16', '2026-12-24 06:42:08'),
+=======
 (306, 51, 6, 32, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (307, 52, 1, 374, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (308, 52, 2, 289, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (309, 52, 3, 159, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
@@ -746,17 +835,30 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (322, 54, 4, 264, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (323, 54, 5, 333, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (324, 54, 6, 13, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+<<<<<<< HEAD
+(325, 55, 1, 386, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+(326, 55, 2, 85, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+(327, 55, 3, 245, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+(328, 55, 4, 203, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+(329, 55, 5, 334, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+(330, 55, 6, 278, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+=======
 (325, 55, 1, 386, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 03:42:16'),
 (326, 55, 2, 85, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 03:42:16'),
 (327, 55, 3, 245, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 03:42:16'),
 (328, 55, 4, 203, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 03:42:16'),
 (329, 55, 5, 334, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 03:42:16'),
 (330, 55, 6, 278, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 03:42:16'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (331, 56, 1, 279, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (332, 56, 2, 369, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (333, 56, 3, 248, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (334, 56, 4, 204, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+<<<<<<< HEAD
+(335, 56, 5, 338, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
+=======
 (335, 56, 5, 338, NULL, NULL, '2026-12-21 06:33:16', '2026-12-23 04:07:05'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (336, 56, 6, 35, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (337, 57, 1, 283, NULL, NULL, '2026-12-21 06:33:16', '2026-12-21 06:33:16'),
 (338, 57, 2, 347, NULL, NULL, '2026-12-21 06:33:17', '2026-12-21 06:33:17'),
@@ -812,10 +914,17 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (388, 65, 4, 395, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
 (389, 65, 5, 110, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
 (390, 65, 6, 302, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
+<<<<<<< HEAD
+(391, 66, 1, 332, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 04:55:39'),
+(392, 66, 2, 126, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
+(393, 66, 3, 398, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
+(394, 66, 4, 111, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 04:55:39'),
+=======
 (391, 66, 1, 332, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 04:06:42'),
 (392, 66, 2, 126, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
 (393, 66, 3, 398, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
 (394, 66, 4, 111, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 03:42:16'),
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 (395, 66, 5, NULL, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
 (396, 66, 6, NULL, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18');
 
@@ -827,10 +936,17 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 
 CREATE TABLE `users` (
   `id` int NOT NULL,
+<<<<<<< HEAD
+  `employee_id` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `department_id` int DEFAULT NULL,
+  `role` enum('user','admin') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'user',
+=======
   `employee_id` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `department_id` int DEFAULT NULL,
   `role` enum('user','admin') COLLATE utf8mb4_unicode_ci DEFAULT 'user',
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1374,7 +1490,12 @@ INSERT INTO `users` (`id`, `employee_id`, `name`, `department_id`, `role`, `crea
 (532, '6920038', 'ณัฐนันท์ อินทร์ทอง', 23, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (533, '6920042', 'ภานุวัฒน์ บุญเสริม', 23, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (534, '6920026', 'รัญชิดา เขตบำรุง', 25, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
+<<<<<<< HEAD
+(535, '6920132', 'ธนากร ศิริวราดร', 4, 'user', '2026-12-21 06:33:09', '2026-12-21 06:33:09'),
+(536, '1234567', 'admin', 2, 'admin', '2026-12-21 09:50:05', '2026-12-21 09:50:05');
+=======
 (535, '6920132', 'ธนากร ศิริวราดร', 4, 'user', '2026-12-21 06:33:09', '2026-12-21 06:33:09');
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 -- --------------------------------------------------------
 
@@ -1432,7 +1553,11 @@ CREATE TABLE `vote_settings` (
 --
 
 INSERT INTO `vote_settings` (`id`, `title`, `description`, `is_open`, `updated_by`, `updated_at`) VALUES
+<<<<<<< HEAD
+(1, 'กิจกรรมโหวตขวัญใจ', 'เลือกผู้เข้าประกวดที่คุณชื่นชอบ (โหวตได้ 1 คนต่อ 1 สิทธิ์)', 0, NULL, '2026-12-21 04:46:28');
+=======
 (1, 'กิจกรรมโหวตขวัญใจ', 'เลือกผู้เข้าประกวดที่คุณชื่นชอบ (โหวตได้ 1 คนต่อ 1 สิทธิ์)', 1, 2, '2026-12-23 03:38:17');
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- Indexes for dumped tables
@@ -1602,7 +1727,11 @@ ALTER TABLE `lucky_prizes`
 -- AUTO_INCREMENT for table `player_answers`
 --
 ALTER TABLE `player_answers`
+<<<<<<< HEAD
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=94;
+=======
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=89;
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- AUTO_INCREMENT for table `questions`
@@ -1626,13 +1755,21 @@ ALTER TABLE `quiz_sets`
 -- AUTO_INCREMENT for table `rooms`
 --
 ALTER TABLE `rooms`
+<<<<<<< HEAD
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+=======
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- AUTO_INCREMENT for table `room_participants`
 --
 ALTER TABLE `room_participants`
+<<<<<<< HEAD
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=38;
+=======
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- AUTO_INCREMENT for table `table_seats`
@@ -1644,19 +1781,31 @@ ALTER TABLE `table_seats`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
+<<<<<<< HEAD
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=537;
+=======
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=536;
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- AUTO_INCREMENT for table `votes`
 --
 ALTER TABLE `votes`
+<<<<<<< HEAD
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+=======
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- AUTO_INCREMENT for table `vote_candidates`
 --
 ALTER TABLE `vote_candidates`
+<<<<<<< HEAD
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+=======
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+>>>>>>> e972f63b7f98dd00026d9f2992d37d2422aecd2b
 
 --
 -- Constraints for dumped tables
