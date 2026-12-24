@@ -11,6 +11,8 @@ interface TableChairVisualProps {
   highlightSeatNo?: number | null;
   highlightQuery?: string;
   isSelected?: boolean;
+  /** โต๊ะยาวในผัง ยืดเต็มความสูงและไล่เลขเก้าอี้วนจากด้านเวที */
+  isLong?: boolean;
   onSelectTable?: () => void;
   onSelectSeat?: (seat: SeatItem) => void;
 }
@@ -43,6 +45,7 @@ export const TableChairVisual = ({
   highlightSeatNo = null,
   highlightQuery = "",
   isSelected = false,
+  isLong = false,
   onSelectTable,
   onSelectSeat,
 }: TableChairVisualProps) => {
@@ -80,7 +83,9 @@ export const TableChairVisual = ({
           key={seat.id}
           title={tooltip}
           className={`flex h-3.5 w-3.5 items-center justify-center border transition-transform ${
-            side === "left" ? "rounded-l-md rounded-r-[3px]" : "rounded-r-md rounded-l-[3px]"
+            side === "left"
+              ? "rounded-l-md rounded-r-[3px]"
+              : "rounded-l-[3px] rounded-r-md"
           } ${colorClass} ${
             isMatch ? "scale-125 ring-2 ring-amber-400 ring-offset-1" : ""
           }`}
@@ -100,7 +105,7 @@ export const TableChairVisual = ({
         type="button"
         onClick={onSelectTable}
         aria-label={`โต๊ะ ${table.code} เช็คอินแล้ว ${table.checkedInCount} จาก ${table.assignedCount} คน`}
-        className={`group flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl p-1 transition-all focus-visible:outline-2 focus-visible:outline-[#323b55] ${
+        className={`group flex w-full cursor-pointer justify-center gap-1 rounded-xl p-1 ${isLong ? "h-full items-stretch" : "items-center"} transition-all focus-visible:outline-2 focus-visible:outline-[#323b55] ${
           isSelected
             ? "bg-amber-100/90 ring-2 ring-[#323b55]"
             : isMatched
@@ -109,7 +114,9 @@ export const TableChairVisual = ({
         }`}
       >
         {/* Left chairs */}
-        <div className="flex flex-col gap-1">
+        <div
+          className={`flex gap-1 ${isLong ? "flex-col-reverse justify-around py-1" : "flex-col"}`}
+        >
           {left.map((seat) => renderCompactChair(seat, "left"))}
         </div>
 
@@ -121,7 +128,9 @@ export const TableChairVisual = ({
               : "border-[#253152] bg-gradient-to-b from-[#2f4578] to-[#1e2d52] text-white"
           }`}
         >
-          <span className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-sm leading-none font-bold tracking-tight">
+          <span
+            className={`font-['Fredoka','Anuphan',system-ui,sans-serif] leading-none font-bold tracking-tight ${isLong ? "text-4xl" : "text-sm"}`}
+          >
             {table.code}
           </span>
           <span
@@ -138,7 +147,9 @@ export const TableChairVisual = ({
         </div>
 
         {/* Right chairs */}
-        <div className="flex flex-col gap-1">
+        <div
+          className={`flex flex-col gap-1 ${isLong ? "justify-around py-1" : ""}`}
+        >
           {right.map((seat) => renderCompactChair(seat, "right"))}
         </div>
       </button>
@@ -171,7 +182,7 @@ export const TableChairVisual = ({
             : interactive
               ? "hover:border-[#323b55]/50 hover:shadow-xs"
               : ""
-        } ${side === "left" ? "flex-row" : "flex-row sm:flex-row-reverse sm:text-right"}`}
+        } ${side === "left" ? "flex-row" : "flex-row @xl:flex-row-reverse @xl:text-right"}`}
       >
         <div
           className={`flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl ${chairIconBox}`}
@@ -185,10 +196,10 @@ export const TableChairVisual = ({
         <div className="min-w-0 flex-1">
           <div
             className={`flex items-center gap-1.5 ${
-              side === "right" ? "sm:justify-end" : ""
+              side === "right" ? "@xl:justify-end" : ""
             }`}
           >
-            <p className="truncate text-xs font-bold sm:text-sm">
+            <p className="min-w-0 text-sm font-bold wrap-break-word">
               {isVacant ? "เก้าอี้ว่าง" : seat.fullName}
             </p>
             {isHighlighted && (
@@ -199,18 +210,18 @@ export const TableChairVisual = ({
           </div>
 
           {!isVacant && (
-            <p className="truncate text-[11px] opacity-75">
+            <p className="line-clamp-2 text-xs opacity-85">
               {seat.employeeId} • {seat.department ?? "ไม่ระบุแผนก"}
             </p>
           )}
 
           <div
-            className={`mt-1 flex items-center gap-1 text-[11px] font-semibold ${
-              side === "right" ? "sm:justify-end" : ""
+            className={`mt-1 flex items-center gap-1 text-xs font-semibold ${
+              side === "right" ? "@xl:justify-end" : ""
             }`}
           >
             {isVacant ? (
-              <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="inline-flex items-center gap-1 text-slate-600">
                 <User aria-hidden="true" className="h-3 w-3" />
                 รอระบุรายชื่อ
               </span>
@@ -220,7 +231,7 @@ export const TableChairVisual = ({
                 เช็คอิน {formatThaiShortTime(seat.checkedInAt)} น.
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-slate-500">
+              <span className="inline-flex items-center gap-1 text-slate-600">
                 <Clock aria-hidden="true" className="h-3 w-3" />
                 ยังไม่เช็คอิน
               </span>
@@ -247,37 +258,36 @@ export const TableChairVisual = ({
   };
 
   return (
-    <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_116px_1fr]">
-      {/* Left side seats (1-3) */}
-      <div className="space-y-2.5">
-        {left.map((seat) => renderDetailedChairCard(seat, "left"))}
-      </div>
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-2.5 @xl:grid-cols-[minmax(0,1fr)_116px_minmax(0,1fr)] @xl:gap-3">
+        {/* Left side seats (1-3) */}
+        <div className="space-y-2.5">
+          {left.map((seat) => renderDetailedChairCard(seat, "left"))}
+        </div>
 
-      {/* Center Table */}
-      <div
-        className={`flex min-h-[110px] flex-col items-center justify-center rounded-2xl border-2 px-3 py-5 text-center text-white shadow-md sm:min-h-[216px] ${
-          allAssignedCheckedIn
-            ? "border-emerald-700 bg-gradient-to-b from-emerald-600 to-emerald-700"
-            : "border-[#253152] bg-gradient-to-b from-[#323b55] to-[#1e2436]"
-        }`}
-      >
-        <span className="text-[11px] font-bold tracking-wider text-white/75 uppercase">
-          โต๊ะ
-        </span>
-        <span className="mt-0.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl font-bold tracking-tight">
-          {table.code}
-        </span>
-        <span className="mt-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tabular-nums">
-          {table.checkedInCount} / {table.assignedCount} คน
-        </span>
-        <span className="mt-1 text-[10px] text-white/75">
-          แถว {table.zone}
-        </span>
-      </div>
+        {/* Center Table */}
+        <div
+          className={`hidden min-h-[216px] flex-col items-center justify-center rounded-2xl border-2 px-3 py-5 text-center text-white shadow-md @xl:flex ${
+            allAssignedCheckedIn
+              ? "border-emerald-700 bg-gradient-to-b from-emerald-600 to-emerald-700"
+              : "border-[#253152] bg-gradient-to-b from-[#323b55] to-[#1e2436]"
+          }`}
+        >
+          <span className="text-[11px] font-bold tracking-wider text-white/75 uppercase">
+            โต๊ะ
+          </span>
+          <span className="mt-0.5 font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl font-bold tracking-tight">
+            {table.code}
+          </span>
+          <span className="mt-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tabular-nums">
+            {table.checkedInCount} / {table.assignedCount} คน
+          </span>
+        </div>
 
-      {/* Right side seats (4-6) */}
-      <div className="space-y-2.5">
-        {right.map((seat) => renderDetailedChairCard(seat, "right"))}
+        {/* Right side seats (4-6) */}
+        <div className="space-y-2.5">
+          {right.map((seat) => renderDetailedChairCard(seat, "right"))}
+        </div>
       </div>
     </div>
   );

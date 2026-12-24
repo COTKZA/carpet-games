@@ -330,6 +330,11 @@ export class GameGateway
   }
 
   private getErrorMessage(error: unknown, fallback: string) {
+    // ข้อผิดพลาดของฐานข้อมูลมีรายละเอียดภายใน เก็บลง log ไม่ส่งให้ผู้เล่น
+    if (error instanceof Error && error.name.startsWith('PrismaClient')) {
+      this.logger.error(error.message);
+      return fallback;
+    }
     if (error instanceof Error && error.message) {
       return error.message;
     }

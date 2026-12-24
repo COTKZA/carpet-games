@@ -80,7 +80,7 @@ function AdminContainer() {
           className={
             isLuckyDrawRoute
               ? "flex w-full flex-1 flex-col"
-              : "mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
+              : "mx-auto w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0"
           }
         >
           <Outlet context={outletContext} />
