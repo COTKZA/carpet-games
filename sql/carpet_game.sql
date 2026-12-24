@@ -2,8 +2,8 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: mysql:3306
--- Generation Time: Dec 24, 2026 at 09:12 AM
+-- Host: 192.168.30.212:3307
+-- Generation Time: Dec 24, 2026 at 10:12 AM
 -- Server version: 8.4.13
 -- PHP Version: 8.3.37
 
@@ -154,7 +154,8 @@ INSERT INTO `event_tables` (`id`, `code`, `zone`, `row_number`, `capacity`, `qr_
 (63, 'F8', 'F', 8, 6, 'GK90kktGATl8', '2026-12-21 06:33:17', '2026-12-21 06:33:17'),
 (64, 'F9', 'F', 9, 6, '_J7Kn_wMPVWD', '2026-12-21 06:33:17', '2026-12-21 06:33:17'),
 (65, 'F10', 'F', 10, 6, '2eUZbZqhe1jb', '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
-(66, 'F11', 'F', 11, 6, 'IatGNCDb1gKV', '2026-12-21 06:33:18', '2026-12-21 06:33:18');
+(66, 'F11', 'F', 11, 6, 'IatGNCDb1gKV', '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
+(70, '1', 'VIP', 1, 18, '5a14532ebc1c1a2f18', '2026-12-24 09:40:49', '2026-12-24 09:40:49');
 
 -- --------------------------------------------------------
 
@@ -398,7 +399,8 @@ CREATE TABLE `room_participants` (
 
 INSERT INTO `room_participants` (`id`, `room_id`, `user_id`, `score`, `correct_count`, `answered_count`, `current_streak`, `max_streak`, `previous_rank`, `final_rank`, `is_connected`, `joined_at`, `left_at`) VALUES
 (36, 9, 2, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-23 04:52:16', '2026-12-24 08:58:15'),
-(37, 9, 111, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-23 04:55:30', NULL);
+(37, 9, 111, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-23 04:55:30', NULL),
+(38, 9, 128, 0, 0, 0, 0, 0, NULL, NULL, 1, '2026-12-24 10:04:30', NULL);
 
 -- --------------------------------------------------------
 
@@ -817,7 +819,25 @@ INSERT INTO `table_seats` (`id`, `table_id`, `seat_no`, `user_id`, `checked_in_a
 (393, 66, 3, 398, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
 (394, 66, 4, 111, NULL, NULL, '2026-12-21 06:33:18', '2026-12-23 04:55:39'),
 (395, 66, 5, NULL, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
-(396, 66, 6, NULL, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18');
+(396, 66, 6, NULL, NULL, NULL, '2026-12-21 06:33:18', '2026-12-21 06:33:18'),
+(451, 70, 1, 24, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(452, 70, 2, 63, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(453, 70, 3, 537, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(454, 70, 4, 538, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(455, 70, 5, 539, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(456, 70, 6, 34, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(457, 70, 7, 303, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(458, 70, 8, 335, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(459, 70, 9, 9, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(460, 70, 10, 308, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(461, 70, 11, 1, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(462, 70, 12, 389, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(463, 70, 13, 469, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(464, 70, 14, 276, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(465, 70, 15, 286, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(466, 70, 16, 360, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(467, 70, 17, 141, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49'),
+(468, 70, 18, 272, NULL, NULL, '2026-12-24 09:40:49', '2026-12-24 09:40:49');
 
 -- --------------------------------------------------------
 
@@ -1375,7 +1395,11 @@ INSERT INTO `users` (`id`, `employee_id`, `name`, `department_id`, `role`, `crea
 (533, '6920042', 'ภานุวัฒน์ บุญเสริม', 23, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (534, '6920026', 'รัญชิดา เขตบำรุง', 25, 'user', '2026-12-02 04:24:08', '2026-12-02 04:24:08'),
 (535, '6920132', 'ธนากร ศิริวราดร', 4, 'user', '2026-12-21 06:33:09', '2026-12-21 06:33:09'),
-(536, '1234567', 'admin', 2, 'admin', '2026-12-21 09:50:05', '2026-12-21 09:50:05');
+(536, '1234567', 'admin', 2, 'admin', '2026-12-21 09:50:05', '2026-12-21 09:50:05'),
+(537, '0000001', 'Kevin John Roydhouse', NULL, 'user', '2026-12-24 09:39:18', '2026-12-24 09:39:18');
+INSERT INTO `users` (`id`, `employee_id`, `name`, `department_id`, `role`, `created_at`, `updated_at`) VALUES
+(538, '0000002', 'สุนทร ไกรตระกูล', NULL, 'user', '2026-12-24 09:39:18', '2026-12-24 09:52:08'),
+(539, '0000003', 'ดร. กฤษณา สุขบุญญสถิตย์', NULL, 'user', '2026-12-24 09:39:18', '2026-12-24 09:51:41');
 
 -- --------------------------------------------------------
 
@@ -1578,7 +1602,7 @@ ALTER TABLE `departments`
 -- AUTO_INCREMENT for table `event_tables`
 --
 ALTER TABLE `event_tables`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=70;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=71;
 
 --
 -- AUTO_INCREMENT for table `lucky_draws`
@@ -1626,19 +1650,19 @@ ALTER TABLE `rooms`
 -- AUTO_INCREMENT for table `room_participants`
 --
 ALTER TABLE `room_participants`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=38;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- AUTO_INCREMENT for table `table_seats`
 --
 ALTER TABLE `table_seats`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=451;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=469;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=537;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=543;
 
 --
 -- AUTO_INCREMENT for table `votes`
