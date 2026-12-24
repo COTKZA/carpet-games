@@ -254,6 +254,44 @@ describe('GameService', () => {
     ).rejects.toThrow('คุณได้ส่งคำตอบสำหรับข้อนี้ไปแล้ว');
   });
 
+  it('joins once when the same player enters the room twice at the same time', async () => {
+    const update = vi.fn().mockResolvedValue({ id: 10 });
+    const prisma = {
+      rooms: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 5,
+          status: 'open',
+          is_locked: false,
+          max_players: null,
+          _count: { participants: 0 },
+        }),
+      },
+      room_participants: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: vi.fn().mockRejectedValue({ code: 'P2002' }),
+        update,
+      },
+    } as unknown as PrismaService;
+    const svc = new GameService(prisma);
+    const lobby = { playerCount: 1 } as Awaited<
+      ReturnType<GameService['getLobbyState']>
+    >;
+    vi.spyOn(svc, 'getLobbyState').mockResolvedValue(lobby);
+
+    await expect(
+      svc.joinRoom('RM-101', {
+        id: 42,
+        role: 'user',
+      } as Parameters<GameService['joinRoom']>[1]),
+    ).resolves.toBe(lobby);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { room_id_user_id: { room_id: 5, user_id: 42 } },
+        data: { is_connected: true, left_at: null },
+      }),
+    );
+  });
+
   it('reveals correctCount and caps correctPlayers to top 20 sorted fastest-first', async () => {
     const participants = Array.from({ length: 25 }, (_, i) => ({
       id: i + 1,

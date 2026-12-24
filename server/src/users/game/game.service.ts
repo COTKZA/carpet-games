@@ -425,6 +425,28 @@ export class GameService {
     };
   }
 
+  private async upsertParticipant(
+    roomId: number,
+    userId: number,
+  ): Promise<{ id: number }> {
+    const where = { room_id_user_id: { room_id: roomId, user_id: userId } };
+    const update = { is_connected: true, left_at: null };
+    const select = { id: true };
+
+    try {
+      return await this.prisma.room_participants.upsert({
+        where,
+        update,
+        create: { room_id: roomId, user_id: userId, is_connected: true },
+        select,
+      });
+    } catch (error) {
+      // คนเดียวกันเข้าห้องพร้อมกัน (หลายแท็บหรือต่อเน็ตใหม่) อีกคำขอเพิ่มแถวไปก่อนแล้ว
+      if (!isPrismaUniqueConstraintError(error)) throw error;
+      return this.prisma.room_participants.update({ where, data: update, select });
+    }
+  }
+
   async joinRoom(rawCode: string, user: jwtUser): Promise<LobbyPayload> {
     const code = this.normalizeCode(rawCode);
 
@@ -477,24 +499,7 @@ export class GameService {
       }
     }
 
-    const upserted = await this.prisma.room_participants.upsert({
-      where: {
-        room_id_user_id: {
-          room_id: room.id,
-          user_id: user.id,
-        },
-      },
-      update: {
-        is_connected: true,
-        left_at: null,
-      },
-      create: {
-        room_id: room.id,
-        user_id: user.id,
-        is_connected: true,
-      },
-      select: { id: true },
-    });
+    const upserted = await this.upsertParticipant(room.id, user.id);
 
     const activeCache = this.activeQuestions.get(code);
     if (activeCache && user.role !== 'admin') {
