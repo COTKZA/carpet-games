@@ -8,3 +8,4 @@ import { UsersVoteModule } from './vote/vote.module.js';
   imports: [UsersRoomsModule, GameModule, UsersVoteModule, UsersSeatingModule],
 })
 export class UsersModule {}
+ 
