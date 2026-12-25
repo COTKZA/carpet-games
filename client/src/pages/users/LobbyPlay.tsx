@@ -1,63 +1,83 @@
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
 import LobbyContaniner from "@/layouts/users/LobbyContaniner";
-import { useUserRoomDetail } from "@/services/users/rooms.service";
+import {
+  useUserRoomDetail,
+  useUserRoomOlderPlayers,
+} from "@/services/users/rooms.service";
 import type { LobbyPlayer } from "@/types/users";
 import { getAvatarBg } from "@/utils/adminData";
 import { RefreshCw, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-
-const INITIAL_VISIBLE_OTHERS = 50;
-const LOAD_MORE_STEP = 50;
 
 const LobbyPlay = () => {
   const { user } = useAuth();
   const { code, lobby, isConnected, lastError } = useGameSession();
   const { data: roomDetail } = useUserRoomDetail(code, !lobby);
-  const [visibleOtherLimit, setVisibleOtherLimit] = useState(
-    INITIAL_VISIBLE_OTHERS,
-  );
+  // จุดเริ่มโหลดรายชื่อเก่า กำหนดเมื่อกด "ดูเพิ่มเติม" ครั้งแรก
+  const [olderBeforeId, setOlderBeforeId] = useState<number | null>(null);
+  const olderPlayers = useUserRoomOlderPlayers(code, olderBeforeId);
 
-  const players = useMemo(
-    () => lobby?.players ?? roomDetail?.players ?? [],
-    [lobby?.players, roomDetail?.players],
-  );
+  const players = lobby?.players ?? roomDetail?.players ?? [];
   const totalPlayerCount =
     lobby?.playerCount ?? roomDetail?.playerCount ?? players.length;
   const rounds = lobby?.room.rounds ?? roomDetail?.rounds ?? 0;
 
-  const { currentUserPlayer, visibleOtherPlayers, totalOtherPlayers } =
-    useMemo(() => {
-      let mine: LobbyPlayer | null = null;
-      const others: LobbyPlayer[] = [];
-
-      for (const player of players) {
-        if (player.userId === user?.id || player.isCurrentUser) {
-          mine = player;
-        } else {
-          others.push(player);
+  // ห้องส่งมาเฉพาะคนที่เข้าล่าสุด คนที่เข้าก่อนหน้านั้นจึงใช้ข้อมูลบัญชีของตัวเอง
+  const currentUserPlayer: LobbyPlayer | null =
+    players.find(
+      (player) => player.userId === user?.id || player.isCurrentUser,
+    ) ??
+    (lobby && user
+      ? {
+          id: 0,
+          userId: user.id,
+          employeeId: user.employee_id,
+          name: user.name,
+          department: user.department,
+          role: user.role,
+          isConnected,
         }
-      }
+      : null);
 
-      const latestOthers =
-        others.length > visibleOtherLimit
-          ? others.slice(-visibleOtherLimit).reverse()
-          : [...others].reverse();
-
-      return {
-        currentUserPlayer: mine,
-        visibleOtherPlayers: latestOthers,
-        totalOtherPlayers: others.length,
-      };
-    }, [players, user?.id, visibleOtherLimit]);
+  const othersById = new Map<number, LobbyPlayer>();
+  for (const player of [
+    ...[...players].reverse(),
+    ...(olderPlayers.data?.pages.flatMap((page) => page.players) ?? []),
+  ]) {
+    if (
+      player.userId !== currentUserPlayer?.userId &&
+      !othersById.has(player.userId)
+    ) {
+      othersById.set(player.userId, player);
+    }
+  }
+  const visibleOtherPlayers = [...othersById.values()];
 
   const displayedCount =
     (currentUserPlayer ? 1 : 0) + visibleOtherPlayers.length;
   const hiddenCount = Math.max(0, totalPlayerCount - displayedCount);
+  const oldestLiveId =
+    players.length > 0 ? Math.min(...players.map((player) => player.id)) : null;
+  const canLoadMore =
+    olderPlayers.hasNextPage ||
+    olderPlayers.isError ||
+    olderBeforeId !== oldestLiveId;
+
+  const handleLoadMore = () => {
+    if (olderPlayers.hasNextPage) {
+      void olderPlayers.fetchNextPage();
+    } else if (olderPlayers.isError) {
+      void olderPlayers.refetch();
+    } else {
+      // ครั้งแรก หรือมีคนเข้าใหม่จนรายชื่อสดเลื่อนพ้นช่วงที่เคยโหลดไว้
+      setOlderBeforeId(oldestLiveId);
+    }
+  };
+
   // เข้าห้องไม่สำเร็จ ต่างจากข้อผิดพลาดชั่วคราวหลังเข้าห้องแล้ว
   const isJoinRejected = Boolean(lastError) && !lobby;
-  const canLoadMoreLocal = totalOtherPlayers > visibleOtherPlayers.length;
 
   return (
     <LobbyContaniner>
@@ -152,7 +172,7 @@ const LobbyPlay = () => {
               </div>
             )}
 
-            {/* Other Players (Capped to 50 Latest by Default) */}
+            {/* Other Players (latest first, older ones load on demand) */}
             {visibleOtherPlayers.length > 0 && (
               <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
                 {visibleOtherPlayers.map((player) => {
@@ -193,15 +213,18 @@ const LobbyPlay = () => {
                 <span className="rounded-full border border-white/20 bg-[#1e2436]/85 px-4 py-1.5 text-xs font-bold text-white/90 tabular-nums">
                   + อีก {hiddenCount.toLocaleString()} คนในห้อง
                 </span>
-                {canLoadMoreLocal && (
+                {canLoadMore && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setVisibleOtherLimit((prev) => prev + LOAD_MORE_STEP)
-                    }
-                    className="min-h-11 cursor-pointer rounded-full border border-white/30 bg-white/15 px-5 text-sm font-bold text-white transition hover:bg-white/25"
+                    onClick={handleLoadMore}
+                    disabled={olderPlayers.isFetching}
+                    className="min-h-11 cursor-pointer rounded-full border border-white/30 bg-white/15 px-5 text-sm font-bold text-white transition hover:bg-white/25 disabled:cursor-wait disabled:opacity-60"
                   >
-                    ดูเพิ่มเติม (+{LOAD_MORE_STEP})
+                    {olderPlayers.isFetching
+                      ? "กำลังโหลด..."
+                      : olderPlayers.isError
+                        ? "โหลดไม่สำเร็จ ลองอีกครั้ง"
+                        : "ดูเพิ่มเติม"}
                   </button>
                 )}
               </div>

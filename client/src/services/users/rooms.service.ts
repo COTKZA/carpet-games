@@ -2,11 +2,12 @@ import { api } from "@/lib/api";
 import type { RoomJoinQr } from "@/types/admin";
 import type {
   LeaderboardResponse,
+  LobbyPlayersPage,
   RoomDetailResponse,
   RoomResultResponse,
   UserGameRoom,
 } from "@/types/users";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 export const USER_ROOMS_KEY = ["users", "rooms"] as const;
 
@@ -24,11 +25,24 @@ export const getUserRoomDetail = async (
   return res.data.data;
 };
 
+export const getUserRoomPlayers = async (
+  code: string,
+  beforeId: number,
+): Promise<LobbyPlayersPage> => {
+  const res = await api.get<{ data: LobbyPlayersPage }>(
+    `/users/rooms/${encodeURIComponent(code)}/players`,
+    { params: { beforeId } },
+  );
+  return res.data.data;
+};
+
 export const getUserRoomLeaderboard = async (
   code: string,
+  offset = 0,
 ): Promise<LeaderboardResponse> => {
   const res = await api.get<{ data: LeaderboardResponse }>(
     `/users/rooms/${encodeURIComponent(code)}/leaderboard`,
+    { params: { offset } },
   );
   return res.data.data;
 };
@@ -68,10 +82,29 @@ export const useUserRoomDetail = (code?: string, enabled = true) => {
   });
 };
 
-export const useUserRoomLeaderboard = (code?: string, enabled = true) => {
+/** ผู้เล่นที่เข้าห้องก่อน beforeId โหลดเมื่อผู้ใช้กดดูเพิ่มเท่านั้น */
+export const useUserRoomOlderPlayers = (
+  code: string,
+  beforeId: number | null,
+) => {
+  return useInfiniteQuery({
+    queryKey: [...USER_ROOMS_KEY, "players", code, beforeId],
+    queryFn: ({ pageParam }) => getUserRoomPlayers(code, pageParam),
+    initialPageParam: beforeId ?? 0,
+    getNextPageParam: (lastPage) => lastPage.nextBeforeId,
+    enabled: beforeId !== null,
+  });
+};
+
+/** round แยก cache ของแต่ละข้อ เพราะอันดับเปลี่ยนทุกข้อ */
+export const useUserRoomLeaderboard = (
+  code?: string,
+  enabled = true,
+  { offset = 0, round = 0 }: { offset?: number; round?: number } = {},
+) => {
   return useQuery({
-    queryKey: [...USER_ROOMS_KEY, "leaderboard", code ?? ""],
-    queryFn: () => getUserRoomLeaderboard(code!),
+    queryKey: [...USER_ROOMS_KEY, "leaderboard", code ?? "", offset, round],
+    queryFn: () => getUserRoomLeaderboard(code!, offset),
     enabled: Boolean(code) && enabled,
   });
 };

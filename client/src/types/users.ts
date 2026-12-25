@@ -64,6 +64,12 @@ export interface LobbySocketPayload {
   players: LobbyPlayer[];
 }
 
+export interface LobbyPlayersPage {
+  /** เรียงจากเข้าห้องล่าสุด */
+  players: LobbyPlayer[];
+  nextBeforeId: number | null;
+}
+
 export interface LiveQuestionChoice {
   id: number;
   choiceIndex: number;
@@ -153,11 +159,19 @@ export interface ScoreboardPayload {
   roomTitle: string;
   questionNumber: number;
   totalQuestions: number;
+  totalPlayers: number;
+  /** เฉพาะอันดับต้น ๆ อันดับที่เหลือโหลดผ่าน API */
   leaderboard: LeaderboardEntry[];
   hasNextQuestion: boolean;
   countdownSec?: number;
   autoAdvanceAt?: string;
   serverNow?: string;
+}
+
+export interface MyRankPayload {
+  code: string;
+  questionNumber: number;
+  entry: LeaderboardEntry | null;
 }
 
 export interface LeaderboardResponse {
@@ -170,7 +184,9 @@ export interface LeaderboardResponse {
     totalQuestions: number;
     hasNextQuestion: boolean;
   };
+  totalPlayers: number;
   players: LeaderboardEntry[];
+  myEntry: LeaderboardEntry | null;
 }
 
 export interface PodiumWinner {
@@ -215,7 +231,7 @@ export interface GameFinishedResultPayload {
 export interface GameFinishedPayload {
   code: string;
   result?: GameFinishedResultPayload;
-  /** อันดับสุดท้ายของทุกคน ส่งมาเฉพาะเมื่อแอดมินจบเกมก่อนครบทุกข้อ */
+  /** อันดับสุดท้าย ส่งมาเฉพาะเมื่อแอดมินจบเกมก่อนครบทุกข้อ */
   scoreboard?: ScoreboardPayload;
 }
 

@@ -162,7 +162,7 @@ describe('GameGateway', () => {
     expect(roomEmit).not.toHaveBeenCalled();
 
     // After throttle window, room-wide lobby:updated fires ONCE with latest payload
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(1000);
     expect(roomEmit).toHaveBeenCalledTimes(1);
     expect(roomEmit).toHaveBeenCalledWith(
       'lobby:updated',
@@ -550,6 +550,50 @@ describe('GameGateway', () => {
       expect(roomEmit).toHaveBeenCalledWith('game:finished', endedGame);
       await vi.advanceTimersByTimeAsync(30_000);
       expect(finishQuestion).not.toHaveBeenCalled();
+      gateway.onModuleDestroy();
+    });
+
+    it('sends the top 50 to everyone and each player their own rank', async () => {
+      const leaderboard = Array.from({ length: 60 }, (_, i) => ({
+        userId: i + 1,
+        rank: i + 1,
+      }));
+      const { gateway, roomEmit, buildClient } = setup({
+        endGame: vi.fn().mockResolvedValue({
+          ...endedGame,
+          scoreboard: {
+            code: 'RM-101',
+            questionNumber: 2,
+            totalPlayers: 60,
+            leaderboard,
+          },
+        }),
+      });
+      const socketOf = (id: number) => ({
+        data: { user: { id } },
+        emit: vi.fn(),
+      });
+      const [last, outsider] = [socketOf(60), socketOf(999)];
+      Object.assign(gateway.server, {
+        in: () => ({ fetchSockets: () => Promise.resolve([last, outsider]) }),
+      });
+
+      await gateway.handleEndGame(buildClient('admin'), { code: 'RM-101' });
+
+      const [, payload] = roomEmit.mock.calls.find(
+        ([event]) => event === 'game:finished',
+      )!;
+      expect(payload.scoreboard.leaderboard).toHaveLength(50);
+      expect(payload.scoreboard.totalPlayers).toBe(60);
+      expect(last.emit).toHaveBeenCalledWith('game:my_rank', {
+        code: 'RM-101',
+        questionNumber: 2,
+        entry: leaderboard[59],
+      });
+      expect(outsider.emit).toHaveBeenCalledWith(
+        'game:my_rank',
+        expect.objectContaining({ entry: null }),
+      );
       gateway.onModuleDestroy();
     });
 

@@ -13,6 +13,7 @@ import {
 import type { Server, Socket } from 'socket.io';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PLAYER_LIST_LIMIT } from '../shared/participants.js';
 import { RoomActionDto } from './dto/room-action.dto.js';
 import { SubmitAnswerDto } from './dto/submit-answer.dto.js';
 import {
@@ -35,7 +36,7 @@ type RoomPhase = 'lobby' | 'question' | 'reveal' | 'scoreboard' | 'finished';
 const ROOMS_LIST_CHANNEL = 'rooms:list';
 const ADMIN_PRESENCE_CHANNEL = 'admin:presence';
 const USER_CACHE_TTL_MS = 60_000;
-const LOBBY_BROADCAST_INTERVAL_MS = 350;
+const LOBBY_BROADCAST_INTERVAL_MS = 1000;
 const ANSWERS_COUNT_INTERVAL_MS = 250;
 const GLOBAL_BROADCAST_INTERVAL_MS = 500;
 const SCOREBOARD_COUNTDOWN_SEC = 5;
@@ -44,6 +45,22 @@ interface AnswersCountPayload {
   questionId: number;
   answersCount: number;
   totalPlayers: number;
+}
+
+/** กระดานคะแนนที่ส่งให้ทุกคนมีแค่อันดับต้น ๆ อันดับของแต่ละคนส่งแยกทาง game:my_rank */
+function toPublicScoreboard(scoreboard: ScoreboardPayload): ScoreboardPayload {
+  return {
+    ...scoreboard,
+    leaderboard: scoreboard.leaderboard.slice(0, PLAYER_LIST_LIMIT),
+  };
+}
+
+function toMyRankPayload(scoreboard: ScoreboardPayload, userId?: number) {
+  return {
+    code: scoreboard.code,
+    questionNumber: scoreboard.questionNumber,
+    entry: scoreboard.leaderboard.find((e) => e.userId === userId) ?? null,
+  };
 }
 
 function extractCookie(
@@ -311,6 +328,34 @@ export class GameGateway
     }
   }
 
+  private async emitPersonalRanks(
+    rawCode: string,
+    scoreboard: ScoreboardPayload,
+  ) {
+    if (scoreboard.leaderboard.length === 0) return;
+
+    try {
+      const { code, questionNumber } = scoreboard;
+      const entries = new Map(scoreboard.leaderboard.map((e) => [e.userId, e]));
+      const sockets = await this.server
+        .in(this.roomChannel(rawCode))
+        .fetchSockets();
+      for (const socket of sockets) {
+        const userId = (socket.data as AuthenticatedSocket['data']).user?.id;
+        if (userId === undefined) continue;
+        socket.emit('game:my_rank', {
+          code,
+          questionNumber,
+          entry: entries.get(userId) ?? null,
+        });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Failed to send personal ranks in ${rawCode}: ${this.getErrorMessage(error, 'unknown')}`,
+      );
+    }
+  }
+
   private scheduleAnswersCountBroadcast(
     rawCode: string,
     payload: AnswersCountPayload,
@@ -549,9 +594,19 @@ export class GameGateway
 
       if (lobbyState.room.status === 'finished') {
         this.roomPhases.set(code, 'finished');
+        const finished = this.lastFinishedResults.get(code);
+        if (finished?.scoreboard) {
+          client.emit(
+            'game:my_rank',
+            toMyRankPayload(finished.scoreboard, user.id),
+          );
+        }
         client.emit('game:finished', {
           code,
-          ...this.lastFinishedResults.get(code),
+          ...finished,
+          ...(finished?.scoreboard && {
+            scoreboard: toPublicScoreboard(finished.scoreboard),
+          }),
         });
         return;
       }
@@ -578,8 +633,9 @@ export class GameGateway
         if (phase === 'scoreboard') {
           const scoreboard = this.lastScoreboards.get(code);
           if (scoreboard) {
+            client.emit('game:my_rank', toMyRankPayload(scoreboard, user.id));
             client.emit('game:scoreboard', {
-              ...scoreboard,
+              ...toPublicScoreboard(scoreboard),
               serverNow: new Date().toISOString(),
             });
             return;
@@ -804,6 +860,7 @@ export class GameGateway
         roomTitle: ended.roomTitle,
         questionNumber: ended.questionNumber,
         totalQuestions: ended.totalQuestions,
+        totalPlayers: ended.totalPlayers,
         leaderboard: ended.leaderboard,
         hasNextQuestion: ended.hasNextQuestion,
         countdownSec: SCOREBOARD_COUNTDOWN_SEC,
@@ -816,9 +873,10 @@ export class GameGateway
 
       this.server
         .to(this.roomChannel(code))
-        .emit('game:scoreboard', scoreboard);
+        .emit('game:scoreboard', toPublicScoreboard(scoreboard));
 
       this.scheduleScoreboardTimer(code, ended.questionNumber);
+      await this.emitPersonalRanks(code, scoreboard);
     } catch (error) {
       this.logger.error(
         `Error finishing question in ${code}: ${this.getErrorMessage(error, 'unknown')}`,
@@ -850,9 +908,10 @@ export class GameGateway
 
     this.roomPhases.set(code, 'scoreboard');
     this.server.to(this.roomChannel(code)).emit('game:scoreboard', {
-      ...scoreboard,
+      ...toPublicScoreboard(scoreboard),
       serverNow: new Date().toISOString(),
     });
+    void this.emitPersonalRanks(code, scoreboard);
   }
 
   @SubscribeMessage('game:start')
@@ -1003,9 +1062,13 @@ export class GameGateway
       this.roomPhases.set(code, 'finished');
       this.lastFinishedResults.set(code, { result, scoreboard });
 
-      this.server
-        .to(this.roomChannel(code))
-        .emit('game:finished', { code, result, scoreboard });
+      // ส่งอันดับส่วนตัวก่อน หน้าสรุปผลจะได้มีผลของตัวเองพร้อมแสดงทันที
+      await this.emitPersonalRanks(code, scoreboard);
+      this.server.to(this.roomChannel(code)).emit('game:finished', {
+        code,
+        result,
+        scoreboard: toPublicScoreboard(scoreboard),
+      });
       this.broadcastRoomsUpdated();
     } catch (error) {
       client.emit('room:error', {

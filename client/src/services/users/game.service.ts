@@ -10,6 +10,7 @@ import type {
   GameSessionPhase,
   LiveQuestionPayload,
   LobbySocketPayload,
+  MyRankPayload,
   QuestionEndedPayload,
   ScoreboardPayload,
 } from "@/types/users";
@@ -73,6 +74,7 @@ export interface GameSocketState {
   pendingChoiceId: number | null;
   questionEnded: QuestionEndedPayload | null;
   scoreboard: ScoreboardPayload | null;
+  myRank: MyRankPayload | null;
   scoreboardTimeLeft: number | null;
   isAdvancing: boolean;
   isEndingGame: boolean;
@@ -114,6 +116,7 @@ export function useGameRoomSocket(
   const [questionEnded, setQuestionEnded] =
     useState<QuestionEndedPayload | null>(null);
   const [scoreboard, setScoreboard] = useState<ScoreboardPayload | null>(null);
+  const [myRank, setMyRank] = useState<MyRankPayload | null>(null);
   const [scoreboardTimeLeft, setScoreboardTimeLeft] = useState<number | null>(
     null,
   );
@@ -274,6 +277,7 @@ export function useGameRoomSocket(
     socket.on("game:answers_count", handleAnswersCount);
     socket.on("game:question_ended", handleQuestionEnded);
     socket.on("game:scoreboard", handleScoreboard);
+    socket.on("game:my_rank", setMyRank);
     socket.on("game:finished", handleFinished);
     socket.on("room:error", handleRoomError);
 
@@ -292,6 +296,7 @@ export function useGameRoomSocket(
       socket.off("game:answers_count", handleAnswersCount);
       socket.off("game:question_ended", handleQuestionEnded);
       socket.off("game:scoreboard", handleScoreboard);
+      socket.off("game:my_rank", setMyRank);
       socket.off("game:finished", handleFinished);
       socket.off("room:error", handleRoomError);
     };
@@ -420,6 +425,7 @@ export function useGameRoomSocket(
     pendingChoiceId,
     questionEnded,
     scoreboard,
+    myRank,
     scoreboardTimeLeft,
     isAdvancing,
     isEndingGame,
