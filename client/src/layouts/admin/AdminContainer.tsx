@@ -1,4 +1,4 @@
-import CreateRoomModal from "@/components/layout/admin/CreateRoomModal";
+import RoomFormModal from "@/components/admin/rooms/RoomFormModal";
 import Sidebar from "@/components/layout/admin/Sidebar";
 import Topbar from "@/components/layout/admin/Topbar";
 import { useAdminQuizzes } from "@/services/admin/quizzes.service";
@@ -88,14 +88,14 @@ function AdminContainer() {
       </div>
 
       {isCreateModalOpen && (
-        <CreateRoomModal
+        <RoomFormModal
           quizSets={quizSets}
           initialQuizSetId={presetQuizSetId}
           onClose={() => {
             setIsCreateModalOpen(false);
             setPresetQuizSetId(undefined);
           }}
-          onCreated={() => {
+          onSaved={() => {
             setIsCreateModalOpen(false);
             setPresetQuizSetId(undefined);
             void navigate("/admin/rooms");

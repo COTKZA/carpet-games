@@ -274,78 +274,73 @@ const Vote = () => {
         )}
       </section>
 
-      {/* Confirm Vote Modal */}
+      {/* Confirm Vote Modal: แสดงเต็มรูปไม่ถูกครอบ ในขนาดที่สมดุลกับข้อความ
+          มือถือแนวตั้งเป็นแผ่นชิดขอบล่าง แท็บเล็ตแนวตั้งเป็นการ์ดกลางจอ
+          จอแนวนอน (beside) วางรูปไว้ข้างแผง และขยายตามขนาดจอ
+          --panel คือความกว้างแผงเมื่อวางข้างรูป */}
       {confirmCandidate && (
         <ModalPortal>
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-vote-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            aria-describedby="confirm-vote-notice"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs [--panel:clamp(15rem,26vw,26rem)] sm:items-center sm:p-6 beside:items-center beside:p-3"
           >
-            <div className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#e8ebf4] py-2.5 pr-3 pl-5">
+            <div className="grid max-h-[92dvh] w-full grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-[#1e2436] p-4 text-white shadow-2xl transition duration-300 ease-out motion-reduce:transition-none sm:max-h-full sm:max-w-xl sm:rounded-2xl sm:p-5 lg:max-w-2xl lg:p-6 beside:max-h-full beside:w-auto beside:max-w-full beside:grid-cols-[auto_var(--panel)] beside:grid-rows-[auto_1fr] beside:gap-x-5 beside:rounded-2xl short:p-4 starting:translate-y-8 starting:opacity-0 sm:starting:translate-y-0 sm:starting:scale-95">
+              <div className="flex items-center justify-between gap-2 beside:col-start-2">
                 <h2
                   id="confirm-vote-title"
-                  className="text-lg font-bold text-[#1f2433]"
+                  className="text-xl font-bold text-balance text-white sm:text-2xl lg:text-xl xl:text-2xl 2xl:text-3xl short:text-lg"
                 >
-                  ยืนยันการโหวต
+                  ยืนยันโหวตหมายเลข {confirmCandidate.orderNo}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setConfirmCandidate(null)}
-                  disabled={castVoteMutation.isPending}
+                  disabled={isVoting}
                   aria-label="ปิดหน้าต่าง"
-                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[#667085] transition hover:bg-[#f0f3fa] hover:text-[#1f2433]"
+                  className="-mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <X aria-hidden="true" className="h-4 w-4" />
+                  <X aria-hidden="true" className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="p-5">
-                <div className="flex items-center gap-4 rounded-xl border border-[#e8ebf4] bg-[#f8f9fc] p-3">
-                  <img
-                    src={resolveVoteImageUrl(confirmCandidate.imageUrl)}
-                    alt={`หมายเลข ${confirmCandidate.orderNo}`}
-                    className="h-24 w-24 shrink-0 rounded-xl object-cover shadow-sm"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#667085]">
-                      คุณกำลังจะโหวตให้
-                    </p>
-                    <p className="text-xl font-bold text-[#1f2433]">
-                      หมายเลข {confirmCandidate.orderNo}
-                    </p>
-                  </div>
-                </div>
+              <img
+                src={resolveVoteImageUrl(confirmCandidate.imageUrl)}
+                alt={`หมายเลข ${confirmCandidate.orderNo}`}
+                className="max-h-[min(46dvh,26rem)] min-h-32 max-w-full self-center justify-self-center rounded-xl object-contain sm:max-h-[min(50dvh,36rem)] beside:col-start-1 beside:row-span-2 beside:row-start-1 beside:max-h-[min(56dvh,44rem)] beside:max-w-[min(100vw-var(--panel)-6rem,40vw,52rem)] short:beside:max-h-[calc(100dvh-3.5rem)]"
+              />
 
-                <p className="mt-4 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-900">
+              <div className="beside:col-start-2 beside:self-end">
+                <p
+                  id="confirm-vote-notice"
+                  className="text-sm text-[#f3e6c8] lg:text-base short:text-sm"
+                >
                   สามารถโหวตได้เพียง 1 ครั้งต่อ 1 บัญชีเท่านั้น
                   เมื่อยืนยันแล้วจะไม่สามารถเปลี่ยนแปลงหรือโหวตซ้ำได้
                 </p>
 
-                <div className="mt-5 flex items-center justify-end gap-2.5">
+                <div className="mt-4 flex items-center gap-2.5 pb-1">
                   <button
                     type="button"
                     onClick={() => setConfirmCandidate(null)}
-                    disabled={castVoteMutation.isPending}
-                    className="min-h-11 flex-1 cursor-pointer rounded-xl border border-[#d6dce8] px-4 text-sm font-bold text-[#475375] transition hover:bg-[#f4f6fb] sm:flex-none"
+                    disabled={isVoting}
+                    className="min-h-12 shrink-0 cursor-pointer rounded-xl border border-white/30 px-3 text-sm font-bold whitespace-nowrap text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 short:px-3"
                   >
                     ยกเลิก
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmVote}
-                    disabled={castVoteMutation.isPending}
-                    className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#323b55] px-5 text-sm font-bold text-white shadow-[0_4px_0_#1c2233] transition hover:bg-[#272f45] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+                    disabled={isVoting}
+                    className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#d4c5a3] px-3 text-base font-bold whitespace-nowrap text-[#1e2436] shadow-[0_4px_0_#a89772] transition hover:bg-[#f3e6c8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-0.5 active:shadow-[0_2px_0_#a89772] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Heart
                       aria-hidden="true"
-                      className="h-4 w-4 fill-current"
+                      className="h-5 w-5 fill-current"
                     />
-                    <span>
-                      {castVoteMutation.isPending ? "กำลังบันทึก..." : "ยืนยันโหวต"}
-                    </span>
+                    <span>{isVoting ? "กำลังบันทึก..." : "ยืนยันโหวต"}</span>
                   </button>
                 </div>
               </div>

@@ -148,4 +148,123 @@ describe('AdminRoomsService', () => {
       service.generateJoinQr(1, 'javascript:alert(1)'),
     ).rejects.toThrow(BadRequestException);
   });
+
+  describe('update', () => {
+    const autoDescription = (title: string) =>
+      `แข่งขันตอบคำถามจากชุด "${title}" ร่วมสนุกและชิงคะแนนโบนัสความไว`;
+
+    function setup(
+      existing: Record<string, unknown> | null,
+      options: { quizSet?: { title: string } | null; count?: number } = {},
+    ) {
+      const room = existing && {
+        id: 1,
+        code: 'RM-101',
+        title: 'ห้องเดิม',
+        description: autoDescription('ชุดเดิม'),
+        quiz_set_id: 1,
+        max_players: 50,
+        time_per_question: 20,
+        status: 'open',
+        is_locked: false,
+        cover_theme: 'navy',
+        icon: 'sparkles',
+        created_at: new Date('2026-12-04T03:00:00.000Z'),
+        quiz_set: {
+          title: 'ชุดเดิม',
+          default_time_sec: 20,
+          _count: { questions: 5 },
+        },
+        _count: { participants: 0 },
+        ...existing,
+      };
+      const updateMany = vi
+        .fn()
+        .mockResolvedValue({ count: options.count ?? 1 });
+      const findFirst = vi.fn().mockResolvedValue(options.quizSet ?? null);
+      const broadcastRoomsUpdated = vi.fn();
+      const broadcastLobbyState = vi.fn().mockResolvedValue(undefined);
+      const service = new AdminRoomsService(
+        {
+          rooms: { findUnique: vi.fn().mockResolvedValue(room), updateMany },
+          quiz_sets: { findFirst },
+        } as unknown as PrismaService,
+        { broadcastRoomsUpdated, broadcastLobbyState } as unknown as GameGateway,
+      );
+      return {
+        service,
+        updateMany,
+        findFirst,
+        broadcastRoomsUpdated,
+        broadcastLobbyState,
+      };
+    }
+
+    it('changes the quiz set, refreshes the generated description and notifies the lobby', async () => {
+      const ctx = setup({}, { quizSet: { title: 'ชุดใหม่' } });
+
+      await ctx.service.update(1, { quizSetId: 2 });
+
+      expect(ctx.updateMany).toHaveBeenCalledWith({
+        where: { id: 1, status: { in: ['upcoming', 'open'] } },
+        data: {
+          title: 'ห้องเดิม',
+          description: autoDescription('ชุดใหม่'),
+          quiz_set_id: 2,
+          max_players: 50,
+          time_per_question: 20,
+          cover_theme: 'navy',
+          icon: 'sparkles',
+        },
+      });
+      expect(ctx.broadcastRoomsUpdated).toHaveBeenCalledTimes(1);
+      expect(ctx.broadcastLobbyState).toHaveBeenCalledWith('RM-101');
+    });
+
+    it('keeps a description the admin wrote and allows unlimited players', async () => {
+      const ctx = setup(
+        { description: 'กติกาพิเศษ' },
+        { quizSet: { title: 'ชุดใหม่' } },
+      );
+
+      await ctx.service.update(1, { quizSetId: 2, maxPlayers: null });
+
+      expect(ctx.updateMany.mock.calls[0][0].data).toMatchObject({
+        description: 'กติกาพิเศษ',
+        max_players: null,
+      });
+    });
+
+    it.each(['playing', 'finished'])('rejects a %s room', async (status) => {
+      const ctx = setup({ status });
+
+      await expect(ctx.service.update(1, { title: 'ใหม่' })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(ctx.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the game starts while the admin is editing', async () => {
+      const ctx = setup({}, { count: 0 });
+
+      await expect(ctx.service.update(1, { title: 'ใหม่' })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(ctx.broadcastRoomsUpdated).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown room, an unknown quiz set, and a limit below the current players', async () => {
+      await expect(setup(null).service.update(404, {})).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(
+        setup({}).service.update(1, { quizSetId: 999 }),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        setup({ _count: { participants: 12 } }).service.update(1, {
+          maxPlayers: 10,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
 });

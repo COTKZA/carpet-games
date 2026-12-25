@@ -1,4 +1,5 @@
 import DeleteRoomModal from "@/components/admin/rooms/DeleteRoomModal";
+import RoomFormModal from "@/components/admin/rooms/RoomFormModal";
 import RoomQrModal from "@/components/admin/rooms/RoomQrModal";
 import Pagination from "@/components/common/Pagination";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -8,6 +9,7 @@ import { formatThaiDateTime, STATUS_BADGE } from "@/utils/adminData";
 import {
   ExternalLink,
   Lock,
+  Pencil,
   Play,
   Plus,
   QrCode,
@@ -22,6 +24,7 @@ import { Link, useOutletContext } from "react-router";
 const Rooms = () => {
   const {
     rooms: allRoomsSummary,
+    quizSets,
     openCreateModal,
     toggleRoomOpenStatus,
     isTogglingRoom,
@@ -33,6 +36,7 @@ const Rooms = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [deletingRoom, setDeletingRoom] = useState<AdminRoom | null>(null);
+  const [editingRoom, setEditingRoom] = useState<AdminRoom | null>(null);
   const [qrRoom, setQrRoom] = useState<AdminRoom | null>(null);
 
   const {
@@ -83,7 +87,7 @@ const Rooms = () => {
             จัดการห้องเล่นเกม
           </h1>
           <p className="mt-0.5 text-xs font-medium text-[#5c5c6b] sm:text-sm">
-            สร้างห้อง เปิด-ปิดสถานะ และควบคุมห้องกิจกรรมทั้งหมด (สิทธิ์เฉพาะแอดมิน)
+            สร้างและแก้ไขห้อง เปิด-ปิดสถานะ และควบคุมห้องกิจกรรมทั้งหมด (สิทธิ์เฉพาะแอดมิน)
           </p>
         </div>
 
@@ -191,7 +195,7 @@ const Rooms = () => {
               {!isLoading &&
                 rooms.map((room) => {
                   const status = STATUS_BADGE[room.status];
-                  const canToggle =
+                  const isBeforeGame =
                     room.status === "open" || room.status === "upcoming";
 
                   return (
@@ -272,7 +276,22 @@ const Rooms = () => {
                             </button>
                           )}
 
-                          {canToggle && (
+                          {isBeforeGame && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingRoom(room)}
+                              aria-label={`แก้ไขห้อง ${room.title}`}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#d3d9e8] bg-white px-3 py-1.5 text-xs font-bold text-[#323b55] transition hover:bg-[#f0f3fa]"
+                            >
+                              <Pencil
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                              />
+                              <span>แก้ไข</span>
+                            </button>
+                          )}
+
+                          {isBeforeGame && (
                             <button
                               type="button"
                               disabled={isTogglingRoom}
@@ -345,6 +364,15 @@ const Rooms = () => {
               setPage((prev) => Math.max(1, prev - 1));
             }
           }}
+        />
+      )}
+
+      {editingRoom && (
+        <RoomFormModal
+          room={editingRoom}
+          quizSets={quizSets}
+          onClose={() => setEditingRoom(null)}
+          onSaved={() => setEditingRoom(null)}
         />
       )}
 

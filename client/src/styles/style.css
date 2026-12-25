@@ -3,6 +3,9 @@
 /* จอเตี้ย เช่น มือถือแนวนอน ซึ่งความกว้างอาจถึง md แต่ความสูงไม่พอ */
 @custom-variant short (@media (max-height: 520px));
 
+/* จอแนวนอนที่กว้างพอวางรูปกับแผงปุ่มไว้ข้างกัน ตั้งแต่มือถือแนวนอนถึงจอใหญ่ */
+@custom-variant beside (@media (orientation: landscape) and (min-width: 480px));
+
 /* ==========================================================================
    Scoped Weave-of-Luck Atelier Theme Tokens & Utilities (Admin Lucky Draw)
    Scoped under .lucky-atelier-scope so other Carpet Games admin pages keep

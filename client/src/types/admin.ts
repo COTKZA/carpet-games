@@ -38,6 +38,8 @@ export interface CreateAdminRoomPayload {
   icon?: RoomIcon;
 }
 
+export type UpdateAdminRoomPayload = Omit<CreateAdminRoomPayload, "status">;
+
 export interface QuizQuestion {
   id: number;
   text: string;
