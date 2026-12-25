@@ -296,6 +296,21 @@ export class GameGateway
     }
   }
 
+  /** ส่งข้อมูลห้องล่าสุดให้คนที่อยู่ในล็อบบี้ หลังแอดมินแก้ไขห้อง */
+  async broadcastLobbyState(rawCode: string) {
+    const code = this.gameService.normalizeCode(rawCode);
+    try {
+      this.flushLobbyBroadcast(
+        code,
+        await this.gameService.getLobbyState(code),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to broadcast lobby ${code}: ${this.getErrorMessage(error, 'unknown')}`,
+      );
+    }
+  }
+
   private scheduleAnswersCountBroadcast(
     rawCode: string,
     payload: AnswersCountPayload,

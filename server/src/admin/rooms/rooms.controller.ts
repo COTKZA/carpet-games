@@ -17,6 +17,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
 import { CreateRoomDto } from './dto/create-room.dto.js';
+import { UpdateRoomDto } from './dto/update-room.dto.js';
 import { UpdateRoomStatusDto } from './dto/update-room-status.dto.js';
 import { AdminRoomsService } from './rooms.service.js';
 
@@ -61,6 +62,11 @@ export class AdminRoomsController {
     @Req() req: Request & { user: jwtUser },
   ) {
     return this.roomsService.create(dto, req.user.id);
+  }
+
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateRoomDto) {
+    return this.roomsService.update(id, dto);
   }
 
   @Patch(':id/status')

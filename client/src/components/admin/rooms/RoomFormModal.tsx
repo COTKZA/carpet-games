@@ -1,17 +1,35 @@
-import { useCreateAdminRoom } from "@/services/admin/rooms.service";
-import type { QuizSet, RoomCoverTheme, RoomIcon } from "@/types/admin";
+import {
+  useCreateAdminRoom,
+  useUpdateAdminRoom,
+} from "@/services/admin/rooms.service";
+import type {
+  AdminRoom,
+  QuizSet,
+  RoomCoverTheme,
+  RoomIcon,
+} from "@/types/admin";
 import { ROOM_THEME_STYLES } from "@/utils/adminData";
-import { Gamepad2, Infinity as InfinityIcon, Plus, X } from "lucide-react";
+import {
+  Gamepad2,
+  Infinity as InfinityIcon,
+  Pencil,
+  Plus,
+  Save,
+  Users,
+  X,
+} from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 
-interface CreateRoomModalProps {
+interface RoomFormModalProps {
   quizSets: QuizSet[];
+  /** ส่งห้องมาเมื่อต้องการแก้ไข ไม่ส่งคือสร้างห้องใหม่ */
+  room?: AdminRoom;
   initialQuizSetId?: number;
   onClose: () => void;
-  onCreated: () => void;
+  onSaved: () => void;
 }
 
-interface CreateRoomFormValues {
+interface RoomFormValues {
   title: string;
   description: string;
   quizSetId: string;
@@ -30,15 +48,33 @@ const ICON_OPTIONS: { value: RoomIcon; label: string }[] = [
   { value: "zap", label: "สายฟ้า" },
 ];
 
-const CreateRoomModal = ({
+const RoomFormModal = ({
   quizSets,
+  room,
   initialQuizSetId,
   onClose,
-  onCreated,
-}: CreateRoomModalProps) => {
+  onSaved,
+}: RoomFormModalProps) => {
   const createRoomMutation = useCreateAdminRoom();
+  const updateRoomMutation = useUpdateAdminRoom();
+  const isSaving = createRoomMutation.isPending || updateRoomMutation.isPending;
 
-  const defaultQuizId = initialQuizSetId ?? quizSets[0]?.id;
+  const defaultQuizId = room?.quizSetId ?? initialQuizSetId ?? quizSets[0]?.id;
+  const playersInRoom = room?.players ?? 0;
+  const minPlayers = Math.max(2, playersInRoom);
+
+  const quizOptions = quizSets.map((quiz) => ({
+    id: quiz.id,
+    title: quiz.title,
+    questionCount: quiz.questions.length,
+  }));
+  if (room && !quizOptions.some((quiz) => quiz.id === room.quizSetId)) {
+    quizOptions.unshift({
+      id: room.quizSetId,
+      title: room.quizSet,
+      questionCount: room.rounds,
+    });
+  }
 
   const {
     register,
@@ -46,17 +82,20 @@ const CreateRoomModal = ({
     handleSubmit,
     setValue,
     formState: { errors },
-  } = useForm<CreateRoomFormValues>({
+  } = useForm<RoomFormValues>({
     defaultValues: {
-      title: "",
-      description: "",
+      title: room?.title ?? "",
+      description: room?.description ?? "",
       quizSetId: defaultQuizId ? String(defaultQuizId) : "",
-      isUnlimitedPlayers: false,
-      maxPlayers: 50,
-      timePerQuestion: 20,
+      isUnlimitedPlayers: room ? room.maxPlayers === null : false,
+      maxPlayers: room?.maxPlayers ?? Math.max(50, minPlayers),
+      timePerQuestion: room?.timePerQuestion ?? 20,
       status: "open",
-      coverTheme: "navy",
-      icon: "sparkles",
+      coverTheme:
+        room && room.coverTheme in ROOM_THEME_STYLES
+          ? (room.coverTheme as RoomCoverTheme)
+          : "navy",
+      icon: room?.icon ?? "sparkles",
     },
   });
 
@@ -67,26 +106,35 @@ const CreateRoomModal = ({
   const coverTheme = useWatch({ control, name: "coverTheme" });
   const icon = useWatch({ control, name: "icon" });
 
-  const onSubmit = (values: CreateRoomFormValues) => {
+  const onSubmit = (values: RoomFormValues) => {
     const parsedQuizId = Number.parseInt(values.quizSetId, 10);
     if (!Number.isFinite(parsedQuizId) || parsedQuizId < 1) return;
 
+    const details = {
+      title: values.title.trim(),
+      quizSetId: parsedQuizId,
+      maxPlayers: values.isUnlimitedPlayers ? null : Number(values.maxPlayers),
+      timePerQuestion: Number(values.timePerQuestion),
+      coverTheme: values.coverTheme,
+      icon: values.icon,
+    };
+    const description = values.description.trim();
+
+    if (room) {
+      updateRoomMutation.mutate(
+        { id: room.id, payload: { ...details, description } },
+        { onSuccess: onSaved },
+      );
+      return;
+    }
+
     createRoomMutation.mutate(
       {
-        title: values.title.trim(),
-        description: values.description.trim() || undefined,
-        quizSetId: parsedQuizId,
-        maxPlayers: values.isUnlimitedPlayers ? null : Number(values.maxPlayers),
-        timePerQuestion: Number(values.timePerQuestion),
+        ...details,
+        description: description || undefined,
         status: values.status,
-        coverTheme: values.coverTheme,
-        icon: values.icon,
       },
-      {
-        onSuccess: () => {
-          onCreated();
-        },
-      },
+      { onSuccess: onSaved },
     );
   };
 
@@ -94,24 +142,30 @@ const CreateRoomModal = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="create-room-title"
+      aria-labelledby="room-form-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
     >
       <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-[0_24px_60px_rgba(14,18,30,0.45)]">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e2e6f0] bg-[#f4f6fb] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#323b55] text-white">
-              <Gamepad2 aria-hidden="true" className="h-5 w-5" />
+              {room ? (
+                <Pencil aria-hidden="true" className="h-4.5 w-4.5" />
+              ) : (
+                <Gamepad2 aria-hidden="true" className="h-5 w-5" />
+              )}
             </span>
             <div>
               <h2
-                id="create-room-title"
+                id="room-form-title"
                 className="text-base font-bold text-[#1f2433]"
               >
-                สร้างห้องเล่นเกมใหม่
+                {room ? "แก้ไขห้องเล่นเกม" : "สร้างห้องเล่นเกมใหม่"}
               </h2>
               <p className="text-xs font-medium text-[#525a6e]">
-                เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสร้างห้องได้
+                {room
+                  ? `รหัสห้อง ${room.code} ลิงก์และ QR Code ยังใช้ของเดิมได้`
+                  : "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสร้างห้องได้"}
               </p>
             </div>
           </div>
@@ -119,7 +173,7 @@ const CreateRoomModal = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="ปิดหน้าต่างสร้างห้อง"
+            aria-label={room ? "ปิดหน้าต่างแก้ไขห้อง" : "ปิดหน้าต่างสร้างห้อง"}
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#525a6e] transition hover:bg-[#e5e9f3] hover:text-[#1f2433]"
           >
             <X aria-hidden="true" className="h-4 w-4" />
@@ -127,6 +181,19 @@ const CreateRoomModal = ({
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-6">
+          {playersInRoom > 0 && (
+            <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+              <Users
+                aria-hidden="true"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+              />
+              <span>
+                มีผู้เล่นรออยู่ในห้อง {playersInRoom.toLocaleString()} คน เมื่อบันทึกแล้ว
+                หน้าล็อบบี้ของทุกคนจะเปลี่ยนตามทันที
+              </span>
+            </p>
+          )}
+
           <div>
             <label
               htmlFor="room-title"
@@ -162,7 +229,10 @@ const CreateRoomModal = ({
               id="room-description"
               rows={2}
               {...register("description", {
-                maxLength: { value: 1000, message: "คำอธิบายต้องไม่เกิน 1000 ตัวอักษร" },
+                maxLength: {
+                  value: 1000,
+                  message: "คำอธิบายต้องไม่เกิน 1000 ตัวอักษร",
+                },
               })}
               placeholder="อธิบายกติกาหรือหัวข้อกิจกรรมสั้นๆ..."
               className="w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 py-2 text-sm font-medium text-[#1f2433] placeholder:font-normal placeholder:text-[#80889c] focus:border-[#323b55] focus:outline-none"
@@ -181,15 +251,15 @@ const CreateRoomModal = ({
               {...register("quizSetId", {
                 required: "กรุณาเลือกชุดคำถาม",
               })}
-              disabled={quizSets.length === 0}
+              disabled={quizOptions.length === 0}
               className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3 text-sm font-semibold text-[#1f2433] focus:border-[#323b55] focus:outline-none disabled:bg-slate-100"
             >
-              {quizSets.length === 0 ? (
+              {quizOptions.length === 0 ? (
                 <option value="">ยังไม่มีชุดคำถาม กรุณาสร้างชุดคำถามก่อน</option>
               ) : (
-                quizSets.map((quiz) => (
+                quizOptions.map((quiz) => (
                   <option key={quiz.id} value={String(quiz.id)}>
-                    {quiz.title} ({quiz.questions.length} ข้อ)
+                    {quiz.title} ({quiz.questionCount} ข้อ)
                   </option>
                 ))
               )}
@@ -232,14 +302,16 @@ const CreateRoomModal = ({
                   <input
                     id="room-max-players"
                     type="number"
-                    min={2}
+                    min={minPlayers}
                     max={1000}
                     {...register("maxPlayers", {
                       valueAsNumber: true,
                       validate: (val) =>
                         isUnlimitedPlayers ||
-                        (Number.isFinite(val) && val >= 2 && val <= 1000) ||
-                        "จำนวนผู้เล่นต้องอยู่ระหว่าง 2 - 1,000 คน",
+                        (Number.isFinite(val) &&
+                          val >= minPlayers &&
+                          val <= 1000) ||
+                        `จำนวนผู้เล่นต้องอยู่ระหว่าง ${minPlayers} - 1,000 คน`,
                     })}
                     placeholder="กรอกจำนวนผู้เล่น เช่น 50"
                     className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white pr-12 pl-3.5 text-sm font-semibold text-[#1f2433] tabular-nums placeholder:font-normal placeholder:text-[#80889c] focus:border-[#323b55] focus:outline-none"
@@ -255,22 +327,26 @@ const CreateRoomModal = ({
                 )}
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {[20, 30, 50, 100].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() =>
-                        setValue("maxPlayers", preset, { shouldValidate: true })
-                      }
-                      className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-bold tabular-nums transition ${
-                        Number(maxPlayers) === preset
-                          ? "bg-[#323b55] text-white"
-                          : "bg-[#eef1f8] text-[#475375] hover:bg-[#e1e6f2]"
-                      }`}
-                    >
-                      {preset} คน
-                    </button>
-                  ))}
+                  {[20, 30, 50, 100]
+                    .filter((preset) => preset >= minPlayers)
+                    .map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() =>
+                          setValue("maxPlayers", preset, {
+                            shouldValidate: true,
+                          })
+                        }
+                        className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-bold tabular-nums transition ${
+                          Number(maxPlayers) === preset
+                            ? "bg-[#323b55] text-white"
+                            : "bg-[#eef1f8] text-[#475375] hover:bg-[#e1e6f2]"
+                        }`}
+                      >
+                        {preset} คน
+                      </button>
+                    ))}
                 </div>
               </div>
             )}
@@ -387,35 +463,37 @@ const CreateRoomModal = ({
             </div>
           </div>
 
-          <div>
-            <p className="mb-1.5 text-xs font-bold text-[#1f2433]">
-              สถานะการเปิดห้อง
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setValue("status", "open")}
-                className={`cursor-pointer rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition ${
-                  status === "open"
-                    ? "border-[#323b55] bg-[#eef1f8] text-[#323b55]"
-                    : "border-[#e2e6f0] bg-white text-[#525a6e]"
-                }`}
-              >
-                เปิดให้เข้าร่วมทันที
-              </button>
-              <button
-                type="button"
-                onClick={() => setValue("status", "upcoming")}
-                className={`cursor-pointer rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition ${
-                  status === "upcoming"
-                    ? "border-[#323b55] bg-[#eef1f8] text-[#323b55]"
-                    : "border-[#e2e6f0] bg-white text-[#525a6e]"
-                }`}
-              >
-                สร้างรอไว้ก่อน
-              </button>
+          {!room && (
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-[#1f2433]">
+                สถานะการเปิดห้อง
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setValue("status", "open")}
+                  className={`cursor-pointer rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition ${
+                    status === "open"
+                      ? "border-[#323b55] bg-[#eef1f8] text-[#323b55]"
+                      : "border-[#e2e6f0] bg-white text-[#525a6e]"
+                  }`}
+                >
+                  เปิดให้เข้าร่วมทันที
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setValue("status", "upcoming")}
+                  className={`cursor-pointer rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition ${
+                    status === "upcoming"
+                      ? "border-[#323b55] bg-[#eef1f8] text-[#323b55]"
+                      : "border-[#e2e6f0] bg-white text-[#525a6e]"
+                  }`}
+                >
+                  สร้างรอไว้ก่อน
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="flex items-center justify-end gap-2.5 border-t border-[#e8ebf4] pt-4">
             <button
@@ -427,13 +505,20 @@ const CreateRoomModal = ({
             </button>
             <button
               type="submit"
-              disabled={createRoomMutation.isPending || quizSets.length === 0}
+              disabled={isSaving || quizOptions.length === 0}
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[#323b55] px-5 text-xs font-bold text-white shadow-[0_3px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
             >
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              <span>
-                {createRoomMutation.isPending ? "กำลังสร้าง..." : "สร้างห้องเกม"}
-              </span>
+              {room ? (
+                <>
+                  <Save aria-hidden="true" className="h-4 w-4" />
+                  <span>{isSaving ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}</span>
+                </>
+              ) : (
+                <>
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  <span>{isSaving ? "กำลังสร้าง..." : "สร้างห้องเกม"}</span>
+                </>
+              )}
             </button>
           </div>
         </form>
@@ -442,4 +527,4 @@ const CreateRoomModal = ({
   );
 };
 
-export default CreateRoomModal;
+export default RoomFormModal;
