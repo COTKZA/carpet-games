@@ -238,6 +238,34 @@ model votes {
   @@index([voted_at])
 }
 
+model performance_teams {
+  id         Int                 @id @default(autoincrement())
+  team_no    Int                 @unique @db.UnsignedInt
+  image_url  String?             @db.VarChar(500)
+  created_at DateTime            @default(now()) @db.Timestamp(0)
+  updated_at DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+  votes      performance_votes[]
+}
+
+model performance_votes {
+  id          Int                        @id @default(autoincrement())
+  voter_token String                     @db.VarChar(64)
+  category    performance_votes_category
+  team_id     Int
+  voted_at    DateTime                   @default(now()) @db.Timestamp(0)
+  team        performance_teams          @relation(fields: [team_id], references: [id])
+
+  @@unique([voter_token, category])
+  @@unique([voter_token, team_id])
+  @@index([team_id, category])
+}
+
+model performance_vote_settings {
+  id         Int      @id @default(1)
+  is_open    Boolean  @default(false)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+}
+
 model event_tables {
   id         Int           @id @default(autoincrement())
   code       String        @unique @db.VarChar(20)
@@ -269,6 +297,11 @@ model table_seats {
   @@index([table_id])
   @@index([checked_in_at])
   @@index([checked_in_by])
+}
+
+enum performance_votes_category {
+  beauty
+  creative
 }
 
 enum users_role {

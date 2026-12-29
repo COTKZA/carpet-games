@@ -275,7 +275,7 @@ const SeatingDashboard = () => {
         aria-label="สรุปสถิติการเช็คอิน"
         className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-[0_8px_20px_rgba(16,185,129,0.22)]">
+        <div className="rounded-2xl bg-linear-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-[0_8px_20px_rgba(16,185,129,0.22)]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-emerald-100 uppercase">
               เช็คอินแล้ว (สีเขียว)
@@ -498,7 +498,7 @@ const SeatingDashboard = () => {
                 </p>
               </div>
             ) : (
-              <ul className="max-h-[680px] space-y-2.5 overflow-y-auto pr-1">
+              <ul className="max-h-170 space-y-2.5 overflow-y-auto pr-1">
                 {recentCheckIns.map((item) => (
                   <li key={item.seatId}>
                     <button
@@ -556,7 +556,7 @@ const SeatingDashboard = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+            <table className="w-full min-w-195 border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[#e3e7f1] bg-[#f4f6fb] text-xs font-bold text-[#475375] uppercase">
                   <th className="px-4 py-3">โต๊ะ</th>

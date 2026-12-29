@@ -7,6 +7,7 @@ import Home from "@/pages/users/Home";
 import JoinRoom from "@/pages/users/JoinRoom";
 import LobbyPlay from "@/pages/users/LobbyPlay";
 import MySeating from "@/pages/users/MySeating";
+import PerformanceVote from "@/pages/users/PerformanceVote";
 import Result from "@/pages/users/Result";
 import Score from "@/pages/users/Scorename";
 import Vote from "@/pages/users/Vote";
@@ -16,6 +17,8 @@ import {
   AdminContainer,
   AdminDashboard,
   AdminEmployees,
+  AdminPerformanceVoteManage,
+  AdminPerformanceVoteResults,
   AdminQuizzes,
   AdminReports,
   AdminRooms,
@@ -53,6 +56,9 @@ const router = createBrowserRouter([
     element: <GuestGuard />,
     children: [{ path: "/login", Component: Login }],
   },
+
+  // โหวตการแสดง เข้าจาก QR Code ได้โดยไม่ต้อง login
+  { path: "/performance-vote", Component: PerformanceVote },
 
   // Routes Admin (lazy-loaded chunks separate from player bundle)
   {
@@ -126,6 +132,23 @@ const router = createBrowserRouter([
               {
                 path: "manage",
                 element: withSuspense(<AdminVoteManage />),
+              },
+            ],
+          },
+          {
+            path: "performance-vote",
+            children: [
+              {
+                index: true,
+                element: <Navigate to="results" replace />,
+              },
+              {
+                path: "results",
+                element: withSuspense(<AdminPerformanceVoteResults />),
+              },
+              {
+                path: "manage",
+                element: withSuspense(<AdminPerformanceVoteManage />),
               },
             ],
           },

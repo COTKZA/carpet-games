@@ -9,6 +9,7 @@ import {
   Gift,
   ImagePlus,
   LayoutDashboard,
+  Music,
   QrCode,
   Radio,
   ShieldCheck,
@@ -30,7 +31,12 @@ interface SidebarProps {
   openRoomsCount: number;
 }
 
-type SidebarGroupId = "game" | "lucky-draw" | "vote" | "seating";
+type SidebarGroupId =
+  | "game"
+  | "lucky-draw"
+  | "vote"
+  | "performance-vote"
+  | "seating";
 
 interface SidebarSubItem {
   to: string;
@@ -127,6 +133,23 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     ],
   },
   {
+    id: "performance-vote",
+    label: "โหวตการแสดง",
+    icon: Music,
+    items: [
+      {
+        to: "/admin/performance-vote/results",
+        label: "ผลโหวตการแสดง",
+        icon: Radio,
+      },
+      {
+        to: "/admin/performance-vote/manage",
+        label: "จัดการทีมการแสดง",
+        icon: Users,
+      },
+    ],
+  },
+  {
     id: "seating",
     label: "ผังที่นั่ง & เช็คอิน",
     icon: Armchair,
@@ -154,14 +177,19 @@ const Sidebar = ({
   const location = useLocation();
   const isLuckyDrawSection = location.pathname.startsWith("/admin/lucky-draw");
   const isVoteSection = location.pathname.startsWith("/admin/vote");
+  const isPerformanceVoteSection = location.pathname.startsWith(
+    "/admin/performance-vote",
+  );
   const isSeatingSection = location.pathname.startsWith("/admin/seating");
   const activeGroupId: SidebarGroupId = isSeatingSection
     ? "seating"
-    : isVoteSection
-      ? "vote"
-      : isLuckyDrawSection
-        ? "lucky-draw"
-        : "game";
+    : isPerformanceVoteSection
+      ? "performance-vote"
+      : isVoteSection
+        ? "vote"
+        : isLuckyDrawSection
+          ? "lucky-draw"
+          : "game";
 
   const [expandedGroups, setExpandedGroups] = useState<
     Record<SidebarGroupId, boolean>
@@ -169,6 +197,7 @@ const Sidebar = ({
     game: false,
     "lucky-draw": false,
     vote: false,
+    "performance-vote": false,
     seating: false,
   });
 

@@ -2,8 +2,8 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: mysql:3306
--- Generation Time: Dec 29, 2026 at 03:46 AM
+-- Host: 192.168.30.212:3307
+-- Generation Time: Dec 29, 2026 at 07:45 AM
 -- Server version: 8.4.13
 -- PHP Version: 8.3.37
 
@@ -192,13 +192,52 @@ CREATE TABLE `lucky_prizes` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- --------------------------------------------------------
+
 --
--- Dumping data for table `lucky_prizes`
+-- Table structure for table `performance_teams`
 --
 
-INSERT INTO `lucky_prizes` (`id`, `name`, `description`, `quantity`, `sort_order`, `is_active`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(1, 'ทอง', NULL, 6, 0, 0, '2026-12-08 04:59:53', '2026-12-04 02:59:15', '2026-12-08 04:59:52'),
-(2, 'ทองคำ', NULL, 3, 0, 0, '2026-12-26 11:00:50', '2026-12-26 10:59:29', '2026-12-26 11:00:49');
+CREATE TABLE `performance_teams` (
+  `id` int NOT NULL,
+  `team_no` int UNSIGNED NOT NULL,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `performance_votes`
+--
+
+CREATE TABLE `performance_votes` (
+  `id` int NOT NULL,
+  `voter_token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `category` enum('beauty','creative') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `team_id` int NOT NULL,
+  `voted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `performance_vote_settings`
+--
+
+CREATE TABLE `performance_vote_settings` (
+  `id` int NOT NULL DEFAULT '1',
+  `is_open` tinyint(1) NOT NULL DEFAULT '0',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `performance_vote_settings`
+--
+
+INSERT INTO `performance_vote_settings` (`id`, `is_open`, `updated_at`) VALUES
+(1, 0, '2026-12-29 07:20:38');
 
 -- --------------------------------------------------------
 
@@ -264,14 +303,14 @@ INSERT INTO `questions` (`id`, `quiz_set_id`, `question_text`, `image_url`, `tim
 (35, 5, '10.พรมที่ผลิตจากเส้นด้ายนวัตกรรม QVIRA (คิว-ไว-ร่า) มีคุณสมบัติโดดเด่นในด้านใด', NULL, 20, 1000, 10, NULL, '2026-12-29 01:59:34', '2026-12-29 01:59:34'),
 (36, 5, '11.พนักงานคนใดต่อไปนี้มีอายุงานมากที่สุดในบริษัทอินเตอร์ไกร', NULL, 20, 1000, 11, NULL, '2026-12-29 02:00:04', '2026-12-29 02:00:04'),
 (37, 5, '12.เอกสารอะไรที่พนักงานได้รับทุกเดือน?', NULL, 20, 1000, 12, NULL, '2026-12-29 02:00:48', '2026-12-29 02:00:48'),
-(38, 5, '13.พนักงานต้องการตรวจสอบ จำนวนวันลาคงเหลือของตนเอง ผ่านระบบ Line CMT CONNEXT จะต้องดำเนินการอย่างไร', '/api/uploads/quizzes/quiz-1798509703508-e0286667-3850-47cc-b672-29f93ef510f6.webp', 20, 1000, 13, NULL, '2026-12-29 02:01:44', '2026-12-29 02:01:44'),
+(38, 5, '13.พนักงานต้องการตรวจสอบ จำนวนวันลาคงเหลือของตนเอง ผ่านระบบ Line CMT CONNEXT จะต้องดำเนินการอย่างไร', '/api/uploads/quizzes/quiz-1798512529140-4b8b4e47-4a61-4b12-9ac9-9a3b794d57ea.webp', 20, 1000, 13, NULL, '2026-12-29 02:01:44', '2026-12-29 02:48:49'),
 (39, 5, '14.ชื่อใดต่อไปนี้ “ไม่ใช่” ชื่อฝ่ายงานบริษัท', NULL, 20, 1000, 14, NULL, '2026-12-29 02:02:18', '2026-12-29 02:02:18'),
-(40, 5, '15.จากภาพดังกล่าวเป็นการสวมใส่ชุด PPE ในขณะปฏิบัติงานของส่วนงานใด', '/api/uploads/quizzes/quiz-1798509774576-c9c98957-41eb-4311-bd0f-bd11a1c04e55.webp', 20, 1000, 15, NULL, '2026-12-29 02:02:55', '2026-12-29 03:15:08'),
+(40, 5, '15.จากภาพดังกล่าวเป็นการสวมใส่ชุด PPE ในขณะปฏิบัติงานของส่วนงานใด', '/api/uploads/quizzes/quiz-1798512537206-3473dc1e-a63d-4eee-a130-c2408f6f952d.webp', 20, 1000, 15, NULL, '2026-12-29 02:02:55', '2026-12-29 03:18:06'),
 (41, 5, '16.ข้อใดเป็นการปฏิบัติตนตามนโยบายโรงงานสีขาวที่ถูกต้อง', NULL, 20, 1000, 16, NULL, '2026-12-29 02:03:26', '2026-12-29 02:03:26'),
 (42, 5, '17.สถานที่ใดต่อไปนี้ “ไม่ใช่” จุดขึ้นรถรับ–ส่งพนักงานของบริษัทฯ', NULL, 20, 1000, 17, NULL, '2026-12-29 02:03:56', '2026-12-29 02:03:56'),
 (43, 5, '18.โรงงานสีขาวหมายถึงอะไร?', NULL, 20, 1000, 18, NULL, '2026-12-29 02:04:16', '2026-12-29 02:04:16'),
-(44, 5, '19.ภาพใดแสดงถึงการแต่งกายของพนักงานที่ “ถูกต้อง เหมาะสม” ตามระเบียบการแต่งกายของบริษัทฯ  ในการมาปฏิบัติงาน', '/api/uploads/quizzes/quiz-1798509907724-6dc98c5c-3e58-4e3a-8112-35b415effbf8.webp', 20, 1000, 19, NULL, '2026-12-29 02:05:08', '2026-12-29 02:05:08'),
-(45, 5, '20. จากภาพ พนักงานคนใดแต่งกายและสวมใส่อุปกรณ์ PPE ได้ถูกต้องตามข้อกำหนดสำหรับการขับรถโฟล์คลิฟท์', '/api/uploads/quizzes/quiz-1798509955434-7d598344-f115-4183-8d75-d7719a6cc5d1.webp', 20, 1000, 20, NULL, '2026-12-29 02:05:56', '2026-12-29 02:05:56');
+(44, 5, '19.ภาพใดแสดงถึงการแต่งกายของพนักงานที่ “ถูกต้อง เหมาะสม” ตามระเบียบการแต่งกายของบริษัทฯ  ในการมาปฏิบัติงาน', '/api/uploads/quizzes/quiz-1798512545732-a80df727-850a-4f01-b70f-68ca3d4e9c5d.webp', 20, 1000, 19, NULL, '2026-12-29 02:05:08', '2026-12-29 02:49:06'),
+(45, 5, '20. จากภาพ พนักงานคนใดแต่งกายและสวมใส่อุปกรณ์ PPE ได้ถูกต้องตามข้อกำหนดสำหรับการขับรถโฟล์คลิฟท์', '/api/uploads/quizzes/quiz-1798512550486-2e725e66-f591-446a-b77d-2c1701051952.webp', 20, 1000, 20, NULL, '2026-12-29 02:05:56', '2026-12-29 02:49:11');
 
 -- --------------------------------------------------------
 
@@ -436,7 +475,7 @@ CREATE TABLE `quiz_sets` (
 --
 
 INSERT INTO `quiz_sets` (`id`, `title`, `category`, `description`, `default_time_sec`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(5, 'เปิดประลองความรู้ ส่งท้ายปีใหม่', 'งานเลี้ยงปีใหม่', NULL, 20, 3, NULL, '2026-12-21 04:47:31', '2026-12-29 03:15:08');
+(5, 'เปิดประลองความรู้ ส่งท้ายปีใหม่', 'งานเลี้ยงปีใหม่', NULL, 20, 3, NULL, '2026-12-21 04:47:31', '2026-12-29 03:18:06');
 
 -- --------------------------------------------------------
 
@@ -470,7 +509,7 @@ CREATE TABLE `rooms` (
 --
 
 INSERT INTO `rooms` (`id`, `code`, `title`, `description`, `quiz_set_id`, `host_user_id`, `max_players`, `time_per_question`, `status`, `is_locked`, `cover_theme`, `icon`, `current_question_index`, `question_started_at`, `started_at`, `finished_at`, `created_at`, `updated_at`) VALUES
-(11, 'RM-101', 'เกมตอบคำถาม', 'เปิดประลองความรู้ ส่งท้ายปีใหม่', 5, 2, 50, 20, 'open', 0, 'navy', 'sparkles', 0, NULL, NULL, NULL, '2026-12-29 03:30:53', '2026-12-29 03:30:53');
+(23, 'RM-101', 'ประลองความรู้', 'ประลองความรู้ส่งท้ายปี 2569 ต้อนรับปีใหม่ 2570', 5, 2, NULL, 20, 'open', 0, 'navy', 'sparkles', 0, NULL, NULL, NULL, '2026-12-29 07:40:15', '2026-12-29 07:40:15');
 
 -- --------------------------------------------------------
 
@@ -1522,6 +1561,14 @@ CREATE TABLE `vote_candidates` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `vote_candidates`
+--
+
+INSERT INTO `vote_candidates` (`id`, `image_url`, `is_active`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
+(2, '/api/uploads/votes/vote-1798282641291-481c4530-4521-4b4d-8b49-c7dfc3812023.webp', 0, 2, '2026-12-26 10:58:38', '2026-12-26 10:57:22', '2026-12-26 10:58:38'),
+(3, '/api/uploads/votes/vote-1798282676119-39faab48-932a-4c57-9653-b723ce8d7ed4.webp', 0, 2, '2026-12-26 10:58:37', '2026-12-26 10:57:56', '2026-12-26 10:58:37');
+
 -- --------------------------------------------------------
 
 --
@@ -1581,6 +1628,28 @@ ALTER TABLE `lucky_prizes`
   ADD PRIMARY KEY (`id`),
   ADD KEY `lucky_prizes_is_active_sort_order_idx` (`is_active`,`sort_order`),
   ADD KEY `lucky_prizes_deleted_at_idx` (`deleted_at`);
+
+--
+-- Indexes for table `performance_teams`
+--
+ALTER TABLE `performance_teams`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `performance_teams_team_no_key` (`team_no`);
+
+--
+-- Indexes for table `performance_votes`
+--
+ALTER TABLE `performance_votes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `performance_votes_voter_token_category_key` (`voter_token`,`category`),
+  ADD UNIQUE KEY `performance_votes_voter_token_team_id_key` (`voter_token`,`team_id`),
+  ADD KEY `performance_votes_team_id_category_idx` (`team_id`,`category`);
+
+--
+-- Indexes for table `performance_vote_settings`
+--
+ALTER TABLE `performance_vote_settings`
+  ADD PRIMARY KEY (`id`);
 
 --
 -- Indexes for table `player_answers`
@@ -1709,6 +1778,18 @@ ALTER TABLE `lucky_prizes`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
+-- AUTO_INCREMENT for table `performance_teams`
+--
+ALTER TABLE `performance_teams`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `performance_votes`
+--
+ALTER TABLE `performance_votes`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `player_answers`
 --
 ALTER TABLE `player_answers`
@@ -1736,13 +1817,13 @@ ALTER TABLE `quiz_sets`
 -- AUTO_INCREMENT for table `rooms`
 --
 ALTER TABLE `rooms`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=24;
 
 --
 -- AUTO_INCREMENT for table `room_participants`
 --
 ALTER TABLE `room_participants`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=51;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=92;
 
 --
 -- AUTO_INCREMENT for table `table_seats`
@@ -1780,6 +1861,12 @@ ALTER TABLE `lucky_draws`
   ADD CONSTRAINT `lucky_draws_prize_id_fkey` FOREIGN KEY (`prize_id`) REFERENCES `lucky_prizes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `lucky_draws_room_id_fkey` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `lucky_draws_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `performance_votes`
+--
+ALTER TABLE `performance_votes`
+  ADD CONSTRAINT `performance_votes_team_id_fkey` FOREIGN KEY (`team_id`) REFERENCES `performance_teams` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
 -- Constraints for table `player_answers`

@@ -5,6 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "";
 let gameSocket: Socket | null = null;
 let voteSocket: Socket | null = null;
 let seatingSocket: Socket | null = null;
+let performanceVoteSocket: Socket | null = null;
 
 export function getGameSocket(): Socket {
   if (!gameSocket) {
@@ -57,5 +58,23 @@ export function disconnectSeatingSocket() {
   if (seatingSocket) {
     seatingSocket.disconnect();
     seatingSocket = null;
+  }
+}
+
+export function getPerformanceVoteSocket(): Socket {
+  if (!performanceVoteSocket) {
+    performanceVoteSocket = io(`${API_URL}/performance-vote`, {
+      withCredentials: true,
+      autoConnect: false,
+      transports: ["websocket", "polling"],
+    });
+  }
+  return performanceVoteSocket;
+}
+
+export function disconnectPerformanceVoteSocket() {
+  if (performanceVoteSocket) {
+    performanceVoteSocket.disconnect();
+    performanceVoteSocket = null;
   }
 }
