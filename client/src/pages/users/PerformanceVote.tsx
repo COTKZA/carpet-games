@@ -1,5 +1,6 @@
 import cmtIcon from "@/assets/cmt-icon.png";
 import LoadError from "@/components/users/LoadError";
+import ScrollButton from "@/components/users/ScrollButton";
 import TeamPicker from "@/components/users/performance-vote/TeamPicker";
 import VoteSummary from "@/components/users/performance-vote/VoteSummary";
 import {
@@ -166,6 +167,15 @@ const PerformanceVote = () => {
           </>
         )}
       </main>
+
+      {/* ตอนเลือกทีม แถบปุ่มถัดไปอยู่ล่างจอทุกขนาด จึงยกปุ่มเลื่อนขึ้นเหนือแถบนั้น */}
+      <ScrollButton
+        bottomClassName={
+          isChoosing
+            ? "bottom-[calc(4.75rem+max(0.75rem,env(safe-area-inset-bottom)))]"
+            : "bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
+        }
+      />
 
       {isChoosing && (
         <div className="fixed inset-x-0 bottom-0 border-t border-white/15 bg-[#1e2436] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
