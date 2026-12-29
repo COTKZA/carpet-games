@@ -8,6 +8,7 @@ import {
   usePerformanceResultsRealtimeSync,
   useResetPerformanceVotes,
 } from "@/services/admin/performance-vote.service";
+import { motion } from "framer-motion";
 import {
   Maximize2,
   Minimize2,
@@ -33,7 +34,9 @@ const PerformanceVoteResults = () => {
 
   return (
     // เต็มจอแล้วบังเมนู admin ไว้ เพื่อฉายขึ้นจอใหญ่
-    <div
+    // layoutScroll ให้ animation อันดับคิดตำแหน่งถูกเมื่อเลื่อนหน้าในโหมดเต็มจอ
+    <motion.div
+      layoutScroll
       className={`space-y-6 ${
         isFullscreen
           ? "fixed inset-0 z-40 overflow-y-auto bg-[#f3f4f8] p-6 lg:p-10"
@@ -173,7 +176,7 @@ const PerformanceVoteResults = () => {
           ส่วนทีมและรูปยังอยู่ครบ
         </ConfirmDangerModal>
       )}
-    </div>
+    </motion.div>
   );
 };
 

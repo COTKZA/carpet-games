@@ -435,7 +435,7 @@ export function LuckyDirectoryView() {
                                   setEditFullName(e.target.value)
                                 }
                                 aria-label="แก้ไขชื่อ-นามสกุล"
-                                className="h-8 w-full min-w-[160px] rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
+                                className="h-8 w-full min-w-40 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
                               />
                             ) : (
                               p.name
@@ -450,7 +450,7 @@ export function LuckyDirectoryView() {
                                 value={editDept}
                                 onChange={(e) => setEditDept(e.target.value)}
                                 aria-label="แก้ไขแผนก"
-                                className="h-8 w-full min-w-[140px] rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
+                                className="h-8 w-full min-w-35 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
                               />
                             ) : (
                               formatDepartment(p.department)
