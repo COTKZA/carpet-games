@@ -6,6 +6,7 @@ import {
   useResetVotes,
   useUpdateVoteSettings,
 } from "@/services/admin/vote.service";
+import { formatThaiTime } from "@/utils/voteHelpers";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Clock,
@@ -33,18 +34,6 @@ const BAR_COLORS = [
   "bg-gradient-to-r from-[#7c3aed] to-[#a78bfa]",
   "bg-gradient-to-r from-[#be123c] to-[#f43f5e]",
 ];
-
-function formatThaiTime(isoString: string): string {
-  try {
-    return new Date(isoString).toLocaleTimeString("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  } catch {
-    return "-";
-  }
-}
 
 const VoteResults = () => {
   const { isConnected } = useAdminVoteRealtimeSync();
@@ -97,7 +86,14 @@ const VoteResults = () => {
   };
 
   return (
-    <div className="space-y-6">
+    // เต็มจอแล้วบังเมนู admin ไว้ เพื่อฉายขึ้นจอใหญ่
+    <div
+      className={`space-y-6 ${
+        isFullscreen
+          ? "fixed inset-0 z-40 overflow-y-auto bg-[#f3f4f8] p-6 lg:p-10"
+          : ""
+      }`}
+    >
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -139,39 +135,40 @@ const VoteResults = () => {
             <span>{isOpen ? "ปิดรับโหวต" : "เปิดรับโหวต"}</span>
           </button>
 
-          <Link
-            to="/admin/vote/manage"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
-          >
-            <ImagePlus aria-hidden="true" className="h-4 w-4" />
-            <span>จัดการรูปภาพ</span>
-          </Link>
+          {!isFullscreen && (
+            <Link
+              to="/admin/vote/manage"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
+            >
+              <ImagePlus aria-hidden="true" className="h-4 w-4" />
+              <span>จัดการรูปภาพ</span>
+            </Link>
+          )}
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-3.5 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
-            title={isFullscreen ? "ออกจากเต็มจอ" : "แสดงผลเต็มจอ"}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
           >
             {isFullscreen ? (
               <Minimize2 aria-hidden="true" className="h-4 w-4" />
             ) : (
               <Maximize2 aria-hidden="true" className="h-4 w-4" />
             )}
-            <span className="hidden sm:inline">
-              {isFullscreen ? "ออกเต็มจอ" : "เต็มจอ"}
-            </span>
+            <span>{isFullscreen ? "ออกจากเต็มจอ" : "เต็มจอ"}</span>
           </button>
 
-          <button
-            type="button"
-            disabled={totalVotes === 0}
-            onClick={() => setIsResetModalOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-red-600 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-            <span>รีเซ็ตผลโหวต</span>
-          </button>
+          {!isFullscreen && (
+            <button
+              type="button"
+              disabled={totalVotes === 0}
+              onClick={() => setIsResetModalOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-red-600 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              <span>รีเซ็ตผลโหวต</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -234,7 +231,7 @@ const VoteResults = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#d4c5a3]/60 bg-gradient-to-br from-[#fffdf7] to-[#f8f3e6] p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#d4c5a3]/60 bg-linear-to-br from-[#fffdf7] to-[#f8f3e6] p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#8b7346] uppercase">
               ผู้นำอันดับ 1
