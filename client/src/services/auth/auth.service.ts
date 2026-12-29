@@ -51,6 +51,7 @@ export const useAuthMeQuery = () => {
     queryKey: AUTH_ME_KEY,
     queryFn: meAuth,
     retry: false,
+    refetchOnWindowFocus: false,
     staleTime: 60_000,
   });
 };
