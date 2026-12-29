@@ -1,7 +1,7 @@
-import cmtLogo from "@/assets/cmt-logo.png";
 import UserProfileMenu from "@/components/layout/users/UserProfileMenu";
 import EndGameButton from "@/components/users/game/EndGameButton";
 import EndGameModal from "@/components/users/game/EndGameModal";
+import QuestionImageModal from "@/components/users/game/QuestionImageModal";
 import SoundToggleButton from "@/components/users/game/SoundToggleButton";
 import FullscreenButton from "@/components/users/FullscreenButton";
 import { useAuth } from "@/contexts/AuthProvider";
@@ -9,7 +9,13 @@ import { useGameSession } from "@/contexts/GameSessionProvider";
 import { useCountdownSound } from "@/hooks/useCountdownSound";
 import GameContaniner from "@/layouts/users/GameContaniner";
 import { resolveUploadImageUrl } from "@/lib/api";
-import { AlertTriangle, CheckCircle2, Loader2, WifiOff } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Expand,
+  Loader2,
+  WifiOff,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -97,6 +103,8 @@ const Game = () => {
     lastError,
   } = useGameSession();
   const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
+  // เก็บ id ของข้อที่เปิดรูป เพื่อให้รูปปิดเองเมื่อขึ้นข้อใหม่
+  const [viewedQuestionId, setViewedQuestionId] = useState<number | null>(null);
 
   const isAdmin = user?.role === "admin";
   // เปิดไว้แต่แรกเฉพาะจอแอดมิน เพื่อไม่ให้มือถือทุกเครื่องดังพร้อมกัน
@@ -144,55 +152,81 @@ const Game = () => {
   const { question, questionNumber, totalQuestions } = activeQuestion;
   const hasAnswered = myAnswer !== null && myAnswer.questionId === question.id;
   const isSubmitting = pendingChoiceId !== null && !hasAnswered;
+  const hasImage = Boolean(question.imageUrl);
+  // คำถามยาวใช้ตัวอักษรเล็กลง เพื่อให้ตัวเลือกยังอยู่ในจอเดียวกัน
+  const questionTextClass =
+    question.text.length > 120
+      ? "text-base sm:text-xl 2xl:text-3xl short:text-base"
+      : "text-lg sm:text-3xl 2xl:text-4xl short:text-lg";
 
   return (
     <GameContaniner>
-      {/* Reconnecting Banner */}
-      {!isConnected && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="relative z-40 flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-bold text-[#1f2433]"
+      {/* หน้าสูงเท่าจอพอดี: รูปย่อเองเมื่อพื้นที่ไม่พอ ส่วนเวลากับคำตอบคงขนาดเดิม */}
+      <div className="flex h-dvh flex-col">
+        {/* Reconnecting Banner */}
+        {!isConnected && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="relative z-40 flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-bold text-[#1f2433]"
+          >
+            <WifiOff aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span>กำลังเชื่อมต่อห้องแข่งขันใหม่...</span>
+          </div>
+        )}
+        {/* Top Question Header Bar: on portrait phones the question gets its own full-width row */}
+        <header className="relative z-30 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-[#dfe3ee] bg-white px-4 py-2.5 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:flex-nowrap sm:gap-x-5 sm:py-4 short:min-h-14 short:flex-nowrap short:py-1.5">
+          <div className="flex shrink-0 items-center lg:w-44">
+            <SoundToggleButton
+              isOn={isSoundOn}
+              onToggle={toggleSound}
+              className="flex sm:hidden"
+            />
+            <span className="hidden rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold whitespace-nowrap text-[#323b55] sm:inline-flex 2xl:text-base">
+              ข้อ {questionNumber} / {totalQuestions}
+            </span>
+          </div>
+
+          <h1
+            className={`order-last mx-auto max-w-3xl min-w-0 basis-full text-center leading-snug font-bold text-balance wrap-anywhere whitespace-pre-line text-[#1f2433] sm:order-0 sm:flex-1 2xl:max-w-5xl short:order-0 short:flex-1 ${questionTextClass}`}
+          >
+            {question.text}
+          </h1>
+
+          <div className="flex shrink-0 items-center justify-end gap-2.5 lg:w-44">
+            <SoundToggleButton
+              isOn={isSoundOn}
+              onToggle={toggleSound}
+              className="hidden sm:flex"
+            />
+            <FullscreenButton className="hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] active:scale-95 sm:flex" />
+
+            <UserProfileMenu />
+          </div>
+        </header>
+
+        {/* Question Image, then Timer | Answers Count | Status | Action, then the Answer Grid */}
+        {/* ข้อที่ไม่มีรูปบนมือถือ: คำตอบขยายเต็มถึงขอบล่าง ส่วน iPad ขึ้นไปใช้ขนาดปกติและอยู่กลางจอ */}
+        <main
+          className={`flex min-h-64 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto py-3 sm:gap-4 sm:px-4 sm:py-4 short:gap-2.5 short:py-2 ${
+            hasImage ? "px-3" : "px-2 pb-2"
+          }`}
         >
-          <WifiOff aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-          <span>กำลังเชื่อมต่อห้องแข่งขันใหม่...</span>
-        </div>
-      )}
-      {/* Top Question Header Bar */}
-      <header className="relative z-30 flex min-h-16 items-center justify-center border-b border-[#dfe3ee] bg-white py-2.5 pr-18 pl-18 shadow-[0_2px_8px_rgba(14,18,30,0.06)] sm:min-h-22 sm:px-44 sm:py-4 short:min-h-14 short:py-1.5">
-        <SoundToggleButton
-          isOn={isSoundOn}
-          onToggle={toggleSound}
-          className="absolute left-4 flex sm:hidden"
-        />
-        <span className="absolute left-4 hidden rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55] sm:inline-flex">
-          ข้อ {questionNumber} / {totalQuestions}
-        </span>
+          {/* รูปใช้สัดส่วนของตัวเอง จำกัดทั้งกว้างและสูง เพื่อให้คำตอบยังอยู่ในจอเดียวกัน */}
+          {hasImage && (
+            <img
+              src={resolveUploadImageUrl(question.imageUrl)}
+              alt={question.text}
+              onClick={() => setViewedQuestionId(question.id)}
+              className="max-h-[26dvh] min-h-20 max-w-[min(100%,28rem)] cursor-zoom-in rounded-lg border-4 border-[#323b55] bg-[#323b55] object-contain shadow-[0_12px_30px_rgba(16,24,40,0.18)] sm:max-h-[32dvh] sm:max-w-[min(100%,32rem)] 2xl:max-w-[min(100%,44rem)] beside:max-h-[36dvh]"
+            />
+          )}
 
-        <h1 className="max-w-4xl text-center text-lg leading-snug font-bold text-balance text-[#1f2433] sm:text-3xl 2xl:max-w-6xl 2xl:text-4xl short:text-lg">
-          {question.text}
-        </h1>
-
-        <div className="absolute right-4 flex items-center gap-2.5">
-          <SoundToggleButton
-            isOn={isSoundOn}
-            onToggle={toggleSound}
-            className="hidden sm:flex"
-          />
-          <FullscreenButton className="hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#323b55] text-white shadow-sm transition hover:bg-[#272f45] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] sm:flex" />
-
-          <UserProfileMenu />
-        </div>
-      </header>
-
-      {/* Center Arena: Timer | Media Frame or Correct Players Reveal | Action & Answers Count */}
-      <main className="relative flex flex-1 flex-col justify-between">
-        <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center gap-3 px-4 py-3 sm:gap-6 sm:py-6 md:grid md:grid-cols-[150px_1fr_170px] md:items-center md:gap-4 2xl:max-w-[100rem] short:gap-3 short:py-2 lg:grid-cols-[180px_1fr_190px] lg:px-8">
-          {/* Mobile top utility strip */}
-          <div className="flex w-full items-center justify-between md:hidden">
+          {/* Utility strip below the image, or directly under the question when there is none */}
+          <div className="flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-between gap-2 sm:gap-3 2xl:max-w-6xl beside:flex-nowrap beside:gap-5">
             <div
               aria-label={`เวลาที่เหลือ ${timeLeft} วินาที`}
-              className={`flex h-14 w-14 items-center justify-center rounded-full border-2 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold text-white tabular-nums shadow-[0_6px_16px_rgba(50,59,85,0.34)] transition-colors ${
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold text-white tabular-nums shadow-[0_6px_16px_rgba(50,59,85,0.34)] transition-colors sm:h-20 sm:w-20 sm:text-4xl 2xl:h-28 2xl:w-28 2xl:border-4 2xl:text-5xl short:h-14 short:w-14 short:text-2xl ${
                 timeLeft <= 5
                   ? "border-rose-300 bg-[#e21b3c]"
                   : "border-[#a89772] bg-[#323b55]"
@@ -201,189 +235,121 @@ const Game = () => {
               {timeLeft}
             </div>
 
-            <div className="text-center">
-              <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl leading-none font-bold text-[#1f1f24] tabular-nums">
+            <div className="shrink-0 text-center">
+              <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl leading-none font-bold text-[#1f1f24] tabular-nums sm:text-5xl 2xl:text-7xl short:text-3xl">
                 {answersCount}
               </p>
-              <p className="mt-1 text-xs font-bold text-[#3f3f4a]">คำตอบ</p>
+              <p className="mt-1 text-xs font-bold text-[#3f3f4a] sm:text-base short:text-xs">
+                คำตอบ
+              </p>
             </div>
 
+            {hasImage && (
+              <button
+                type="button"
+                onClick={() => setViewedQuestionId(question.id)}
+                aria-label="ดูรูปขนาดใหญ่"
+                className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-[#c5ccdc] bg-white px-3 text-sm font-bold text-[#323b55] transition hover:bg-[#f0f3fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55]"
+              >
+                <Expand aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span className={isAdmin ? "hidden sm:inline" : ""}>ดูรูป</span>
+              </button>
+            )}
+
+            {(isSubmitting || hasAnswered) && (
+              <div className="order-last flex basis-full justify-center beside:order-0 beside:min-w-0 beside:basis-auto">
+                <div className="inline-flex items-center gap-2 rounded-2xl bg-[#323b55] px-4 py-2 text-sm font-bold text-white shadow-sm sm:px-5">
+                  {isSubmitting ? (
+                    <>
+                      <Loader2
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 animate-spin text-amber-300"
+                      />
+                      <span>กำลังส่งคำตอบ...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-emerald-300"
+                      />
+                      <span>
+                        บันทึกคำตอบแล้ว รอทุกคนตอบครบหรือหมดเวลาเพื่อดูคะแนน...
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
             {isAdmin ? (
-              <div className="flex flex-col gap-2.5 short:flex-row">
+              <div className="flex shrink-0 gap-2.5">
                 <button
                   type="button"
                   onClick={skipQuestion}
-                  className="min-h-11 cursor-pointer rounded-md bg-[#1b70c2] px-4 text-sm font-bold text-white shadow-[0_3px_0_#114a82] transition hover:bg-[#175fa6] active:translate-y-px active:shadow-[0_2px_0_#114a82]"
+                  className="min-h-11 cursor-pointer rounded-md bg-[#1b70c2] px-4 text-sm font-bold text-white shadow-[0_3px_0_#114a82] transition hover:bg-[#175fa6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce] active:translate-y-px active:shadow-[0_2px_0_#114a82]"
                 >
                   ข้าม
                 </button>
                 <EndGameButton onClick={() => setIsEndGameModalOpen(true)} />
               </div>
             ) : (
-              <span className="rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55]">
+              <span className="shrink-0 rounded-full bg-[#eaedf5] px-3 py-1 text-xs font-bold text-[#323b55] sm:hidden">
                 ข้อ {questionNumber}/{totalQuestions}
               </span>
             )}
           </div>
 
-          {/* Desktop Left Column: Circular Countdown Timer */}
-          <div className="hidden items-center justify-center md:flex">
-            <div
-              aria-label={`เวลาที่เหลือ ${timeLeft} วินาที`}
-              className={`flex h-24 w-24 items-center justify-center rounded-full border-4 font-['Fredoka','Anuphan',system-ui,sans-serif] text-4xl font-bold text-white tabular-nums shadow-[0_8px_22px_rgba(50,59,85,0.35)] transition-colors lg:h-28 lg:w-28 lg:text-[42px] 2xl:h-36 2xl:w-36 2xl:text-6xl short:h-18 short:w-18 short:text-3xl ${
-                timeLeft <= 5
-                  ? "border-rose-300 bg-[#e21b3c]"
-                  : "border-[#a89772]/80 bg-[#323b55]"
-              }`}
-            >
-              {timeLeft}
-            </div>
-          </div>
+          {/* Four-Color Answer Grid: one column on portrait phones, 2x2 on wider screens */}
+          <section
+            aria-label="ตัวเลือกคำตอบ"
+            className={`flex w-full shrink-0 flex-col ${hasImage ? "" : "grow sm:grow-0 short:grow"}`}
+          >
+            <div className="grid grow grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 short:grid-cols-2 short:gap-2.5 beside:grid-cols-2">
+              {question.choices.map((choice) => {
+                const theme =
+                  CHOICE_THEMES[choice.choiceIndex % CHOICE_THEMES.length];
+                const isSelected =
+                  (hasAnswered && myAnswer.choiceId === choice.id) ||
+                  (isSubmitting && pendingChoiceId === choice.id);
+                const isDimmed = (hasAnswered || isSubmitting) && !isSelected;
 
-          {/* Center Panel: Question Visual */}
-          <div className="flex w-full flex-col items-center justify-center gap-3">
-            <div
-              className={`relative aspect-video max-h-[22dvh] w-full max-w-140 overflow-hidden rounded-lg bg-[#323b55] shadow-[0_12px_30px_rgba(16,24,40,0.18)] sm:max-h-[42dvh] 2xl:max-w-200 short:max-h-[28dvh] ${
-                question.imageUrl ? "" : "hidden md:block short:hidden"
-              }`}
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-[8%] bg-[#a89772]"
-              />
-
-              <svg
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-              >
-                <defs>
-                  <pattern
-                    id="quiz-media-weave"
-                    width="36"
-                    height="36"
-                    patternUnits="userSpaceOnUse"
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    disabled={hasAnswered || isSubmitting || timeLeft <= 0}
+                    onClick={() => submitAnswer(question.id, choice.id)}
+                    className={`flex min-h-14 w-full touch-manipulation items-center justify-between gap-4 rounded-md px-4 py-2.5 text-left text-white transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1f24] sm:min-h-24 sm:px-6 sm:py-4 2xl:min-h-32 short:min-h-13 short:py-2 ${theme.bgClass} ${theme.shadowClass} ${
+                      hasAnswered || isSubmitting
+                        ? "cursor-default"
+                        : "cursor-pointer active:translate-y-0.5"
+                    } ${isDimmed ? "opacity-45" : "opacity-100"} ${
+                      isSelected ? "ring-4 ring-white" : ""
+                    }`}
                   >
-                    <g
-                      fill="none"
-                      stroke="#a89772"
-                      strokeOpacity="0.1"
-                      strokeWidth="1.2"
-                    >
-                      <path d="M0 18 L18 0 L36 18 L18 36 Z" />
-                    </g>
-                  </pattern>
-                </defs>
-                <rect
-                  width="100%"
-                  height="100%"
-                  fill="url(#quiz-media-weave)"
-                />
-              </svg>
-
-              <div className="absolute inset-0 z-10 flex items-center justify-center px-4 py-2 sm:px-8">
-                {question.imageUrl ? (
-                  <img
-                    src={resolveUploadImageUrl(question.imageUrl)}
-                    alt={question.text}
-                    className="max-h-full max-w-full rounded-md object-contain"
-                  />
-                ) : (
-                  <img
-                    src={cmtLogo}
-                    alt="The Carpet Maker"
-                    className="max-h-28 w-auto max-w-[85%] object-contain drop-shadow-[0_4px_14px_rgba(10,14,26,0.35)] sm:max-h-36"
-                  />
-                )}
-              </div>
-            </div>
-
-            {isSubmitting ? (
-              <div className="inline-flex items-center gap-2 rounded-2xl bg-[#323b55] px-4 py-2 text-sm font-bold text-white shadow-sm sm:px-5">
-                <Loader2
-                  aria-hidden="true"
-                  className="h-4 w-4 animate-spin text-amber-300"
-                />
-                <span>กำลังส่งคำตอบ...</span>
-              </div>
-            ) : (
-              hasAnswered && (
-                <div className="inline-flex items-center gap-2 rounded-2xl bg-[#323b55] px-4 py-2 text-sm font-bold text-white shadow-sm sm:px-5">
-                  <CheckCircle2
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-emerald-300"
-                  />
-                  <span>
-                    บันทึกคำตอบแล้ว รอทุกคนตอบครบหรือหมดเวลาเพื่อดูคะแนน...
-                  </span>
-                </div>
-              )
-            )}
-          </div>
-
-          {/* Desktop Right Column: Skip Button & Answers Counter */}
-          <div className="relative hidden h-full flex-col items-center justify-center md:flex short:justify-end">
-            {isAdmin && (
-              <div className="absolute top-0 right-0 flex flex-col gap-2.5 short:static short:mb-2 short:flex-row">
-                <button
-                  type="button"
-                  onClick={skipQuestion}
-                  className="min-h-11 cursor-pointer rounded-md bg-[#1b70c2] px-4 text-sm font-bold text-white shadow-[0_3px_0_#114a82] transition hover:bg-[#175fa6] active:translate-y-px active:shadow-[0_2px_0_#114a82] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1368ce]"
-                >
-                  ข้าม
-                </button>
-                <EndGameButton onClick={() => setIsEndGameModalOpen(true)} />
-              </div>
-            )}
-
-            <div className="text-center">
-              <p className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-4xl leading-none font-bold text-[#1f1f24] tabular-nums lg:text-5xl 2xl:text-7xl short:text-3xl">
-                {answersCount}
-              </p>
-              <p className="mt-1.5 text-base font-bold text-[#2e2e36]">คำตอบ</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom 2x2 Four-Color Answer Grid */}
-        <section
-          aria-label="ตัวเลือกคำตอบ"
-          className="w-full px-3 pb-3 sm:px-4 sm:pb-4"
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 short:grid-cols-2 short:gap-2.5">
-            {question.choices.map((choice) => {
-              const theme =
-                CHOICE_THEMES[choice.choiceIndex % CHOICE_THEMES.length];
-              const isSelected =
-                (hasAnswered && myAnswer.choiceId === choice.id) ||
-                (isSubmitting && pendingChoiceId === choice.id);
-              const isDimmed = (hasAnswered || isSubmitting) && !isSelected;
-
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  disabled={hasAnswered || isSubmitting || timeLeft <= 0}
-                  onClick={() => submitAnswer(question.id, choice.id)}
-                  className={`flex min-h-14 w-full touch-manipulation items-center justify-between gap-4 rounded-md px-4 py-2.5 text-left text-white transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1f24] sm:min-h-24 sm:px-6 sm:py-4 2xl:min-h-32 short:min-h-13 short:py-2 ${theme.bgClass} ${theme.shadowClass} ${
-                    hasAnswered || isSubmitting
-                      ? "cursor-default"
-                      : "cursor-pointer active:translate-y-0.5"
-                  } ${isDimmed ? "opacity-45" : "opacity-100"} ${
-                    isSelected ? "ring-4 ring-white" : ""
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-3 sm:gap-4">
-                    {renderShape(theme.shape)}
-                    <span className="min-w-0 text-lg leading-snug font-bold wrap-anywhere drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] sm:text-2xl 2xl:text-3xl short:text-base">
-                      {choice.text}
+                    <span className="flex min-w-0 items-center gap-3 sm:gap-4">
+                      {renderShape(theme.shape)}
+                      <span className="min-w-0 text-lg leading-snug font-bold wrap-anywhere drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] sm:text-2xl 2xl:text-3xl short:text-base">
+                        {choice.text}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      </main>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </main>
+      </div>
+
+      {hasImage && viewedQuestionId === question.id && (
+        <QuestionImageModal
+          imageUrl={resolveUploadImageUrl(question.imageUrl)}
+          alt={question.text}
+          timeLeft={timeLeft}
+          onClose={() => setViewedQuestionId(null)}
+        />
+      )}
 
       {isAdmin && isEndGameModalOpen && (
         <EndGameModal
