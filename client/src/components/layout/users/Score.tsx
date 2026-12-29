@@ -9,7 +9,7 @@ const Score = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { code, phase, lobby } = useGameSession();
-  const { data: fallback } = useUserRoomLeaderboard(code);
+  const { data: fallback } = useUserRoomLeaderboard(code, !lobby);
 
   const fromResult =
     (location.state as { from?: string } | null)?.from === "result";

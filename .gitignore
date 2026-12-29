@@ -1,3 +1,6 @@
 .env
 .env.*
 !.env.docker.example
+
+# Database backups contain employee data
+/backup*.sql

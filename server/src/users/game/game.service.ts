@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import {
+  formatLobbyPlayer,
+  LOBBY_PLAYER_INCLUDE,
+  PLAYER_LIST_LIMIT,
+  RANK_ORDER,
+} from '../shared/participants.js';
 
 export interface LobbyPlayerPayload {
   id: number;
@@ -28,6 +34,7 @@ export interface LobbyPayload {
     currentQuestionIndex: number;
   };
   playerCount: number;
+  /** ผู้เล่นที่เข้าล่าสุด ไม่เกิน PLAYER_LIST_LIMIT คน เรียงจากเข้าก่อนไปหลัง */
   players: LobbyPlayerPayload[];
 }
 
@@ -111,6 +118,7 @@ export interface ScoreboardPayload {
   roomTitle: string;
   questionNumber: number;
   totalQuestions: number;
+  totalPlayers: number;
   leaderboard: LeaderboardEntryPayload[];
   hasNextQuestion: boolean;
   countdownSec?: number;
@@ -369,18 +377,12 @@ export class GameService {
         },
         participants: {
           where: { left_at: null },
-          orderBy: { joined_at: 'asc' },
-          include: {
-            user: {
-              select: {
-                id: true,
-                employee_id: true,
-                name: true,
-                role: true,
-                departments: { select: { name: true } },
-              },
-            },
-          },
+          orderBy: { id: 'desc' },
+          take: PLAYER_LIST_LIMIT,
+          include: LOBBY_PLAYER_INCLUDE,
+        },
+        _count: {
+          select: { participants: { where: { left_at: null } } },
         },
       },
     });
@@ -412,16 +414,8 @@ export class GameService {
         isLocked: room.is_locked,
         currentQuestionIndex: room.current_question_index,
       },
-      playerCount: room.participants.length,
-      players: room.participants.map((p) => ({
-        id: p.id,
-        userId: p.user.id,
-        employeeId: p.user.employee_id ?? '-',
-        name: p.user.name ?? 'ไม่ระบุชื่อ',
-        department: p.user.departments?.name ?? 'ไม่ระบุแผนก',
-        role: (p.user.role ?? 'user') as 'admin' | 'user',
-        isConnected: p.is_connected,
-      })),
+      playerCount: room._count.participants,
+      players: room.participants.map(formatLobbyPlayer).reverse(),
     };
   }
 
@@ -966,11 +960,7 @@ export class GameService {
         },
         participants: {
           where: { left_at: null },
-          orderBy: [
-            { score: 'desc' },
-            { correct_count: 'desc' },
-            { joined_at: 'asc' },
-          ],
+          orderBy: RANK_ORDER,
           include: {
             user: {
               select: {
@@ -1202,11 +1192,7 @@ export class GameService {
         },
         participants: {
           where: { left_at: null },
-          orderBy: [
-            { score: 'desc' },
-            { correct_count: 'desc' },
-            { joined_at: 'asc' },
-          ],
+          orderBy: RANK_ORDER,
           include: {
             user: {
               select: {
@@ -1239,6 +1225,7 @@ export class GameService {
         roomTitle: room.title,
         questionNumber: room.current_question_index + 1,
         totalQuestions,
+        totalPlayers: room.participants.length,
         leaderboard: room.participants.map((p, index) => ({
           id: p.id,
           userId: p.user.id,
@@ -1280,11 +1267,7 @@ export class GameService {
         },
         participants: {
           where: { left_at: null },
-          orderBy: [
-            { score: 'desc' },
-            { correct_count: 'desc' },
-            { joined_at: 'asc' },
-          ],
+          orderBy: RANK_ORDER,
           select: {
             id: true,
             score: true,

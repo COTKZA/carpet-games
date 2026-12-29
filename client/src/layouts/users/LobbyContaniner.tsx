@@ -9,7 +9,7 @@ interface LobbyContainerProps {
 
 function LobbyContaniner({ children }: LobbyContainerProps) {
   const { code, lobby } = useGameSession();
-  const { data: roomDetail } = useUserRoomDetail(code);
+  const { data: roomDetail } = useUserRoomDetail(code, !lobby);
 
   const playerCount = lobby?.playerCount ?? roomDetail?.playerCount ?? 0;
   const displayCode = lobby?.room.code ?? roomDetail?.code ?? code;

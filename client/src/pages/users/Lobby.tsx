@@ -23,7 +23,7 @@ const Lobby = () => {
   const { code, lobby, lastError, leaveRoom, toggleLock, startGame } =
     useGameSession();
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
-  const { data: roomDetail } = useUserRoomDetail(code);
+  const { data: roomDetail } = useUserRoomDetail(code, !lobby);
 
   const isAdmin = user?.role === "admin";
   const roomTitle = lobby?.room.title ?? roomDetail?.title ?? "กำลังโหลดห้อง...";

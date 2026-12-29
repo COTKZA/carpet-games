@@ -10,7 +10,7 @@ interface ScoreContainerProps {
 
 function ScoreContaniner({ children }: ScoreContainerProps) {
   const { code, scoreboard } = useGameSession();
-  const { data: fallback } = useUserRoomLeaderboard(code);
+  const { data: fallback } = useUserRoomLeaderboard(code, !scoreboard);
 
   const currentQuestionNumber =
     scoreboard?.questionNumber ?? fallback?.room.currentQuestionNumber ?? 0;
