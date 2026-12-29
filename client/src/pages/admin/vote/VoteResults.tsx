@@ -1,3 +1,6 @@
+import AnimatedNumber from "@/components/admin/vote/AnimatedNumber";
+import VotePodiumCard from "@/components/admin/vote/VotePodiumCard";
+import VoteRankRow from "@/components/admin/vote/VoteRankRow";
 import { useFullscreen } from "@/hooks/useFullscreen";
 import {
   resolveVoteImageUrl,
@@ -6,7 +9,13 @@ import {
   useResetVotes,
   useUpdateVoteSettings,
 } from "@/services/admin/vote.service";
-import { AnimatePresence, motion } from "framer-motion";
+import { formatThaiTime } from "@/utils/voteHelpers";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  MotionConfig,
+  motion,
+} from "framer-motion";
 import {
   Clock,
   Crown,
@@ -25,28 +34,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-const BAR_COLORS = [
-  "bg-gradient-to-r from-[#d4a017] to-[#f0c040]",
-  "bg-gradient-to-r from-[#323b55] to-[#52608a]",
-  "bg-gradient-to-r from-[#0f766e] to-[#14b8a6]",
-  "bg-gradient-to-r from-[#1368ce] to-[#3b82f6]",
-  "bg-gradient-to-r from-[#7c3aed] to-[#a78bfa]",
-  "bg-gradient-to-r from-[#be123c] to-[#f43f5e]",
-];
-
-function formatThaiTime(isoString: string): string {
-  try {
-    return new Date(isoString).toLocaleTimeString("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  } catch {
-    return "-";
-  }
-}
-
-const VoteResults = () => {
+const VoteResultsContent = () => {
   const { isConnected } = useAdminVoteRealtimeSync();
   const { data, isLoading } = useAdminVoteResults();
   const updateSettingsMutation = useUpdateVoteSettings();
@@ -97,7 +85,16 @@ const VoteResults = () => {
   };
 
   return (
-    <div className="space-y-6">
+    // เต็มจอแล้วบังเมนู admin ไว้ เพื่อฉายขึ้นจอใหญ่
+    // layoutScroll ให้ animation อันดับคิดตำแหน่งถูกเมื่อเลื่อนหน้าในโหมดเต็มจอ
+    <motion.div
+      layoutScroll
+      className={`space-y-6 ${
+        isFullscreen
+          ? "fixed inset-0 z-40 overflow-y-auto bg-[#f3f4f8] p-6 lg:p-10"
+          : ""
+      }`}
+    >
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -139,39 +136,40 @@ const VoteResults = () => {
             <span>{isOpen ? "ปิดรับโหวต" : "เปิดรับโหวต"}</span>
           </button>
 
-          <Link
-            to="/admin/vote/manage"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
-          >
-            <ImagePlus aria-hidden="true" className="h-4 w-4" />
-            <span>จัดการรูปภาพ</span>
-          </Link>
+          {!isFullscreen && (
+            <Link
+              to="/admin/vote/manage"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
+            >
+              <ImagePlus aria-hidden="true" className="h-4 w-4" />
+              <span>จัดการรูปภาพ</span>
+            </Link>
+          )}
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-3.5 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
-            title={isFullscreen ? "ออกจากเต็มจอ" : "แสดงผลเต็มจอ"}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
           >
             {isFullscreen ? (
               <Minimize2 aria-hidden="true" className="h-4 w-4" />
             ) : (
               <Maximize2 aria-hidden="true" className="h-4 w-4" />
             )}
-            <span className="hidden sm:inline">
-              {isFullscreen ? "ออกเต็มจอ" : "เต็มจอ"}
-            </span>
+            <span>{isFullscreen ? "ออกจากเต็มจอ" : "เต็มจอ"}</span>
           </button>
 
-          <button
-            type="button"
-            disabled={totalVotes === 0}
-            onClick={() => setIsResetModalOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-red-600 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-            <span>รีเซ็ตผลโหวต</span>
-          </button>
+          {!isFullscreen && (
+            <button
+              type="button"
+              disabled={totalVotes === 0}
+              onClick={() => setIsResetModalOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-red-600 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              <span>รีเซ็ตผลโหวต</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -188,7 +186,7 @@ const VoteResults = () => {
             <VoteIcon aria-hidden="true" className="h-5 w-5 text-[#d4c5a3]" />
           </div>
           <p className="mt-2 font-['Fredoka','Anuphan',system-ui,sans-serif] text-3xl font-bold tabular-nums">
-            {totalVotes.toLocaleString("th-TH")}
+            <AnimatedNumber value={totalVotes} />
           </p>
           <p className="mt-1 text-xs text-white/70">จำนวนผู้มาใช้สิทธิ์ทั้งหมด</p>
         </div>
@@ -234,7 +232,7 @@ const VoteResults = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#d4c5a3]/60 bg-gradient-to-br from-[#fffdf7] to-[#f8f3e6] p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#d4c5a3]/60 bg-linear-to-br from-[#fffdf7] to-[#f8f3e6] p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#8b7346] uppercase">
               ผู้นำอันดับ 1
@@ -288,63 +286,22 @@ const VoteResults = () => {
           </Link>
         </div>
       ) : (
-        <>
+        <LayoutGroup>
           {/* Top 3 Podium */}
           {topThree.length > 0 && (
             <section
               aria-label="อันดับสูงสุด 3 อันดับแรก"
-              className="grid grid-cols-1 gap-4 md:grid-cols-3"
+              className="relative isolate grid grid-cols-1 gap-4 md:grid-cols-3"
             >
-              {topThree.map((candidate, idx) => {
-                const medalStyles =
-                  idx === 0
-                    ? "border-amber-300 bg-gradient-to-b from-amber-50/90 to-white ring-1 ring-amber-200"
-                    : idx === 1
-                      ? "border-slate-300 bg-gradient-to-b from-slate-50 to-white"
-                      : "border-orange-200 bg-gradient-to-b from-orange-50/70 to-white";
-                const badgeStyles =
-                  idx === 0
-                    ? "bg-amber-500 text-white"
-                    : idx === 1
-                      ? "bg-slate-600 text-white"
-                      : "bg-orange-600 text-white";
-
-                return (
-                  <motion.div
-                    layout
+              <AnimatePresence mode="popLayout" initial={false}>
+                {topThree.map((candidate, index) => (
+                  <VotePodiumCard
                     key={candidate.id}
-                    transition={{ type: "spring", stiffness: 320, damping: 28 }}
-                    className={`flex items-center gap-4 rounded-2xl border p-4 shadow-xs ${medalStyles}`}
-                  >
-                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#1e2436] shadow-sm">
-                      <img
-                        src={resolveVoteImageUrl(candidate.imageUrl)}
-                        alt={`หมายเลข ${candidate.orderNo}`}
-                        className="h-full w-full object-cover"
-                      />
-                      <span
-                        className={`absolute top-1.5 left-1.5 rounded-md px-2 py-0.5 text-[11px] font-bold shadow ${badgeStyles}`}
-                      >
-                        อันดับ {candidate.rank}
-                      </span>
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-lg font-bold text-[#1f2433]">
-                        หมายเลข {candidate.orderNo}
-                      </p>
-                      <div className="mt-2 flex items-baseline gap-2">
-                        <span className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-2xl font-bold text-[#1f2433] tabular-nums">
-                          {candidate.voteCount.toLocaleString("th-TH")}
-                        </span>
-                        <span className="text-xs font-bold text-[#525a6e] tabular-nums">
-                          โหวต ({candidate.percentage}%)
-                        </span>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
+                    candidate={candidate}
+                    index={index}
+                  />
+                ))}
+              </AnimatePresence>
             </section>
           )}
 
@@ -372,58 +329,14 @@ const VoteResults = () => {
                 )}
               </div>
 
-              <div className="space-y-3.5">
-                {candidates.map((candidate, index) => {
-                  const barColor = BAR_COLORS[index % BAR_COLORS.length];
-                  return (
-                    <motion.div
-                      layout
-                      key={candidate.id}
-                      transition={{ type: "spring", stiffness: 300, damping: 28 }}
-                      className="rounded-xl border border-[#edf0f7] bg-[#fafbfe] p-3.5"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#323b55] font-['Fredoka','Anuphan',system-ui,sans-serif] text-sm font-bold text-white tabular-nums">
-                          {candidate.rank}
-                        </div>
-
-                        <img
-                          src={resolveVoteImageUrl(candidate.imageUrl)}
-                          alt={`หมายเลข ${candidate.orderNo}`}
-                          className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-xs"
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <p className="truncate text-sm font-bold text-[#1f2433] sm:text-base">
-                              หมายเลข {candidate.orderNo}
-                            </p>
-
-                            <div className="flex items-baseline gap-1.5 tabular-nums">
-                              <span className="font-['Fredoka','Anuphan',system-ui,sans-serif] text-xl font-bold text-[#1f2433]">
-                                {candidate.voteCount.toLocaleString("th-TH")}
-                              </span>
-                              <span className="text-xs font-semibold text-[#525a6e]">
-                                โหวต ({candidate.percentage}%)
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-[#e6eaf3]">
-                            <motion.div
-                              initial={false}
-                              animate={{
-                                width: `${Math.max(candidate.percentage, candidate.voteCount > 0 ? 3 : 0)}%`,
-                              }}
-                              transition={{ duration: 0.45, ease: "easeOut" }}
-                              className={`h-full rounded-full ${barColor}`}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
+              <div className="isolate space-y-3.5">
+                {candidates.map((candidate, index) => (
+                  <VoteRankRow
+                    key={candidate.id}
+                    candidate={candidate}
+                    index={index}
+                  />
+                ))}
               </div>
             </section>
 
@@ -451,40 +364,49 @@ const VoteResults = () => {
                   ยังไม่มีรายการโหวตเข้ามา
                 </div>
               ) : (
-                <ul className="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
-                  {recentVotes.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#edf0f7] bg-[#fafbfe] px-3.5 py-2.5"
-                    >
-                      <img
-                        src={resolveVoteImageUrl(item.candidateImageUrl)}
-                        alt={`หมายเลข ${item.candidateOrderNo}`}
-                        className="h-10 w-10 shrink-0 rounded-lg object-cover shadow-xs"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="truncate text-sm font-bold text-[#1f2433]">
-                            {item.userName}
+                <motion.ul
+                  layoutScroll
+                  className="max-h-135 space-y-2.5 overflow-y-auto pr-1"
+                >
+                  <AnimatePresence initial={false}>
+                    {recentVotes.map((item) => (
+                      <motion.li
+                        key={item.id}
+                        layout="position"
+                        initial={{ opacity: 0, y: -16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, ease: "easeOut" }}
+                        className="flex items-center gap-3 rounded-xl border border-[#edf0f7] bg-[#fafbfe] px-3.5 py-2.5"
+                      >
+                        <img
+                          src={resolveVoteImageUrl(item.candidateImageUrl)}
+                          alt={`หมายเลข ${item.candidateOrderNo}`}
+                          className="h-10 w-10 shrink-0 rounded-lg object-cover shadow-xs"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="truncate text-sm font-bold text-[#1f2433]">
+                              {item.userName}
+                            </p>
+                            <span className="shrink-0 text-[11px] font-semibold text-[#667085] tabular-nums">
+                              {formatThaiTime(item.votedAt)}
+                            </span>
+                          </div>
+                          <p className="truncate text-[11px] text-[#667085]">
+                            {item.employeeId} • {item.department}
                           </p>
-                          <span className="shrink-0 text-[11px] font-semibold text-[#667085] tabular-nums">
-                            {formatThaiTime(item.votedAt)}
-                          </span>
+                          <p className="mt-0.5 text-xs font-semibold text-emerald-700">
+                            โหวตให้ หมายเลข {item.candidateOrderNo}
+                          </p>
                         </div>
-                        <p className="truncate text-[11px] text-[#667085]">
-                          {item.employeeId} • {item.department}
-                        </p>
-                        <p className="mt-0.5 text-xs font-semibold text-emerald-700">
-                          โหวตให้ หมายเลข {item.candidateOrderNo}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </motion.ul>
               )}
             </section>
           </div>
-        </>
+        </LayoutGroup>
       )}
 
       {/* Reset Confirmation Modal */}
@@ -571,7 +493,7 @@ const VoteResults = () => {
                 transition: { duration: 0.18 },
               }}
               transition={{ type: "spring", stiffness: 260, damping: 24 }}
-              className={`relative max-h-full w-full overflow-y-auto rounded-3xl border border-amber-300 bg-gradient-to-b from-amber-50 to-white p-6 text-center shadow-2xl sm:p-8 ${
+              className={`relative max-h-full w-full overflow-y-auto rounded-3xl border border-amber-300 bg-linear-to-b from-amber-50 to-white p-6 text-center shadow-2xl sm:p-8 ${
                 winners.length > 1 ? "max-w-4xl" : "max-w-xl"
               }`}
             >
@@ -623,8 +545,15 @@ const VoteResults = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 };
+
+// ลด animation ให้เครื่องที่ตั้งค่าลดการเคลื่อนไหวไว้
+const VoteResults = () => (
+  <MotionConfig reducedMotion="user">
+    <VoteResultsContent />
+  </MotionConfig>
+);
 
 export default VoteResults;
