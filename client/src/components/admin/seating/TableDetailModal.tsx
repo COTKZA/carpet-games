@@ -288,7 +288,7 @@ export const TableDetailModal = ({ table, onClose }: TableDetailModalProps) => {
             </h3>
 
             <div className="overflow-x-auto rounded-xl border border-[#e3e7f1]">
-              <table className="w-full min-w-[620px] border-collapse text-left text-xs sm:text-sm">
+              <table className="w-full min-w-155 border-collapse text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#e3e7f1] bg-[#f4f6fb] text-[11px] font-bold text-[#475375] uppercase">
                     <th className="px-3 py-2.5">ที่นั่ง</th>

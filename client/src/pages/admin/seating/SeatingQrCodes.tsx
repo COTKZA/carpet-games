@@ -248,7 +248,7 @@ const SeatingQrCodes = () => {
             <button
               type="submit"
               disabled={isFetching}
-              className="inline-flex h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60 md:mt-[22px]"
+              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60 md:mt-5.5"
             >
               <Check aria-hidden="true" className="h-4 w-4" />
               <span>อัปเดต URL ใน QR</span>
@@ -268,7 +268,7 @@ const SeatingQrCodes = () => {
         {/* Filter & Print Options */}
         <div className="flex flex-col gap-3 rounded-2xl border border-[#e3e7f1] bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+            <div className="relative min-w-55 flex-1 sm:max-w-xs">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#667085]"
