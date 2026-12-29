@@ -1,5 +1,7 @@
+import FitImage from "@/components/common/FitImage";
 import LoadError from "@/components/users/LoadError";
 import ModalPortal from "@/components/users/ModalPortal";
+import ScrollButton from "@/components/users/ScrollButton";
 import UserContaniner from "@/layouts/users/UserContaniner";
 import {
   resolveVoteImageUrl,
@@ -274,6 +276,8 @@ const Vote = () => {
         )}
       </section>
 
+      <ScrollButton />
+
       {/* Confirm Vote Modal: แสดงเต็มรูปไม่ถูกครอบ ในขนาดที่สมดุลกับข้อความ
           มือถือแนวตั้งเป็นแผ่นชิดขอบล่าง แท็บเล็ตแนวตั้งเป็นการ์ดกลางจอ
           จอแนวนอน (beside) วางรูปไว้ข้างแผง และขยายตามขนาดจอ
@@ -287,7 +291,7 @@ const Vote = () => {
             aria-describedby="confirm-vote-notice"
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs [--panel:clamp(15rem,26vw,26rem)] sm:items-center sm:p-6 beside:items-center beside:p-3"
           >
-            <div className="grid max-h-[92dvh] w-full grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-[#1e2436] p-4 text-white shadow-2xl transition duration-300 ease-out motion-reduce:transition-none sm:max-h-full sm:max-w-xl sm:rounded-2xl sm:p-5 lg:max-w-2xl lg:p-6 beside:max-h-full beside:w-auto beside:max-w-full beside:grid-cols-[auto_var(--panel)] beside:grid-rows-[auto_1fr] beside:gap-x-5 beside:rounded-2xl short:p-4 starting:translate-y-8 starting:opacity-0 sm:starting:translate-y-0 sm:starting:scale-95">
+            <div className="grid max-h-[92dvh] w-full grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-t-2xl bg-[#1e2436] p-4 text-white shadow-2xl transition duration-300 ease-out motion-reduce:transition-none sm:max-h-full sm:max-w-[85vw] sm:rounded-2xl sm:p-5 lg:p-6 beside:max-h-full beside:w-auto beside:max-w-full beside:grid-cols-[auto_var(--panel)] beside:grid-rows-[auto_1fr] beside:gap-x-5 beside:rounded-2xl short:p-4 starting:translate-y-8 starting:opacity-0 sm:starting:translate-y-0 sm:starting:scale-95">
               <div className="flex items-center justify-between gap-2 beside:col-start-2">
                 <h2
                   id="confirm-vote-title"
@@ -306,10 +310,10 @@ const Vote = () => {
                 </button>
               </div>
 
-              <img
+              <FitImage
                 src={resolveVoteImageUrl(confirmCandidate.imageUrl)}
                 alt={`หมายเลข ${confirmCandidate.orderNo}`}
-                className="max-h-[min(46dvh,26rem)] min-h-32 max-w-full self-center justify-self-center rounded-xl object-contain sm:max-h-[min(50dvh,36rem)] beside:col-start-1 beside:row-span-2 beside:row-start-1 beside:max-h-[min(56dvh,44rem)] beside:max-w-[min(100vw-var(--panel)-6rem,40vw,52rem)] short:beside:max-h-[calc(100dvh-3.5rem)]"
+                className="self-center justify-self-center rounded-xl [--fit-h:46dvh] [--fit-w:100%] sm:[--fit-h:55dvh] beside:col-start-1 beside:row-span-2 beside:row-start-1 beside:[--fit-h:70dvh] beside:[--fit-w:min(100vw-var(--panel)-6rem,55vw)] short:beside:[--fit-h:calc(100dvh-3.5rem)]"
               />
 
               <div className="beside:col-start-2 beside:self-end">
@@ -357,11 +361,11 @@ const Vote = () => {
             aria-modal="true"
             aria-label={`รูปภาพของ หมายเลข ${previewCandidate.orderNo}`}
             onClick={() => setPreviewCandidate(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-h-full max-w-3xl overflow-hidden rounded-2xl bg-[#1e2436] shadow-2xl"
+              className="relative max-h-full max-w-full overflow-hidden rounded-2xl bg-[#1e2436] shadow-2xl"
             >
               <button
                 type="button"
@@ -371,13 +375,14 @@ const Vote = () => {
               >
                 <X aria-hidden="true" className="h-5 w-5" />
               </button>
-              <img
+              {/* 4.5rem คือขอบจอบนล่าง 1.5rem รวมกับแถบหมายเลข 3rem */}
+              <FitImage
                 src={resolveVoteImageUrl(previewCandidate.imageUrl)}
                 alt={`หมายเลข ${previewCandidate.orderNo}`}
-                className="max-h-[calc(100dvh-6rem)] w-full object-contain"
+                className="mx-auto [--fit-h:calc(100dvh-4.5rem)] [--fit-w:calc(100vw-1.5rem)]"
               />
-              <div className="border-t border-white/10 px-5 py-3 text-white">
-                <p className="text-base font-bold">
+              <div className="flex h-12 items-center border-t border-white/10 px-4 text-white">
+                <p className="text-base font-bold whitespace-nowrap">
                   หมายเลข {previewCandidate.orderNo}
                 </p>
               </div>

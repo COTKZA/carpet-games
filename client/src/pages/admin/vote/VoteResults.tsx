@@ -1,6 +1,7 @@
 import AnimatedNumber from "@/components/admin/vote/AnimatedNumber";
 import VotePodiumCard from "@/components/admin/vote/VotePodiumCard";
 import VoteRankRow from "@/components/admin/vote/VoteRankRow";
+import VoteResultsModal from "@/components/admin/vote/VoteResultsModal";
 import { useFullscreen } from "@/hooks/useFullscreen";
 import {
   resolveVoteImageUrl,
@@ -31,7 +32,7 @@ import {
   Vote as VoteIcon,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 
 const VoteResultsContent = () => {
@@ -53,26 +54,11 @@ const VoteResultsContent = () => {
   const leader =
     candidates.length > 0 && candidates[0].voteCount > 0 ? candidates[0] : null;
   const topThree = candidates.slice(0, 3);
-  // คะแนนเท่ากันได้อันดับ 1 ร่วมกัน (rank คำนวณจาก server)
-  const winners = candidates.filter((c) => c.rank === 1 && c.voteCount > 0);
 
-  // แสดง popup อันดับ 1 เฉพาะตอนสถานะเปลี่ยนจากเปิดเป็นปิดโหวต ไม่แสดงซ้ำเมื่อรีเฟรชหน้า
-  const [isWinnerModalOpen, setIsWinnerModalOpen] = useState(false);
-  const [prevIsOpen, setPrevIsOpen] = useState(settings?.isOpen);
-  if (settings && settings.isOpen !== prevIsOpen) {
-    setPrevIsOpen(settings.isOpen);
-    setIsWinnerModalOpen(prevIsOpen === true && !settings.isOpen);
-  }
-  const showWinnerModal = isWinnerModalOpen && winners.length > 0;
-
-  useEffect(() => {
-    if (!showWinnerModal) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsWinnerModalOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showWinnerModal]);
+  // ประกาศผลได้เฉพาะตอนปิดโหวตและมีคะแนนแล้ว ถ้าเปิดโหวตใหม่ให้ modal ปิดเอง
+  const canAnnounce = settings?.isOpen === false && totalVotes > 0;
+  const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
+  if (isResultsModalOpen && !canAnnounce) setIsResultsModalOpen(false);
 
   const handleToggleOpen = () => {
     updateSettingsMutation.mutate({ isOpen: !isOpen });
@@ -135,6 +121,17 @@ const VoteResultsContent = () => {
             <Power aria-hidden="true" className="h-4 w-4" />
             <span>{isOpen ? "ปิดรับโหวต" : "เปิดรับโหวต"}</span>
           </button>
+
+          {canAnnounce && (
+            <button
+              type="button"
+              onClick={() => setIsResultsModalOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#f0c040] px-4 py-2.5 text-sm font-bold text-[#1f2433] shadow-sm transition hover:bg-[#e5b32f] active:scale-[0.99]"
+            >
+              <Trophy aria-hidden="true" className="h-4 w-4" />
+              <span>ประกาศผล</span>
+            </button>
+          )}
 
           {!isFullscreen && (
             <Link
@@ -469,80 +466,14 @@ const VoteResultsContent = () => {
         </div>
       )}
 
-      {/* Winner Popup: แสดงเฉพาะอันดับ 1 เมื่อปิดโหวต */}
       <AnimatePresence>
-        {showWinnerModal && (
-          <motion.div
-            key="vote-winner"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vote-winner-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#141726]/85 p-4 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.92 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{
-                opacity: 0,
-                y: 12,
-                scale: 0.97,
-                transition: { duration: 0.18 },
-              }}
-              transition={{ type: "spring", stiffness: 260, damping: 24 }}
-              className={`relative max-h-full w-full overflow-y-auto rounded-3xl border border-amber-300 bg-linear-to-b from-amber-50 to-white p-6 text-center shadow-2xl sm:p-8 ${
-                winners.length > 1 ? "max-w-4xl" : "max-w-xl"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setIsWinnerModalOpen(false)}
-                aria-label="ปิดหน้าต่าง"
-                autoFocus
-                className="absolute top-4 right-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#667085] transition hover:bg-amber-100"
-              >
-                <X aria-hidden="true" className="h-5 w-5" />
-              </button>
-
-              <Crown
-                aria-hidden="true"
-                className="mx-auto h-12 w-12 text-[#c89620]"
-              />
-              <h2
-                id="vote-winner-title"
-                className="mt-2 text-3xl font-bold text-[#1f2433] sm:text-4xl"
-              >
-                {winners.length > 1 ? "อันดับ 1 ร่วมกัน" : "อันดับ 1"}
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-[#8b7346]">
-                {settings?.title || "กิจกรรมโหวตขวัญใจ"}
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-start justify-center gap-6">
-                {winners.map((winner) => (
-                  <div key={winner.id} className="min-w-0">
-                    <img
-                      src={resolveVoteImageUrl(winner.imageUrl)}
-                      alt={`หมายเลข ${winner.orderNo}`}
-                      className={`mx-auto max-w-full rounded-2xl object-contain shadow-lg ring-4 ring-amber-300 ${
-                        winners.length > 1 ? "max-h-[36vh]" : "max-h-[48vh]"
-                      }`}
-                    />
-                    <p className="mt-5 text-2xl font-bold text-[#1f2433] sm:text-3xl">
-                      หมายเลข {winner.orderNo}
-                    </p>
-                    <p className="mt-1 text-lg font-bold text-[#8b7346] tabular-nums">
-                      {winner.voteCount.toLocaleString("th-TH")} โหวต (
-                      {winner.percentage}%)
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </motion.div>
+        {isResultsModalOpen && canAnnounce && (
+          <VoteResultsModal
+            key="vote-results"
+            title={settings.title || "กิจกรรมโหวตขวัญใจ"}
+            candidates={candidates}
+            onClose={() => setIsResultsModalOpen(false)}
+          />
         )}
       </AnimatePresence>
     </motion.div>
