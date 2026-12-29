@@ -138,6 +138,8 @@ export interface LeaderboardEntry {
   isCurrentUser?: boolean;
 }
 
+export type AnswerSpeechStatus = "started" | "ended";
+
 export interface QuestionEndedPayload {
   code: string;
   roomTitle: string;
@@ -236,9 +238,4 @@ export interface GameFinishedPayload {
 }
 
 export type GameSessionPhase =
-  | "connecting"
-  | "lobby"
-  | "question"
-  | "reveal"
-  | "scoreboard"
-  | "finished";
+  "connecting" | "lobby" | "question" | "reveal" | "scoreboard" | "finished";

@@ -18,8 +18,8 @@ const SoundToggleButton = ({
       type="button"
       onClick={onToggle}
       aria-pressed={isOn}
-      aria-label="เสียงนับถอยหลัง"
-      title={isOn ? "ปิดเสียงนับถอยหลัง" : "เปิดเสียงนับถอยหลัง"}
+      aria-label="เสียงในเกม"
+      title={isOn ? "ปิดเสียงในเกม" : "เปิดเสียงในเกม"}
       className={`h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#323b55] active:scale-95 ${
         isOn
           ? "border-[#323b55] bg-[#323b55] text-white hover:bg-[#272f45]"
