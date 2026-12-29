@@ -16,6 +16,8 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 
 const PAGE_SIZE = 5;
+/** จำนวนอันดับที่ API ส่งต่อครั้ง ต้องหารด้วย PAGE_SIZE ลงตัว */
+const LEADERBOARD_CHUNK = 50;
 
 type PaginationItem = number | "ellipsis-left" | "ellipsis-right";
 
@@ -55,6 +57,7 @@ const Score = () => {
     phase,
     lobby,
     scoreboard,
+    myRank,
     scoreboardTimeLeft,
     isAdvancing,
     nextQuestion,
@@ -82,20 +85,43 @@ const Score = () => {
   const countdownValue = scoreboardTimeLeft ?? scoreboard?.countdownSec ?? 3;
   const isTransitioning = isAdvancing || countdownValue <= 0;
 
-  const players = scoreboard?.leaderboard ?? fallback?.players ?? [];
+  const topPlayers = scoreboard?.leaderboard ?? fallback?.players ?? [];
+  const totalPlayers =
+    scoreboard?.totalPlayers ?? fallback?.totalPlayers ?? topPlayers.length;
   const roomTitle = scoreboard?.roomTitle ?? fallback?.room.title ?? "";
 
+  const isMyRankCurrent =
+    myRank !== null &&
+    (!scoreboard || myRank.questionNumber === scoreboard.questionNumber);
   const currentUserEntry =
-    players.find(
+    (isMyRankCurrent ? myRank.entry : null) ??
+    topPlayers.find(
       (player) => player.isCurrentUser || player.userId === user?.id,
-    ) ?? null;
+    ) ??
+    fallback?.myEntry ??
+    null;
 
-  const totalPages = Math.max(1, Math.ceil(players.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalPlayers / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
-  const visiblePlayers = players.slice(startIndex, startIndex + PAGE_SIZE);
-  const rangeStart = players.length > 0 ? startIndex + 1 : 0;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, players.length);
+
+  // อันดับต้น ๆ มากับกระดานคะแนนแล้ว ที่เหลือโหลดเมื่อเปิดถึงหน้านั้น
+  const needsChunk =
+    startIndex >= topPlayers.length && startIndex < totalPlayers;
+  const chunkOffset =
+    Math.floor(startIndex / LEADERBOARD_CHUNK) * LEADERBOARD_CHUNK;
+  const chunk = useUserRoomLeaderboard(code, needsChunk, {
+    offset: chunkOffset,
+    round: scoreboard?.questionNumber ?? 0,
+  });
+  const visiblePlayers = needsChunk
+    ? (chunk.data?.players.slice(
+        startIndex - chunkOffset,
+        startIndex - chunkOffset + PAGE_SIZE,
+      ) ?? [])
+    : topPlayers.slice(startIndex, startIndex + PAGE_SIZE);
+  const rangeStart = totalPlayers > 0 ? startIndex + 1 : 0;
+  const rangeEnd = Math.min(startIndex + PAGE_SIZE, totalPlayers);
   const paginationItems = getPaginationItems(safePage, totalPages);
 
   const handlePrevPage = () => {
@@ -171,7 +197,7 @@ const Score = () => {
         </span>
         <span className="text-white/80 tabular-nums">
           อันดับที่ {rangeStart}–{rangeEnd} จาก{" "}
-          {players.length.toLocaleString()} คน
+          {totalPlayers.toLocaleString()} คน
         </span>
       </div>
 
@@ -216,11 +242,23 @@ const Score = () => {
 
       {/* 5-Row Scoreboard Stack */}
       <section aria-label="อันดับผู้ได้คะแนนสูงสุด">
-        {isLoading && players.length === 0 ? (
+        {(isLoading && topPlayers.length === 0) ||
+        (needsChunk && chunk.isFetching && visiblePlayers.length === 0) ? (
           <div className="rounded-xl border border-white/10 bg-[#21283b]/90 px-5 py-10 text-center text-sm font-medium text-white/80">
             กำลังโหลดกระดานคะแนน...
           </div>
-        ) : players.length === 0 ? (
+        ) : needsChunk && chunk.isError ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-white/10 bg-[#21283b]/90 px-5 py-8 text-center text-sm font-medium text-white/80">
+            <p>โหลดอันดับหน้านี้ไม่สำเร็จ</p>
+            <button
+              type="button"
+              onClick={() => void chunk.refetch()}
+              className="h-11 cursor-pointer rounded-lg bg-white px-4 text-sm font-bold text-[#1f2433] transition hover:bg-[#f2f4fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              ลองอีกครั้ง
+            </button>
+          </div>
+        ) : visiblePlayers.length === 0 ? (
           <div className="rounded-xl border border-white/10 bg-[#21283b]/90 px-5 py-10 text-center text-sm font-medium text-white/80">
             ยังไม่มีคะแนนผู้เล่นในห้องนี้
           </div>

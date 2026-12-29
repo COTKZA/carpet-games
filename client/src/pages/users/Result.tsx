@@ -41,14 +41,21 @@ const renderMedalBadge = (rank: 1 | 2 | 3) => {
 const Result = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { code, finishedResult, scoreboard } = useGameSession();
-  const { data: apiResult, isLoading } = useUserRoomResult(
-    code,
-    !finishedResult,
-  );
+  const { code, finishedResult, scoreboard, myRank } = useGameSession();
 
   const currentUserId = user?.id;
-  const scoreboardEntries = scoreboard?.leaderboard;
+  const myEntry =
+    myRank?.entry ??
+    scoreboard?.leaderboard.find((item) => item.userId === currentUserId) ??
+    null;
+  const hasMyResult =
+    myEntry !== null ||
+    Boolean(finishedResult?.podium.some((w) => w.userId === currentUserId));
+  // เข้าหน้านี้ใหม่หลังเกมจบจะไม่มีอันดับของตัวเอง จึงขอจาก API แทน
+  const { data: apiResult, isLoading } = useUserRoomResult(
+    code,
+    !finishedResult || !hasMyResult,
+  );
 
   const result = useMemo<RoomResultResponse | null>(() => {
     if (finishedResult) {
@@ -60,35 +67,30 @@ const Result = () => {
       let myResult: PodiumWinner | null =
         podium.find((winner) => winner.isCurrentUser) ?? null;
 
-      if (!myResult && currentUserId && scoreboardEntries) {
-        const entry = scoreboardEntries.find(
-          (item) => item.userId === currentUserId || item.isCurrentUser,
-        );
-        if (entry) {
-          myResult = {
-            id: entry.id,
-            userId: entry.userId,
-            rank: entry.rank,
-            name: entry.name,
-            department: entry.department,
-            score: entry.score,
-            correctCount: entry.correctCount,
-            totalQuestions: finishedResult.room.totalQuestions,
-            isCurrentUser: true,
-          };
-        }
+      if (!myResult && myEntry) {
+        myResult = {
+          id: myEntry.id,
+          userId: myEntry.userId,
+          rank: myEntry.rank,
+          name: myEntry.name,
+          department: myEntry.department,
+          score: myEntry.score,
+          correctCount: myEntry.correctCount,
+          totalQuestions: finishedResult.room.totalQuestions,
+          isCurrentUser: true,
+        };
       }
 
       return {
         room: finishedResult.room,
         podium,
         totalPlayers: finishedResult.totalPlayers,
-        myResult,
+        myResult: myResult ?? apiResult?.myResult ?? null,
       };
     }
 
     return apiResult ?? null;
-  }, [finishedResult, apiResult, scoreboardEntries, currentUserId]);
+  }, [finishedResult, apiResult, myEntry, currentUserId]);
 
   const first = result?.podium.find((p) => p.rank === 1) ?? null;
   const second = result?.podium.find((p) => p.rank === 2) ?? null;

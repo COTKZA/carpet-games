@@ -157,6 +157,43 @@ bun run preview
 
 ---
 
+## 5. การรันด้วย Docker
+
+`docker-compose.yml` มีครบทั้ง MySQL 8.4, phpMyAdmin, Server และ Client (nginx)
+
+### เปิดครั้งแรก
+
+1. คัดลอก `.env.docker.example` เป็น `.env` ที่โฟลเดอร์หลัก แล้วเปลี่ยนรหัสผ่านและ `JWT_SECRET` ทุกตัว
+2. ถ้าฐานข้อมูลเดิมใหม่กว่า `sql/carpet_game.sql` ให้ export มาทับไฟล์นี้ก่อน
+3. สร้างและเปิดระบบ
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+MySQL จะนำเข้า `sql/carpet_game.sql` ให้เองเฉพาะครั้งแรกที่ยังไม่มีข้อมูล แก้ไฟล์นี้ภายหลังจะไม่มีผลกับข้อมูลที่มีอยู่
+
+| ส่วน | ที่อยู่ |
+| :--- | :--- |
+| เว็บ | `http://localhost` (เปลี่ยนพอร์ตด้วย `CLIENT_PORT`) |
+| phpMyAdmin | `http://localhost:8080` เปิดได้เฉพาะบนเครื่อง server |
+
+### สำรองและกู้คืนข้อมูล
+
+รันผ่าน Bash หรือ Git Bash (ใน PowerShell 5.1 การใช้ `>` จะทำให้ภาษาไทยในไฟล์เสีย) หรือใช้เมนู Export / Import ของ phpMyAdmin
+
+```bash
+# สำรอง
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --default-character-set=utf8mb4 carpet_game' > backup.sql
+
+# กู้คืน (เขียนทับข้อมูลปัจจุบัน)
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --default-character-set=utf8mb4 carpet_game' < backup.sql
+```
+
+> **ระวัง:** `docker compose down -v` จะลบข้อมูลในฐานข้อมูลและรูปที่อัปโหลดทั้งหมด ถ้าต้องการแค่หยุดระบบให้ใช้ `docker compose down`
+
+---
+
 ## คำสั่งเสริม (Lint & Test)
 
 ```bash

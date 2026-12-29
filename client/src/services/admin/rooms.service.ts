@@ -5,6 +5,7 @@ import type {
   PaginatedResponse,
   RoomJoinQr,
   RoomStatus,
+  UpdateAdminRoomPayload,
 } from "@/types/admin";
 import { toastError, toastSuccess } from "@/utils/toast";
 import {
@@ -55,6 +56,17 @@ export const createAdminRoom = async (
   const res = await api.post<{ data: AdminRoom; message: string }>(
     "/admin/rooms",
     payload,
+  );
+  return res.data;
+};
+
+export const updateAdminRoom = async (params: {
+  id: number;
+  payload: UpdateAdminRoomPayload;
+}): Promise<{ data: AdminRoom; message: string }> => {
+  const res = await api.patch<{ data: AdminRoom; message: string }>(
+    `/admin/rooms/${params.id}`,
+    params.payload,
   );
   return res.data;
 };
@@ -112,6 +124,24 @@ export const useCreateAdminRoom = () => {
     },
     onError: (error) => {
       toastError(getApiErrorMessage(error, "ไม่สามารถสร้างห้องเล่นเกมได้"));
+    },
+  });
+};
+
+export const useUpdateAdminRoom = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateAdminRoom,
+    onSuccess: (res) => {
+      toastSuccess(res.message || "บันทึกการแก้ไขห้องสำเร็จ");
+      void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_KEY });
+    },
+    onError: (error) => {
+      toastError(getApiErrorMessage(error, "ไม่สามารถแก้ไขห้องเล่นเกมได้"));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ADMIN_ROOMS_KEY });
     },
   });
 };
