@@ -1,3 +1,4 @@
+import { RegenerateQrTokenModal } from "@/components/admin/seating/RegenerateQrTokenModal";
 import { TableChairVisual } from "@/components/users/seating/TableChairVisual";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
@@ -5,7 +6,6 @@ import {
   useAssignableUsers,
   useAssignSeat,
   useDeleteTable,
-  useRegenerateTableToken,
 } from "@/services/admin/seating.service";
 import {
   buildTableQrDownloadUrl,
@@ -37,13 +37,13 @@ interface TableDetailModalProps {
 export const TableDetailModal = ({ table, onClose }: TableDetailModalProps) => {
   const toggleCheckInMutation = useAdminToggleCheckIn();
   const assignSeatMutation = useAssignSeat();
-  const regenerateTokenMutation = useRegenerateTableToken();
   const deleteTableMutation = useDeleteTable();
 
   const [editingSeat, setEditingSeat] = useState<SeatItem | null>(null);
   const [userSearch, setUserSearch] = useState("");
   const [onlyUnassigned, setOnlyUnassigned] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isRegenerateOpen, setIsRegenerateOpen] = useState(false);
 
   const debouncedSearch = useDebouncedValue(userSearch, 250);
   const { data: userOptions = [], isLoading: isLoadingUsers } =
@@ -103,7 +103,6 @@ export const TableDetailModal = ({ table, onClose }: TableDetailModalProps) => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="table-detail-title"
-      onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-5"
     >
       <div
@@ -423,9 +422,8 @@ export const TableDetailModal = ({ table, onClose }: TableDetailModalProps) => {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e8ebf4] bg-[#f8f9fc] px-5 py-3.5">
           <button
             type="button"
-            disabled={regenerateTokenMutation.isPending}
-            onClick={() => regenerateTokenMutation.mutate(table.id)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6dce8] bg-white px-3 py-1.5 text-xs font-bold text-[#475375] hover:bg-[#f0f3fa] disabled:opacity-50"
+            onClick={() => setIsRegenerateOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6dce8] bg-white px-3 py-1.5 text-xs font-bold text-[#475375] hover:bg-[#f0f3fa]"
           >
             <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
             <span>สร้าง QR Token ใหม่</span>
@@ -464,6 +462,14 @@ export const TableDetailModal = ({ table, onClose }: TableDetailModalProps) => {
           )}
         </div>
       </div>
+
+      {isRegenerateOpen && (
+        <RegenerateQrTokenModal
+          tableId={table.id}
+          tableCode={table.code}
+          onClose={() => setIsRegenerateOpen(false)}
+        />
+      )}
     </div>
   );
 };

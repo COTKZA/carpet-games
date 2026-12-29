@@ -39,6 +39,12 @@ export const AdminVoteResults = lazy(
 export const AdminVoteManage = lazy(
   () => import("@/pages/admin/vote/VoteManage"),
 );
+export const AdminPerformanceVoteResults = lazy(
+  () => import("@/pages/admin/performance-vote/PerformanceVoteResults"),
+);
+export const AdminPerformanceVoteManage = lazy(
+  () => import("@/pages/admin/performance-vote/PerformanceVoteManage"),
+);
 export const AdminSeatingDashboard = lazy(
   () => import("@/pages/admin/seating/SeatingDashboard"),
 );
