@@ -1,10 +1,14 @@
 import CategoryResultRow from "@/components/admin/performance-vote/CategoryResultRow";
 import type { PerformanceTeamResult } from "@/types/performance-vote";
+import {
+  rankPerformanceTeams,
+  type PerformanceVotesKey,
+} from "@/utils/performanceVoteHelpers";
 import { LayoutGroup, MotionConfig } from "framer-motion";
 
 interface CategoryResultsProps {
   title: string;
-  votesKey: "beautyVotes" | "creativeVotes";
+  votesKey: PerformanceVotesKey;
   teams: PerformanceTeamResult[];
   totalVoters: number;
 }
@@ -16,9 +20,7 @@ const CategoryResults = ({
   teams,
   totalVoters,
 }: CategoryResultsProps) => {
-  const rankedTeams = [...teams].sort(
-    (a, b) => b[votesKey] - a[votesKey] || a.teamNo - b.teamNo,
-  );
+  const ranking = rankPerformanceTeams(teams, votesKey, totalVoters);
 
   return (
     <section
@@ -29,23 +31,9 @@ const CategoryResults = ({
       <MotionConfig reducedMotion="user">
         <LayoutGroup>
           <ol className="isolate mt-4 space-y-4">
-            {rankedTeams.map((team, index) => {
-              const votes = team[votesKey];
-
-              return (
-                <CategoryResultRow
-                  key={team.id}
-                  team={team}
-                  votes={votes}
-                  percent={totalVoters > 0 ? (votes / totalVoters) * 100 : 0}
-                  rank={
-                    rankedTeams.findIndex((item) => item[votesKey] === votes) +
-                    1
-                  }
-                  index={index}
-                />
-              );
-            })}
+            {ranking.map((item, index) => (
+              <CategoryResultRow key={item.team.id} {...item} index={index} />
+            ))}
           </ol>
         </LayoutGroup>
       </MotionConfig>

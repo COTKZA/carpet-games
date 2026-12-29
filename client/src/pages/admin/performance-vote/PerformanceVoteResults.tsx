@@ -1,6 +1,7 @@
 import CategoryResults from "@/components/admin/performance-vote/CategoryResults";
 import ConfirmDangerModal from "@/components/admin/performance-vote/ConfirmDangerModal";
 import PerformanceVoteQrModal from "@/components/admin/performance-vote/PerformanceVoteQrModal";
+import PerformanceVoteResultsModal from "@/components/admin/performance-vote/PerformanceVoteResultsModal";
 import VoteOpenButton from "@/components/admin/performance-vote/VoteOpenButton";
 import { useFullscreen } from "@/hooks/useFullscreen";
 import {
@@ -8,13 +9,14 @@ import {
   usePerformanceResultsRealtimeSync,
   useResetPerformanceVotes,
 } from "@/services/admin/performance-vote.service";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Maximize2,
   Minimize2,
   QrCode,
   Radio,
   RotateCcw,
+  Trophy,
   Users,
 } from "lucide-react";
 import { useState } from "react";
@@ -30,6 +32,12 @@ const PerformanceVoteResults = () => {
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
+
+  // ประกาศผลได้เฉพาะตอนปิดโหวตและมีคะแนนแล้ว ถ้าเปิดโหวตใหม่ให้ modal ปิดเอง
+  const canAnnounce = data?.isOpen === false && data.totalVoters > 0;
+  const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
+  if (isResultsModalOpen && !canAnnounce) setIsResultsModalOpen(false);
+
   const voterCount = (data?.totalVoters ?? 0).toLocaleString("th-TH");
 
   return (
@@ -70,6 +78,16 @@ const PerformanceVoteResults = () => {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <VoteOpenButton results={data} />
+          {canAnnounce && (
+            <button
+              type="button"
+              onClick={() => setIsResultsModalOpen(true)}
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#f0c040] px-4 text-sm font-bold text-[#1f2433] transition hover:bg-[#e5b32f]"
+            >
+              <Trophy aria-hidden="true" className="h-4 w-4" />
+              <span>ประกาศผล</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setIsQrOpen(true)}
@@ -155,6 +173,16 @@ const PerformanceVoteResults = () => {
           />
         </div>
       )}
+
+      <AnimatePresence>
+        {isResultsModalOpen && canAnnounce && (
+          <PerformanceVoteResultsModal
+            key="performance-vote-results"
+            results={data}
+            onClose={() => setIsResultsModalOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {isQrOpen && (
         <PerformanceVoteQrModal onClose={() => setIsQrOpen(false)} />
