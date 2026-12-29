@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: mysql:3306
--- Generation Time: Dec 29, 2026 at 02:10 AM
+-- Generation Time: Dec 29, 2026 at 03:46 AM
 -- Server version: 8.4.13
 -- PHP Version: 8.3.37
 
@@ -174,13 +174,6 @@ CREATE TABLE `lucky_draws` (
   `drawn_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `lucky_draws`
---
-
-INSERT INTO `lucky_draws` (`id`, `prize_id`, `user_id`, `room_id`, `eligibility_source`, `status`, `drawn_by_user_id`, `drawn_at`) VALUES
-(4, 2, 310, NULL, 'checked_in', 'cancelled', 2, '2026-12-26 10:59:52');
-
 -- --------------------------------------------------------
 
 --
@@ -273,7 +266,7 @@ INSERT INTO `questions` (`id`, `quiz_set_id`, `question_text`, `image_url`, `tim
 (37, 5, '12.เอกสารอะไรที่พนักงานได้รับทุกเดือน?', NULL, 20, 1000, 12, NULL, '2026-12-29 02:00:48', '2026-12-29 02:00:48'),
 (38, 5, '13.พนักงานต้องการตรวจสอบ จำนวนวันลาคงเหลือของตนเอง ผ่านระบบ Line CMT CONNEXT จะต้องดำเนินการอย่างไร', '/api/uploads/quizzes/quiz-1798509703508-e0286667-3850-47cc-b672-29f93ef510f6.webp', 20, 1000, 13, NULL, '2026-12-29 02:01:44', '2026-12-29 02:01:44'),
 (39, 5, '14.ชื่อใดต่อไปนี้ “ไม่ใช่” ชื่อฝ่ายงานบริษัท', NULL, 20, 1000, 14, NULL, '2026-12-29 02:02:18', '2026-12-29 02:02:18'),
-(40, 5, 'ง. ฝ่ายพัฒนาบุคลากร & แรงงานและสวัสดิการ', '/api/uploads/quizzes/quiz-1798509774576-c9c98957-41eb-4311-bd0f-bd11a1c04e55.webp', 20, 1000, 15, NULL, '2026-12-29 02:02:55', '2026-12-29 02:02:55'),
+(40, 5, '15.จากภาพดังกล่าวเป็นการสวมใส่ชุด PPE ในขณะปฏิบัติงานของส่วนงานใด', '/api/uploads/quizzes/quiz-1798509774576-c9c98957-41eb-4311-bd0f-bd11a1c04e55.webp', 20, 1000, 15, NULL, '2026-12-29 02:02:55', '2026-12-29 03:15:08'),
 (41, 5, '16.ข้อใดเป็นการปฏิบัติตนตามนโยบายโรงงานสีขาวที่ถูกต้อง', NULL, 20, 1000, 16, NULL, '2026-12-29 02:03:26', '2026-12-29 02:03:26'),
 (42, 5, '17.สถานที่ใดต่อไปนี้ “ไม่ใช่” จุดขึ้นรถรับ–ส่งพนักงานของบริษัทฯ', NULL, 20, 1000, 17, NULL, '2026-12-29 02:03:56', '2026-12-29 02:03:56'),
 (43, 5, '18.โรงงานสีขาวหมายถึงอะไร?', NULL, 20, 1000, 18, NULL, '2026-12-29 02:04:16', '2026-12-29 02:04:16'),
@@ -443,7 +436,7 @@ CREATE TABLE `quiz_sets` (
 --
 
 INSERT INTO `quiz_sets` (`id`, `title`, `category`, `description`, `default_time_sec`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(5, 'เปิดประลองความรู้ ส่งท้ายปีใหม่', 'งานเลี้ยงปีใหม่', NULL, 20, 3, NULL, '2026-12-21 04:47:31', '2026-12-29 02:05:56');
+(5, 'เปิดประลองความรู้ ส่งท้ายปีใหม่', 'งานเลี้ยงปีใหม่', NULL, 20, 3, NULL, '2026-12-21 04:47:31', '2026-12-29 03:15:08');
 
 -- --------------------------------------------------------
 
@@ -477,7 +470,7 @@ CREATE TABLE `rooms` (
 --
 
 INSERT INTO `rooms` (`id`, `code`, `title`, `description`, `quiz_set_id`, `host_user_id`, `max_players`, `time_per_question`, `status`, `is_locked`, `cover_theme`, `icon`, `current_question_index`, `question_started_at`, `started_at`, `finished_at`, `created_at`, `updated_at`) VALUES
-(9, 'RM-101', 'เกมตอบคำถาม', 'แข่งขันตอบคำถามจากชุด \"งานเลี้ยงปีใหม่\" ร่วมสนุกและชิงคะแนนโบนัสความไว', 5, 2, NULL, 20, 'open', 0, 'amber', 'sparkles', 0, NULL, NULL, NULL, '2026-12-23 04:51:31', '2026-12-23 04:51:31');
+(11, 'RM-101', 'เกมตอบคำถาม', 'เปิดประลองความรู้ ส่งท้ายปีใหม่', 5, 2, 50, 20, 'open', 0, 'navy', 'sparkles', 0, NULL, NULL, NULL, '2026-12-29 03:30:53', '2026-12-29 03:30:53');
 
 -- --------------------------------------------------------
 
@@ -500,21 +493,6 @@ CREATE TABLE `room_participants` (
   `joined_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `left_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `room_participants`
---
-
-INSERT INTO `room_participants` (`id`, `room_id`, `user_id`, `score`, `correct_count`, `answered_count`, `current_streak`, `max_streak`, `previous_rank`, `final_rank`, `is_connected`, `joined_at`, `left_at`) VALUES
-(36, 9, 2, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-23 04:52:16', '2026-12-24 08:58:15'),
-(37, 9, 111, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-23 04:55:30', NULL),
-(38, 9, 128, 0, 0, 0, 0, 0, NULL, NULL, 1, '2026-12-24 10:04:30', NULL),
-(44, 9, 4, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-24 10:28:01', NULL),
-(45, 9, 280, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-24 10:28:03', NULL),
-(46, 9, 281, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-24 10:28:13', NULL),
-(47, 9, 30, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-24 10:28:28', NULL),
-(48, 9, 336, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-25 01:58:12', '2026-12-25 01:58:43'),
-(49, 9, 310, 0, 0, 0, 0, 0, NULL, NULL, 0, '2026-12-25 07:40:54', '2026-12-26 11:02:54');
 
 -- --------------------------------------------------------
 
@@ -1544,14 +1522,6 @@ CREATE TABLE `vote_candidates` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `vote_candidates`
---
-
-INSERT INTO `vote_candidates` (`id`, `image_url`, `is_active`, `created_by`, `deleted_at`, `created_at`, `updated_at`) VALUES
-(2, '/api/uploads/votes/vote-1798282641291-481c4530-4521-4b4d-8b49-c7dfc3812023.webp', 0, 2, '2026-12-26 10:58:38', '2026-12-26 10:57:22', '2026-12-26 10:58:38'),
-(3, '/api/uploads/votes/vote-1798282676119-39faab48-932a-4c57-9653-b723ce8d7ed4.webp', 0, 2, '2026-12-26 10:58:37', '2026-12-26 10:57:56', '2026-12-26 10:58:37');
-
 -- --------------------------------------------------------
 
 --
@@ -1766,13 +1736,13 @@ ALTER TABLE `quiz_sets`
 -- AUTO_INCREMENT for table `rooms`
 --
 ALTER TABLE `rooms`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `room_participants`
 --
 ALTER TABLE `room_participants`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=50;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=51;
 
 --
 -- AUTO_INCREMENT for table `table_seats`
