@@ -53,3 +53,8 @@ export async function createRoomJoinQr(
     qrDataUrl: await createQrSvgDataUrl(joinUrl),
   };
 }
+
+export async function createPerformanceVoteQr(rawBaseUrl?: string) {
+  const voteUrl = `${resolveSafeBaseUrl(rawBaseUrl)}/performance-vote`;
+  return { voteUrl, qrDataUrl: await createQrSvgDataUrl(voteUrl) };
+}

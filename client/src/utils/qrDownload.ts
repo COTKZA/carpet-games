@@ -267,3 +267,14 @@ export async function downloadRoomQr(
   });
   triggerBrowserDownload(blob, `QR-Room-${room.code}.png`);
 }
+
+export async function downloadPerformanceVoteQr(
+  qrDataUrl: string,
+): Promise<void> {
+  const blob = await renderQrCardPng({
+    qrDataUrl,
+    title: "โหวตการแสดง",
+    subtitle: "สแกนเพื่อโหวต ไม่ต้องเข้าสู่ระบบ",
+  });
+  triggerBrowserDownload(blob, "QR-Performance-Vote.png");
+}
