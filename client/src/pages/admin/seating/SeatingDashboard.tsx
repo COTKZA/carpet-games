@@ -197,7 +197,14 @@ const SeatingDashboard = () => {
   };
 
   return (
-    <div className="space-y-6">
+    // เต็มจอแล้วบังเมนู admin ไว้ เพื่อฉายขึ้นจอใหญ่
+    <div
+      className={`space-y-6 ${
+        isFullscreen
+          ? "fixed inset-0 z-40 overflow-y-auto bg-[#f3f4f8] p-6 lg:p-10"
+          : ""
+      }`}
+    >
       {/* Header & Top Actions */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -225,48 +232,51 @@ const SeatingDashboard = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/seating/qr-codes"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-0.5"
-          >
-            <QrCode aria-hidden="true" className="h-4 w-4" />
-            <span>QR Code ทุกโต๊ะ</span>
-          </Link>
+          {!isFullscreen && (
+            <>
+              <Link
+                to="/admin/seating/qr-codes"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#323b55] px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#1c2233] transition hover:bg-[#272f45] active:translate-y-0.5"
+              >
+                <QrCode aria-hidden="true" className="h-4 w-4" />
+                <span>QR Code ทุกโต๊ะ</span>
+              </Link>
 
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#d6dce8] bg-white px-3.5 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            <span>เพิ่มโต๊ะ</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#d6dce8] bg-white px-3.5 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                <span>เพิ่มโต๊ะ</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#d6dce8] bg-white px-3.5 py-2.5 text-sm font-bold text-[#323b55] shadow-xs transition hover:bg-[#f4f6fb]"
-            title={isFullscreen ? "ออกจากเต็มจอ" : "แสดงผลเต็มจอ"}
           >
             {isFullscreen ? (
               <Minimize2 aria-hidden="true" className="h-4 w-4" />
             ) : (
               <Maximize2 aria-hidden="true" className="h-4 w-4" />
             )}
-            <span className="hidden sm:inline">
-              {isFullscreen ? "ออกเต็มจอ" : "เต็มจอ"}
-            </span>
+            <span>{isFullscreen ? "ออกจากเต็มจอ" : "เต็มจอ"}</span>
           </button>
 
-          <button
-            type="button"
-            disabled={!summary || summary.checkedInCount === 0}
-            onClick={() => setIsResetOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-red-600 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-            <span>รีเซ็ตเช็คอิน</span>
-          </button>
+          {!isFullscreen && (
+            <button
+              type="button"
+              disabled={!summary || summary.checkedInCount === 0}
+              onClick={() => setIsResetOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-bold text-red-600 shadow-xs transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              <span>รีเซ็ตเช็คอิน</span>
+            </button>
+          )}
         </div>
       </div>
 

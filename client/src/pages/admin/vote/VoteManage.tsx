@@ -137,7 +137,7 @@ const VoteManage = () => {
             จัดการรูปภาพผู้เข้าโหวต
           </h1>
           <p className="mt-1 text-xs font-medium text-[#5c5c6b] sm:text-sm">
-            อัปโหลดรูปภาพ (แปลงเป็น .webp และเรียงลำดับอัตโนมัติ) พร้อมตั้งค่าเปิด-ปิดการโหวต
+            อัปโหลดรูปภาพ พร้อมตั้งค่าเปิด-ปิดการโหวต
           </p>
         </div>
 
@@ -267,11 +267,11 @@ const VoteManage = () => {
             )}
           </div>
 
-          <div className="flex items-start lg:col-span-2 lg:pt-[22px]">
+          <div className="flex items-start lg:col-span-2 lg:pt-5.5">
             <button
               type="submit"
               disabled={updateSettingsMutation.isPending}
-              className="flex h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#323b55] px-4 text-sm font-bold text-white transition hover:bg-[#272f45] disabled:opacity-60"
+              className="flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#323b55] px-4 text-sm font-bold text-white transition hover:bg-[#272f45] disabled:opacity-60"
             >
               <Save aria-hidden="true" className="h-4 w-4" />
               <span>บันทึก</span>
@@ -314,7 +314,7 @@ const VoteManage = () => {
                 key={candidate.id}
                 className="flex flex-col overflow-hidden rounded-2xl border border-[#e3e7f1] bg-white shadow-xs transition hover:shadow-md"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1e2436]">
+                <div className="relative aspect-4/3 w-full overflow-hidden bg-[#1e2436]">
                   <img
                     src={resolveVoteImageUrl(candidate.imageUrl)}
                     alt={`หมายเลข ${candidate.orderNo}`}
