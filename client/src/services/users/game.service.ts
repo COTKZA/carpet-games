@@ -5,6 +5,7 @@ import { USER_ROOMS_KEY } from "@/services/users/rooms.service";
 import type {
   AnswerAckPayload,
   AnswersCountPayload,
+  AnswerSpeechStatus,
   GameFinishedPayload,
   GameFinishedResultPayload,
   GameSessionPhase,
@@ -85,6 +86,7 @@ export interface GameSocketState {
   startGame: () => void;
   submitAnswer: (questionId: number, choiceId: number) => void;
   skipQuestion: () => void;
+  reportAnswerSpeech: (questionId: number, status: AnswerSpeechStatus) => void;
   showScoreboard: () => void;
   nextQuestion: () => void;
   endGame: () => void;
@@ -150,7 +152,10 @@ export function useGameRoomSocket(
       setLobby(payload);
       setPhase((prev) => {
         if (payload.room.status === "finished") return "finished";
-        if (payload.room.status === "open" || payload.room.status === "upcoming")
+        if (
+          payload.room.status === "open" ||
+          payload.room.status === "upcoming"
+        )
           return "lobby";
         return prev === "connecting" ? "lobby" : prev;
       });
@@ -394,6 +399,20 @@ export function useGameRoomSocket(
     socket.emit("game:skip_question", { code: normalizedCode });
   }, [normalizedCode]);
 
+  const reportAnswerSpeech = useCallback(
+    (questionId: number, status: AnswerSpeechStatus) => {
+      if (!normalizedCode) return;
+      const socket = getGameSocket();
+      if (!socket.connected) return;
+      socket.emit("game:answer_speech", {
+        code: normalizedCode,
+        questionId,
+        status,
+      });
+    },
+    [normalizedCode],
+  );
+
   const showScoreboard = useCallback(() => {
     if (!normalizedCode) return;
     const socket = getGameSocket();
@@ -436,6 +455,7 @@ export function useGameRoomSocket(
     startGame,
     submitAnswer,
     skipQuestion,
+    reportAnswerSpeech,
     showScoreboard,
     nextQuestion,
     endGame,

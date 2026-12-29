@@ -14,6 +14,7 @@ import type { Server, Socket } from 'socket.io';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PLAYER_LIST_LIMIT } from '../shared/participants.js';
+import { AnswerSpeechDto } from './dto/answer-speech.dto.js';
 import { RoomActionDto } from './dto/room-action.dto.js';
 import { SubmitAnswerDto } from './dto/submit-answer.dto.js';
 import {
@@ -40,6 +41,10 @@ const LOBBY_BROADCAST_INTERVAL_MS = 1000;
 const ANSWERS_COUNT_INTERVAL_MS = 250;
 const GLOBAL_BROADCAST_INTERVAL_MS = 500;
 const SCOREBOARD_COUNTDOWN_SEC = 5;
+/** เวลาแสดงเฉลยก่อนไปหน้าคะแนน นับหลังพูดเฉลยจบ หรือนับทันทีถ้าไม่มีเสียงพูด */
+const REVEAL_HOLD_SEC = 5;
+/** กันเกมค้าง ถ้าเครื่องแอดมินเริ่มพูดแล้วไม่ได้แจ้งว่าพูดจบ */
+const REVEAL_SPEECH_LIMIT_SEC = 30;
 
 interface AnswersCountPayload {
   questionId: number;
@@ -53,6 +58,13 @@ function toPublicScoreboard(scoreboard: ScoreboardPayload): ScoreboardPayload {
     ...scoreboard,
     leaderboard: scoreboard.leaderboard.slice(0, PLAYER_LIST_LIMIT),
   };
+}
+
+/** เฉลยที่ส่งให้ทุกคน ตัดผลรายคนออก เพราะแต่ละคนดูอันดับของตัวเองได้ในหน้าคะแนน */
+function toPublicQuestionEnded(
+  ended: QuestionEndedPayload,
+): QuestionEndedPayload {
+  return { ...ended, correctPlayers: [], playerResults: [], leaderboard: [] };
 }
 
 function toMyRankPayload(scoreboard: ScoreboardPayload, userId?: number) {
@@ -110,6 +122,8 @@ export class GameGateway
   private readonly logger = new Logger(GameGateway.name);
   private readonly questionTimers = new Map<string, NodeJS.Timeout>();
   private readonly scoreboardTimers = new Map<string, NodeJS.Timeout>();
+  /** ข้อที่กำลังแสดงเฉลย รอไปหน้าคะแนน */
+  private readonly pendingReveals = new Map<string, QuestionEndedPayload>();
   private readonly advancingRooms = new Set<string>();
   private readonly lobbyTimers = new Map<string, NodeJS.Timeout>();
   private readonly pendingLobbyPayloads = new Map<string, LobbyPayload>();
@@ -166,6 +180,7 @@ export class GameGateway
       clearTimeout(timer);
     }
     this.scoreboardTimers.clear();
+    this.pendingReveals.clear();
     this.advancingRooms.clear();
 
     for (const timer of this.lobbyTimers.values()) {
@@ -212,6 +227,7 @@ export class GameGateway
       clearTimeout(sTimer);
       this.scoreboardTimers.delete(normalized);
     }
+    this.pendingReveals.delete(normalized);
 
     const lTimer = this.lobbyTimers.get(normalized);
     if (lTimer) {
@@ -297,7 +313,10 @@ export class GameGateway
     this.lobbyTimers.set(code, timer);
   }
 
-  private flushLobbyBroadcast(rawCode: string, immediatePayload?: LobbyPayload) {
+  private flushLobbyBroadcast(
+    rawCode: string,
+    immediatePayload?: LobbyPayload,
+  ) {
     const code = this.gameService.normalizeCode(rawCode);
     const timer = this.lobbyTimers.get(code);
     if (timer) {
@@ -385,7 +404,9 @@ export class GameGateway
     this.pendingAnswersCount.delete(code);
 
     if (payload && this.server) {
-      this.server.to(this.roomChannel(code)).emit('game:answers_count', payload);
+      this.server
+        .to(this.roomChannel(code))
+        .emit('game:answers_count', payload);
     }
   }
 
@@ -810,10 +831,7 @@ export class GameGateway
     } catch (error) {
       if (options?.errorClient) {
         options.errorClient.emit('room:error', {
-          message: this.getErrorMessage(
-            error,
-            'ไม่สามารถไปยังคำถามข้อถัดไปได้',
-          ),
+          message: this.getErrorMessage(error, 'ไม่สามารถไปยังคำถามข้อถัดไปได้'),
         });
       } else {
         this.logger.error(
@@ -836,7 +854,7 @@ export class GameGateway
 
     this.flushAnswersCountBroadcast(code);
     this.clearRoomTimers(code);
-    this.roomPhases.set(code, 'scoreboard');
+    this.roomPhases.set(code, 'reveal');
 
     try {
       const ended = await this.gameService.finishQuestion(
@@ -848,40 +866,71 @@ export class GameGateway
       }
 
       // แอดมินอาจกดจบเกมระหว่างที่กำลังสรุปคะแนนข้อนี้อยู่
-      if (this.roomPhases.get(code) !== 'scoreboard') {
+      if (this.roomPhases.get(code) !== 'reveal') {
         return;
       }
 
-      this.lastEndedPayloads.set(code, ended);
-
-      const nowMs = Date.now();
-      const scoreboard: ScoreboardPayload = {
-        code: ended.code,
-        roomTitle: ended.roomTitle,
-        questionNumber: ended.questionNumber,
-        totalQuestions: ended.totalQuestions,
-        totalPlayers: ended.totalPlayers,
-        leaderboard: ended.leaderboard,
-        hasNextQuestion: ended.hasNextQuestion,
-        countdownSec: SCOREBOARD_COUNTDOWN_SEC,
-        serverNow: new Date(nowMs).toISOString(),
-        autoAdvanceAt: new Date(
-          nowMs + SCOREBOARD_COUNTDOWN_SEC * 1000,
-        ).toISOString(),
-      };
-      this.lastScoreboards.set(code, scoreboard);
-
+      const publicEnded = toPublicQuestionEnded(ended);
+      this.lastEndedPayloads.set(code, publicEnded);
+      this.pendingReveals.set(code, ended);
       this.server
         .to(this.roomChannel(code))
-        .emit('game:scoreboard', toPublicScoreboard(scoreboard));
+        .emit('game:question_ended', publicEnded);
 
-      this.scheduleScoreboardTimer(code, ended.questionNumber);
-      await this.emitPersonalRanks(code, scoreboard);
+      this.scheduleRevealEnd(code, REVEAL_HOLD_SEC);
     } catch (error) {
       this.logger.error(
         `Error finishing question in ${code}: ${this.getErrorMessage(error, 'unknown')}`,
       );
     }
+  }
+
+  private scheduleRevealEnd(code: string, seconds: number) {
+    const existing = this.scoreboardTimers.get(code);
+    if (existing) {
+      clearTimeout(existing);
+    }
+
+    this.scoreboardTimers.set(
+      code,
+      setTimeout(() => {
+        void this.showScoreboardAfterReveal(code);
+      }, seconds * 1000),
+    );
+  }
+
+  private async showScoreboardAfterReveal(code: string) {
+    const ended = this.pendingReveals.get(code);
+    if (!ended || this.roomPhases.get(code) !== 'reveal') {
+      return;
+    }
+
+    this.clearRoomTimers(code);
+    this.roomPhases.set(code, 'scoreboard');
+
+    const nowMs = Date.now();
+    const scoreboard: ScoreboardPayload = {
+      code: ended.code,
+      roomTitle: ended.roomTitle,
+      questionNumber: ended.questionNumber,
+      totalQuestions: ended.totalQuestions,
+      totalPlayers: ended.totalPlayers,
+      leaderboard: ended.leaderboard,
+      hasNextQuestion: ended.hasNextQuestion,
+      countdownSec: SCOREBOARD_COUNTDOWN_SEC,
+      serverNow: new Date(nowMs).toISOString(),
+      autoAdvanceAt: new Date(
+        nowMs + SCOREBOARD_COUNTDOWN_SEC * 1000,
+      ).toISOString(),
+    };
+    this.lastScoreboards.set(code, scoreboard);
+
+    this.server
+      .to(this.roomChannel(code))
+      .emit('game:scoreboard', toPublicScoreboard(scoreboard));
+
+    this.scheduleScoreboardTimer(code, ended.questionNumber);
+    await this.emitPersonalRanks(code, scoreboard);
   }
 
   @SubscribeMessage('game:show_scoreboard')
@@ -1011,7 +1060,34 @@ export class GameGateway
     }
 
     const code = this.gameService.normalizeCode(dto.code);
+    // กดข้ามระหว่างแสดงเฉลย: ไปหน้าคะแนนทันที
+    if (this.pendingReveals.has(code)) {
+      await this.showScoreboardAfterReveal(code);
+      return;
+    }
     await this.finishCurrentQuestion(code);
+  }
+
+  /** เครื่องแอดมินแจ้งว่าเริ่มพูดหรือพูดเฉลยจบแล้ว เพื่อเริ่มนับเวลาหลังพูดจบ */
+  @SubscribeMessage('game:answer_speech')
+  handleAnswerSpeech(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() dto: AnswerSpeechDto,
+  ) {
+    if (client.data.user?.role !== 'admin' || !dto?.code) {
+      return;
+    }
+
+    const code = this.gameService.normalizeCode(dto.code);
+    if (this.pendingReveals.get(code)?.questionId !== Number(dto.questionId)) {
+      return;
+    }
+
+    if (dto.status === 'started') {
+      this.scheduleRevealEnd(code, REVEAL_SPEECH_LIMIT_SEC);
+    } else if (dto.status === 'ended') {
+      this.scheduleRevealEnd(code, REVEAL_HOLD_SEC);
+    }
   }
 
   @SubscribeMessage('game:next_question')

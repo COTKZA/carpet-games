@@ -17,19 +17,27 @@ function readSavedChoice(): boolean | null {
   }
 }
 
-/** พูดนับถอยหลังในช่วงท้ายของแต่ละข้อ และจำการเปิด/ปิดเสียงไว้ในเครื่องนี้ */
-export function useCountdownSound(timeLeft: number, defaultOn: boolean) {
+/**
+ * พูดนับถอยหลังในช่วงท้ายของแต่ละข้อ และจำการเปิด/ปิดเสียงไว้ในเครื่องนี้
+ * isSoundOn คือเสียงเกมโดยรวม เปิดไว้แต่แรกทุกคนเพื่อให้ได้ยินเฉลย
+ * ส่วนเสียงนับถอยหลังเปิดแต่แรกตาม countdownDefaultOn
+ */
+export function useCountdownSound(
+  timeLeft: number,
+  countdownDefaultOn: boolean,
+) {
   const [savedChoice, setSavedChoice] = useState(readSavedChoice);
-  const isSoundOn = savedChoice ?? defaultOn;
+  const isSoundOn = savedChoice ?? true;
+  const isCountdownOn = savedChoice ?? countdownDefaultOn;
 
   useEffect(() => {
-    if (isSoundOn) loadCountdownSound();
-  }, [isSoundOn]);
+    if (isCountdownOn) loadCountdownSound();
+  }, [isCountdownOn]);
 
   useEffect(() => {
-    if (!isSoundOn || timeLeft < 1 || timeLeft > COUNTDOWN_FROM) return;
+    if (!isCountdownOn || timeLeft < 1 || timeLeft > COUNTDOWN_FROM) return;
     playCountdownSecond(timeLeft);
-  }, [isSoundOn, timeLeft]);
+  }, [isCountdownOn, timeLeft]);
 
   // เปลี่ยนไปหน้าคะแนนก่อนนับจบ เช่น ทุกคนตอบครบแล้ว
   useEffect(() => stopCountdownSound, []);

@@ -45,18 +45,21 @@ describe('GameGateway', () => {
     });
 
     const gateway = new GameGateway(
-      { normalizeCode: (c: string) => c.trim().toUpperCase() } as unknown as GameService,
+      {
+        normalizeCode: (c: string) => c.trim().toUpperCase(),
+      } as unknown as GameService,
       { verifyAsync } as unknown as JwtService,
       { users: { findUnique } } as unknown as PrismaService,
     );
 
     let registeredMiddleware:
-      | ((socket: Socket, next: (err?: Error) => void) => void)
-      | null = null;
+      ((socket: Socket, next: (err?: Error) => void) => void) | null = null;
     const mockServer = {
-      use: vi.fn((fn: (socket: Socket, next: (err?: Error) => void) => void) => {
-        registeredMiddleware = fn;
-      }),
+      use: vi.fn(
+        (fn: (socket: Socket, next: (err?: Error) => void) => void) => {
+          registeredMiddleware = fn;
+        },
+      ),
     } as unknown as Server;
 
     gateway.afterInit(mockServer);
@@ -289,7 +292,7 @@ describe('GameGateway', () => {
     gateway.onModuleDestroy();
   });
 
-  it('goes directly to scoreboard with 3s countdown when all players answer and auto-advances', async () => {
+  it('reveals the answer for 5s when nothing is spoken, then shows the scoreboard for 5s and auto-advances', async () => {
     vi.useFakeTimers();
 
     const roomEmit = vi.fn();
@@ -381,28 +384,44 @@ describe('GameGateway', () => {
       choiceId: 1001,
     });
 
-    // Immediately transitions to scoreboard with 3s countdown metadata
+    // The correct answer is revealed first, without per-player results
+    expect(roomEmit).toHaveBeenCalledWith(
+      'game:question_ended',
+      expect.objectContaining({
+        questionId: 99,
+        correctChoiceId: 1001,
+        playerResults: [],
+        leaderboard: [],
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(roomEmit).not.toHaveBeenCalledWith(
+      'game:scoreboard',
+      expect.anything(),
+    );
+
+    await vi.advanceTimersByTimeAsync(1);
     expect(roomEmit).toHaveBeenCalledWith(
       'game:scoreboard',
       expect.objectContaining({
         code: 'RM-101',
         questionNumber: 1,
-        countdownSec: 3,
+        countdownSec: 5,
         autoAdvanceAt: expect.any(String),
         serverNow: expect.any(String),
       }),
     );
     expect(advanceToNextQuestion).not.toHaveBeenCalled();
 
-    // After 3 seconds, auto-advances to next question
-    await vi.advanceTimersByTimeAsync(3000);
+    // After 5 seconds, auto-advances to next question
+    await vi.advanceTimersByTimeAsync(5000);
     expect(advanceToNextQuestion).toHaveBeenCalledTimes(1);
     expect(roomEmit).toHaveBeenCalledWith('game:question', nextQuestionPayload);
 
     gateway.onModuleDestroy();
   });
 
-  it('cancels 3s scoreboard timer when admin skips countdown early without double advancing', async () => {
+  it('lets admin skip the reveal and the scoreboard countdown without double advancing', async () => {
     vi.useFakeTimers();
 
     const roomEmit = vi.fn();
@@ -480,11 +499,17 @@ describe('GameGateway', () => {
       emit: vi.fn(),
     } as unknown as Parameters<GameGateway['handleSkipQuestion']>[0];
 
-    // Admin skips question -> goes straight to scoreboard with 3s countdown
+    // Admin skips question -> reveal, skips again -> scoreboard right away
     await gateway.handleSkipQuestion(adminClient, { code: 'RM-101' });
     expect(roomEmit).toHaveBeenCalledWith(
+      'game:question_ended',
+      expect.objectContaining({ correctChoiceId: 1001 }),
+    );
+    await gateway.handleSkipQuestion(adminClient, { code: 'RM-101' });
+    expect(finishQuestion).toHaveBeenCalledTimes(1);
+    expect(roomEmit).toHaveBeenCalledWith(
       'game:scoreboard',
-      expect.objectContaining({ countdownSec: 3 }),
+      expect.objectContaining({ countdownSec: 5 }),
     );
 
     // 1 second into countdown, admin clicks Skip on scoreboard
@@ -493,11 +518,98 @@ describe('GameGateway', () => {
     expect(advanceToNextQuestion).toHaveBeenCalledTimes(1);
     expect(roomEmit).toHaveBeenCalledWith('game:question', nextQuestionPayload);
 
-    // Advancing remaining 2+ seconds must NOT trigger a second advance
-    await vi.advanceTimersByTimeAsync(3000);
+    // Neither the reveal timer nor the scoreboard timer may advance again
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(advanceToNextQuestion).toHaveBeenCalledTimes(1);
 
     gateway.onModuleDestroy();
+  });
+
+  describe('game:answer_speech', () => {
+    const startReveal = async () => {
+      vi.useFakeTimers();
+      const roomEmit = vi.fn();
+      const gateway = new GameGateway(
+        {
+          normalizeCode: (c: string) => c.trim().toUpperCase(),
+          finishQuestion: vi.fn().mockResolvedValue({
+            code: 'RM-101',
+            questionId: 99,
+            questionNumber: 1,
+            correctChoiceId: 1001,
+            leaderboard: [],
+            hasNextQuestion: true,
+          }),
+        } as unknown as GameService,
+        {} as unknown as JwtService,
+        {} as unknown as PrismaService,
+      );
+      gateway.server = {
+        to: vi.fn(() => ({ emit: roomEmit })),
+      } as unknown as Server;
+      (
+        gateway as unknown as { roomPhases: Map<string, string> }
+      ).roomPhases.set('RM-101', 'question');
+      const buildClient = (role: 'admin' | 'user') =>
+        ({
+          id: `${role}-1`,
+          data: { user: { id: 1, role } },
+          emit: vi.fn(),
+        }) as unknown as Parameters<GameGateway['handleAnswerSpeech']>[0];
+      const isScoreboardShown = () =>
+        roomEmit.mock.calls.some(([event]) => event === 'game:scoreboard');
+      const speech = (
+        role: 'admin' | 'user',
+        status: 'started' | 'ended',
+        questionId = 99,
+      ) =>
+        gateway.handleAnswerSpeech(buildClient(role), {
+          code: 'RM-101',
+          questionId,
+          status,
+        });
+
+      await gateway.handleSkipQuestion(buildClient('admin'), {
+        code: 'RM-101',
+      });
+      return { gateway, isScoreboardShown, speech };
+    };
+
+    it('waits for the speech to end, then 5 more seconds', async () => {
+      const { gateway, isScoreboardShown, speech } = await startReveal();
+
+      speech('admin', 'started');
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(isScoreboardShown()).toBe(false);
+
+      speech('admin', 'ended');
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(isScoreboardShown()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(isScoreboardShown()).toBe(true);
+      gateway.onModuleDestroy();
+    });
+
+    it('moves on after 30s when the end of the speech is never reported', async () => {
+      const { gateway, isScoreboardShown, speech } = await startReveal();
+
+      speech('admin', 'started');
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(isScoreboardShown()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(isScoreboardShown()).toBe(true);
+      gateway.onModuleDestroy();
+    });
+
+    it('ignores players and reports about another question', async () => {
+      const { gateway, isScoreboardShown, speech } = await startReveal();
+
+      speech('user', 'started');
+      speech('admin', 'started', 98);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(isScoreboardShown()).toBe(true);
+      gateway.onModuleDestroy();
+    });
   });
 
   describe('game:end', () => {

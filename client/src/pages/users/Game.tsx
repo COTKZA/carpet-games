@@ -6,6 +6,7 @@ import SoundToggleButton from "@/components/users/game/SoundToggleButton";
 import FullscreenButton from "@/components/users/FullscreenButton";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useGameSession } from "@/contexts/GameSessionProvider";
+import { useAnswerSpeech } from "@/hooks/useAnswerSpeech";
 import { useCountdownSound } from "@/hooks/useCountdownSound";
 import GameContaniner from "@/layouts/users/GameContaniner";
 import { resolveUploadImageUrl } from "@/lib/api";
@@ -96,8 +97,10 @@ const Game = () => {
     answersCount,
     myAnswer,
     pendingChoiceId,
+    questionEnded,
     submitAnswer,
     skipQuestion,
+    reportAnswerSpeech,
     isEndingGame,
     endGame,
     lastError,
@@ -107,8 +110,25 @@ const Game = () => {
   const [viewedQuestionId, setViewedQuestionId] = useState<number | null>(null);
 
   const isAdmin = user?.role === "admin";
-  // เปิดไว้แต่แรกเฉพาะจอแอดมิน เพื่อไม่ให้มือถือทุกเครื่องดังพร้อมกัน
+  // เสียงเฉลยเปิดไว้แต่แรกทุกคน ส่วนเสียงนับถอยหลังเปิดแต่แรกเฉพาะจอแอดมิน
   const { isSoundOn, toggleSound } = useCountdownSound(timeLeft, isAdmin);
+
+  // ช่วงเฉลย: เซิร์ฟเวอร์ส่งคำตอบที่ถูกมาก่อน แล้วค่อยพาไปหน้าคะแนน
+  const isRevealed =
+    activeQuestion !== null &&
+    questionEnded?.questionId === activeQuestion.question.id;
+  const correctChoice = isRevealed
+    ? activeQuestion.question.choices.find(
+        (choice) => choice.id === questionEnded?.correctChoiceId,
+      )
+    : undefined;
+  useAnswerSpeech({
+    questionId: activeQuestion?.question.id ?? null,
+    answerText: correctChoice?.text ?? null,
+    isSoundOn,
+    isHost: isAdmin,
+    onStatus: reportAnswerSpeech,
+  });
 
   if (!activeQuestion) {
     return (
@@ -256,10 +276,23 @@ const Game = () => {
               </button>
             )}
 
-            {(isSubmitting || hasAnswered) && (
+            {(isSubmitting || hasAnswered || correctChoice) && (
               <div className="order-last flex basis-full justify-center beside:order-0 beside:min-w-0 beside:basis-auto">
-                <div className="inline-flex items-center gap-2 rounded-2xl bg-[#323b55] px-4 py-2 text-sm font-bold text-white shadow-sm sm:px-5">
-                  {isSubmitting ? (
+                <div
+                  role="status"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-[#323b55] px-4 py-2 text-sm font-bold text-white shadow-sm sm:px-5"
+                >
+                  {correctChoice ? (
+                    <>
+                      <CheckCircle2
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-emerald-300"
+                      />
+                      <span className="wrap-anywhere">
+                        คำตอบที่ถูกต้องคือ {correctChoice.text}
+                      </span>
+                    </>
+                  ) : isSubmitting ? (
                     <>
                       <Loader2
                         aria-hidden="true"
@@ -312,20 +345,25 @@ const Game = () => {
                 const isSelected =
                   (hasAnswered && myAnswer.choiceId === choice.id) ||
                   (isSubmitting && pendingChoiceId === choice.id);
-                const isDimmed = (hasAnswered || isSubmitting) && !isSelected;
+                const isCorrect = correctChoice?.id === choice.id;
+                const isDimmed = correctChoice
+                  ? !isCorrect
+                  : (hasAnswered || isSubmitting) && !isSelected;
 
                 return (
                   <button
                     key={choice.id}
                     type="button"
-                    disabled={hasAnswered || isSubmitting || timeLeft <= 0}
+                    disabled={
+                      hasAnswered || isSubmitting || isRevealed || timeLeft <= 0
+                    }
                     onClick={() => submitAnswer(question.id, choice.id)}
                     className={`flex min-h-14 w-full touch-manipulation items-center justify-between gap-4 rounded-md px-4 py-2.5 text-left text-white transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1f24] sm:min-h-24 sm:px-6 sm:py-4 2xl:min-h-32 short:min-h-13 short:py-2 ${theme.bgClass} ${theme.shadowClass} ${
                       hasAnswered || isSubmitting
                         ? "cursor-default"
                         : "cursor-pointer active:translate-y-0.5"
                     } ${isDimmed ? "opacity-45" : "opacity-100"} ${
-                      isSelected ? "ring-4 ring-white" : ""
+                      isSelected || isCorrect ? "ring-4 ring-white" : ""
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-3 sm:gap-4">
@@ -334,6 +372,12 @@ const Game = () => {
                         {choice.text}
                       </span>
                     </span>
+                    {isCorrect && (
+                      <CheckCircle2
+                        aria-label="คำตอบที่ถูกต้อง"
+                        className="h-8 w-8 shrink-0 sm:h-10 sm:w-10 short:h-7 short:w-7"
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -342,7 +386,7 @@ const Game = () => {
         </main>
       </div>
 
-      {hasImage && viewedQuestionId === question.id && (
+      {hasImage && !isRevealed && viewedQuestionId === question.id && (
         <QuestionImageModal
           imageUrl={resolveUploadImageUrl(question.imageUrl)}
           alt={question.text}
