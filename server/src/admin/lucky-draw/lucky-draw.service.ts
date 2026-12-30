@@ -1,16 +1,13 @@
 import { randomInt } from 'node:crypto';
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { GameGateway } from '../../users/game/game.gateway.js';
-import type { CreateParticipantDto } from './dto/create-participant.dto.js';
 import type { CreatePrizeDto } from './dto/create-prize.dto.js';
 import type { ExecuteDrawDto } from './dto/execute-draw.dto.js';
-import type { UpdateParticipantDto } from './dto/update-participant.dto.js';
 import type { UpdatePrizeDto } from './dto/update-prize.dto.js';
 
 export type LuckyEligibilityMode =
@@ -757,185 +754,6 @@ export class AdminLuckyDrawService {
       message: prizeId
         ? 'รีเซ็ตประวัติการสุ่มของรางวัลนี้เรียบร้อยแล้ว'
         : 'รีเซ็ตประวัติการสุ่มทั้งหมดเรียบร้อยแล้ว',
-    };
-  }
-
-  private async resolveDepartmentId(
-    departmentName?: string,
-  ): Promise<number | null> {
-    const clean = departmentName?.trim();
-    if (!clean || clean === 'ไม่ระบุแผนก') {
-      return null;
-    }
-
-    const existing = await this.prisma.departments.findFirst({
-      where: { name: clean },
-      select: { id: true },
-    });
-    if (existing) {
-      return existing.id;
-    }
-
-    const created = await this.prisma.departments.create({
-      data: { name: clean },
-      select: { id: true },
-    });
-    return created.id;
-  }
-
-  private async generateUniqueEmployeeId(): Promise<string> {
-    for (let attempt = 0; attempt < 20; attempt++) {
-      const candidate = `LD${String(randomInt(100000, 999999))}`;
-      const exists = await this.prisma.users.findUnique({
-        where: { employee_id: candidate },
-        select: { id: true },
-      });
-      if (!exists) {
-        return candidate;
-      }
-    }
-    return `LD${String(Date.now()).slice(-8)}`;
-  }
-
-  async createParticipant(dto: CreateParticipantDto) {
-    const cleanName = dto.fullName.trim();
-    if (!cleanName) {
-      throw new BadRequestException('กรุณากรอกชื่อ-นามสกุล');
-    }
-
-    const rawEmpId = dto.employeeId?.trim();
-    if (rawEmpId) {
-      const duplicate = await this.prisma.users.findUnique({
-        where: { employee_id: rawEmpId },
-        select: { id: true },
-      });
-      if (duplicate) {
-        throw new ConflictException(`รหัสพนักงาน "${rawEmpId}" มีอยู่ในระบบแล้ว`);
-      }
-    }
-
-    const employeeId = rawEmpId || (await this.generateUniqueEmployeeId());
-    const departmentId = await this.resolveDepartmentId(dto.department);
-
-    const created = await this.prisma.users.create({
-      data: {
-        employee_id: employeeId,
-        name: cleanName,
-        department_id: departmentId,
-        role: 'user',
-      },
-      include: {
-        departments: { select: { name: true } },
-      },
-    });
-
-    return {
-      data: {
-        id: created.id,
-        employeeId: created.employee_id ?? '-',
-        fullName: created.name ?? cleanName,
-        department: created.departments?.name ?? 'ไม่ระบุแผนก',
-        role: (created.role ?? 'user') as 'admin' | 'user',
-      },
-      message: 'เพิ่มรายชื่อผู้มีสิทธิ์สำเร็จ',
-    };
-  }
-
-  async updateParticipant(id: number, dto: UpdateParticipantDto) {
-    const existing = await this.prisma.users.findUnique({
-      where: { id },
-      include: {
-        departments: { select: { name: true } },
-      },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('ไม่พบรายชื่อผู้มีสิทธิ์ที่ต้องการแก้ไข');
-    }
-
-    let nextEmployeeId: string | undefined;
-    if (dto.employeeId !== undefined) {
-      const trimmedId = dto.employeeId.trim();
-      if (!trimmedId) {
-        throw new BadRequestException('กรุณากรอกรหัสพนักงาน');
-      }
-      if (trimmedId !== existing.employee_id) {
-        const duplicate = await this.prisma.users.findUnique({
-          where: { employee_id: trimmedId },
-          select: { id: true },
-        });
-        if (duplicate && duplicate.id !== id) {
-          throw new ConflictException(
-            `รหัสพนักงาน "${trimmedId}" ถูกใช้งานโดยพนักงานคนอื่นแล้ว`,
-          );
-        }
-      }
-      nextEmployeeId = trimmedId;
-    }
-
-    let nextName: string | undefined;
-    if (dto.fullName !== undefined) {
-      const trimmedName = dto.fullName.trim();
-      if (!trimmedName) {
-        throw new BadRequestException('กรุณากรอกชื่อ-นามสกุล');
-      }
-      nextName = trimmedName;
-    }
-
-    const nextDepartmentId =
-      dto.department !== undefined
-        ? await this.resolveDepartmentId(dto.department)
-        : undefined;
-
-    const updated = await this.prisma.users.update({
-      where: { id },
-      data: {
-        ...(nextEmployeeId !== undefined
-          ? { employee_id: nextEmployeeId }
-          : {}),
-        ...(nextName !== undefined ? { name: nextName } : {}),
-        ...(nextDepartmentId !== undefined
-          ? { department_id: nextDepartmentId }
-          : {}),
-      },
-      include: {
-        departments: { select: { name: true } },
-      },
-    });
-
-    return {
-      data: {
-        id: updated.id,
-        employeeId: updated.employee_id ?? '-',
-        fullName: updated.name ?? '-',
-        department: updated.departments?.name ?? 'ไม่ระบุแผนก',
-        role: (updated.role ?? 'user') as 'admin' | 'user',
-      },
-      message: 'อัปเดตข้อมูลรายชื่อสำเร็จ',
-    };
-  }
-
-  async deleteParticipant(id: number) {
-    const existing = await this.prisma.users.findUnique({
-      where: { id },
-      select: { id: true, role: true },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('ไม่พบรายชื่อที่ต้องการลบ');
-    }
-
-    if (existing.role === 'admin') {
-      throw new BadRequestException('ไม่สามารถลบบัญชีผู้ดูแลระบบได้');
-    }
-
-    await this.prisma.users.delete({
-      where: { id },
-    });
-
-    return {
-      data: { id },
-      message: 'ลบรายชื่อสำเร็จ',
     };
   }
 }

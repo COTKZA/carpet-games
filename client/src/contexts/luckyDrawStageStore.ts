@@ -11,7 +11,6 @@ import type {
   LuckyEligibleUser,
   LuckyPrize,
   LuckyWinner,
-  UpdateLuckyParticipantPayload,
   UpdateLuckyPrizePayload,
 } from "@/types/admin";
 import { createContext, useContext } from "react";
@@ -72,12 +71,6 @@ export interface LuckyDrawStageContextValue {
   resetAllDraws: (prizeId?: number) => Promise<void>;
   isMutatingPrize: boolean;
   isResettingDraws: boolean;
-  updateParticipant: (
-    id: number,
-    payload: UpdateLuckyParticipantPayload,
-  ) => Promise<boolean>;
-  deleteParticipant: (id: number) => Promise<boolean>;
-  isMutatingParticipant: boolean;
 }
 
 export const LuckyDrawStageContext =

@@ -1,10 +1,7 @@
 import { THEME_CONFIG } from "@/config/lucky-draw/theme";
 import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
-import type { StageParticipant } from "@/types/lucky-draw";
 import {
   ArrowRight,
-  Check,
-  Edit3,
   Gamepad2,
   Loader2,
   Radio,
@@ -33,41 +30,11 @@ function departmentMatchKey(department: string): string {
 }
 
 export function LuckyDirectoryView() {
-  const {
-    stageParticipants,
-    summary,
-    isEligibleLoading,
-    updateParticipant,
-    isMutatingParticipant,
-  } = useLuckyDrawStage();
+  const { stageParticipants, isEligibleLoading } = useLuckyDrawStage();
 
   const [query, setQuery] = useState("");
   const [deptKeyFilter, setDeptKeyFilter] = useState("all");
   const [page, setPage] = useState(1);
-
-  const [editingUserId, setEditingUserId] = useState<number | null>(null);
-  const [editEmpId, setEditEmpId] = useState("");
-  const [editFullName, setEditFullName] = useState("");
-  const [editDept, setEditDept] = useState("");
-
-  const startEdit = (person: StageParticipant) => {
-    setEditingUserId(person.userId);
-    setEditEmpId(person.employeeId === "-" ? "" : person.employeeId);
-    setEditFullName(person.name);
-    setEditDept(person.department === "ไม่ระบุแผนก" ? "" : person.department);
-  };
-
-  const saveEdit = async () => {
-    if (editingUserId === null || !editFullName.trim()) return;
-    const ok = await updateParticipant(editingUserId, {
-      employeeId: editEmpId.trim() || undefined,
-      fullName: editFullName.trim(),
-      department: editDept.trim(),
-    });
-    if (ok) {
-      setEditingUserId(null);
-    }
-  };
 
   const departmentOptions = useMemo(() => {
     const groups = new Map<
@@ -168,12 +135,6 @@ export function LuckyDirectoryView() {
           </Link>
         </div>
       </div>
-
-      <datalist id="directory-departments-datalist">
-        {summary.departments.map((dept) => (
-          <option key={dept} value={dept} />
-        ))}
-      </datalist>
 
       {/* Highlighted Personal Raffle Ticket (1-3 matches) */}
       {highlightedMatches.length > 0 && (
@@ -362,14 +323,13 @@ export function LuckyDirectoryView() {
                     <th className="px-4 py-3.5">ชื่อ-นามสกุล</th>
                     <th className="px-4 py-3.5">แผนก</th>
                     <th className="w-44 px-4 py-3.5">สถานะ</th>
-                    <th className="w-28 px-5 py-3.5 text-right">แก้ไข</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#eaedf5]">
                   {pageItems.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={5}
                         className="px-5 py-16 text-center text-sm text-[#5c5c6b]"
                       >
                         {stageParticipants.length === 0 ? (
@@ -401,121 +361,44 @@ export function LuckyDirectoryView() {
                       </td>
                     </tr>
                   ) : (
-                    pageItems.map((p) => {
-                      const isEditing = editingUserId === p.userId;
-                      return (
-                        <tr
-                          key={p.id}
-                          className="transition-colors hover:bg-[#f7f8fc]"
-                        >
-                          <td className="tabular-nums px-5 py-3 font-mono text-sm font-bold text-[#323b55]">
-                            #{p.ballLabel}
-                          </td>
-                          <td className="tabular-nums px-4 py-3 font-mono text-xs text-[#525a6e]">
-                            {isEditing ? (
-                              <input
-                                type="text"
-                                maxLength={10}
-                                value={editEmpId}
-                                onChange={(e) => setEditEmpId(e.target.value)}
-                                aria-label="แก้ไขรหัสพนักงาน"
-                                className="h-8 w-28 rounded-lg border border-[#cbd2e1] bg-white px-2 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
-                              />
-                            ) : (
-                              p.employeeId
+                    pageItems.map((p) => (
+                      <tr
+                        key={p.id}
+                        className="transition-colors hover:bg-[#f7f8fc]"
+                      >
+                        <td className="tabular-nums px-5 py-3 font-mono text-sm font-bold text-[#323b55]">
+                          #{p.ballLabel}
+                        </td>
+                        <td className="tabular-nums px-4 py-3 font-mono text-xs text-[#525a6e]">
+                          {p.employeeId}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#1f2433]">
+                          {p.name}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#525a6e]">
+                          {formatDepartment(p.department)}
+                        </td>
+                        <td className="px-4 py-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {p.isOnline && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                ออนไลน์
+                              </span>
                             )}
-                          </td>
-                          <td className="px-4 py-3 font-semibold text-[#1f2433]">
-                            {isEditing ? (
-                              <input
-                                type="text"
-                                maxLength={255}
-                                value={editFullName}
-                                onChange={(e) =>
-                                  setEditFullName(e.target.value)
-                                }
-                                aria-label="แก้ไขชื่อ-นามสกุล"
-                                className="h-8 w-full min-w-40 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
-                              />
-                            ) : (
-                              p.name
+                            {p.playedRoomsCount > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
+                                เล่น {p.playedRoomsCount} ห้อง
+                              </span>
                             )}
-                          </td>
-                          <td className="px-4 py-3 text-xs text-[#525a6e]">
-                            {isEditing ? (
-                              <input
-                                type="text"
-                                list="directory-departments-datalist"
-                                maxLength={255}
-                                value={editDept}
-                                onChange={(e) => setEditDept(e.target.value)}
-                                aria-label="แก้ไขแผนก"
-                                className="h-8 w-full min-w-35 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]/20"
-                              />
-                            ) : (
-                              formatDepartment(p.department)
+                            {!p.isOnline && p.playedRoomsCount === 0 && (
+                              <span className="text-[11px] font-medium text-[#7b8499]">
+                                ในฐานข้อมูล
+                              </span>
                             )}
-                          </td>
-                          <td className="px-4 py-3 text-xs">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {p.isOnline && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                                  ออนไลน์
-                                </span>
-                              )}
-                              {p.playedRoomsCount > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
-                                  เล่น {p.playedRoomsCount} ห้อง
-                                </span>
-                              )}
-                              {!p.isOnline && p.playedRoomsCount === 0 && (
-                                <span className="text-[11px] font-medium text-[#7b8499]">
-                                  ในฐานข้อมูล
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-5 py-3 text-right">
-                            {isEditing ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={
-                                    isMutatingParticipant ||
-                                    !editFullName.trim()
-                                  }
-                                  onClick={() => void saveEdit()}
-                                  title="บันทึก"
-                                  aria-label="บันทึกการแก้ไข"
-                                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  <Check aria-hidden="true" className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingUserId(null)}
-                                  title="ยกเลิก"
-                                  aria-label="ยกเลิกการแก้ไข"
-                                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#cbd2e1] bg-white text-[#525a6e] transition hover:bg-[#f0f3fa] hover:text-[#1f2433] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55] focus-visible:ring-offset-1"
-                                >
-                                  <X aria-hidden="true" className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => startEdit(p)}
-                                title="แก้ไขรายชื่อ"
-                                aria-label={`แก้ไข ${p.name}`}
-                                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-[#525a6e] transition hover:border-[#d6dce8] hover:bg-[#f0f3fa] hover:text-[#1f2433] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]"
-                              >
-                                <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
+                          </div>
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>

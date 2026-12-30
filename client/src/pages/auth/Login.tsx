@@ -1,6 +1,7 @@
 import cmtLogo from "@/assets/cmt-logo.png";
 import { useAuth } from "@/contexts/AuthProvider";
 import { usePublicTablePreview } from "@/services/users/seating.service";
+import { EMPLOYEE_ID_RULE, sanitizeEmployeeId } from "@/utils/employeeId";
 import {
   getSafeRedirectPath,
   parseCheckInRedirect,
@@ -30,6 +31,7 @@ const Login = () => {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginForm>({
     defaultValues: {
@@ -159,9 +161,14 @@ const Login = () => {
               autoComplete="username"
               {...register("employee_id", {
                 required: "กรุณากรอกรหัสพนักงานของคุณ",
-                maxLength: 10,
+                pattern: EMPLOYEE_ID_RULE,
+                onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+                  const digits = sanitizeEmployeeId(event.target.value);
+                  if (digits !== event.target.value) {
+                    setValue("employee_id", digits);
+                  }
+                },
               })}
-              maxLength={10}
               placeholder="กรอกรหัสพนักงาน"
               className="h-12 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-4 text-center text-base font-bold tracking-wide text-[#1f2433] caret-[#323b55] transition placeholder:font-semibold placeholder:text-[#667085] focus:border-[#323b55] focus:ring-3 focus:ring-[#323b55]/20 focus:outline-none"
             />

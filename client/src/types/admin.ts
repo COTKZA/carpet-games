@@ -274,26 +274,6 @@ export interface LuckyWinner {
   drawnAt: string;
 }
 
-export interface LuckyParticipantRecord {
-  id: number;
-  employeeId: string;
-  fullName: string;
-  department: string;
-  role: "admin" | "user";
-}
-
-export interface CreateLuckyParticipantPayload {
-  employeeId?: string;
-  fullName: string;
-  department?: string;
-}
-
-export interface UpdateLuckyParticipantPayload {
-  employeeId?: string;
-  fullName?: string;
-  department?: string;
-}
-
 export interface ExecuteLuckyDrawPayload {
   prizeId: number;
   count?: number;

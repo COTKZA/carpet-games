@@ -65,6 +65,10 @@ export function LuckyStageView() {
     PendingDrawCandidate[]
   >([]);
   const [dockedBalls, setDockedBalls] = useState<DockedBallEvent[]>([]);
+  // Draws are saved before the show starts, so keep them off the sidebar until the popup closes
+  const [hiddenDrawIds, setHiddenDrawIds] = useState<ReadonlySet<number>>(
+    () => new Set(),
+  );
   const [isRevealExpired, setIsRevealExpired] = useState(false);
   const [isAddPrizeModalOpen, setIsAddPrizeModalOpen] = useState(false);
 
@@ -197,6 +201,9 @@ export function LuckyStageView() {
     });
 
     pendingRef.current = candidates;
+    setHiddenDrawIds(
+      (prev) => new Set([...prev, ...candidates.map((c) => c.drawId)]),
+    );
 
     const winnerIds = candidates.map((c) => c.participant.id);
     const winnerTargets = candidates.map((c) => ({
@@ -260,7 +267,16 @@ export function LuckyStageView() {
     schedule,
   ]);
 
-  const finishOverlayReset = useCallback(() => {
+  // Cancelled draws stay hidden: the cached winner list still has them until it refetches
+  const finishOverlayReset = useCallback((cancelledDrawIds: number[] = []) => {
+    const revealedIds = new Set(pendingRef.current.map((c) => c.drawId));
+    for (const id of cancelledDrawIds) {
+      revealedIds.delete(id);
+    }
+    setHiddenDrawIds(
+      (prev) => new Set([...prev].filter((id) => !revealedIds.has(id))),
+    );
+
     clearSequenceTimers();
     cancelConfettiRef.current?.();
     cancelConfettiRef.current = null;
@@ -292,7 +308,7 @@ export function LuckyStageView() {
         advanceToNextAvailablePrize(prizeBeforeDraw.id);
       }
 
-      finishOverlayReset();
+      finishOverlayReset(absentCandidates.map((c) => c.drawId));
     },
     [
       advanceToNextAvailablePrize,
@@ -306,9 +322,10 @@ export function LuckyStageView() {
     const current = pendingRef.current;
     if (current.length === 0) return;
 
-    await cancelWinnersBatch(current.map((c) => c.drawId));
+    const drawIds = current.map((c) => c.drawId);
+    await cancelWinnersBatch(drawIds);
     disqualifyUsers(current.map((c) => c.participant.userId));
-    finishOverlayReset();
+    finishOverlayReset(drawIds);
   }, [cancelWinnersBatch, disqualifyUsers, finishOverlayReset]);
 
   // Guard browser tab close / reload only while actively drawing or revealing
@@ -399,7 +416,7 @@ export function LuckyStageView() {
               cinemaFocus ? "opacity-35" : "opacity-100"
             }`}
           >
-            <WinnerSidebar />
+            <WinnerSidebar hiddenDrawIds={hiddenDrawIds} />
           </div>
         )}
       </div>

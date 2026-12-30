@@ -232,8 +232,8 @@ export class AdminEmployeesService {
     if (!cleanEmployeeId) {
       throw new BadRequestException('กรุณากรอกรหัสพนักงาน');
     }
-    if (cleanEmployeeId.length > 10) {
-      throw new BadRequestException('รหัสพนักงานต้องไม่เกิน 10 ตัวอักษร');
+    if (cleanEmployeeId.length > 7) {
+      throw new BadRequestException('รหัสพนักงานต้องเป็นตัวเลขไม่เกิน 7 ตัว');
     }
 
     const cleanName = dto.fullName.trim();
@@ -303,8 +303,8 @@ export class AdminEmployeesService {
       if (!trimmedId) {
         throw new BadRequestException('กรุณากรอกรหัสพนักงาน');
       }
-      if (trimmedId.length > 10) {
-        throw new BadRequestException('รหัสพนักงานต้องไม่เกิน 10 ตัวอักษร');
+      if (trimmedId.length > 7) {
+        throw new BadRequestException('รหัสพนักงานต้องเป็นตัวเลขไม่เกิน 7 ตัว');
       }
       if (trimmedId !== existing.employee_id) {
         const duplicate = await this.prisma.users.findUnique({

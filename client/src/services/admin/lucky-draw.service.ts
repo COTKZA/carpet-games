@@ -1,17 +1,14 @@
 import { api, getApiErrorMessage } from "@/lib/api";
 import { getGameSocket, getSeatingSocket } from "@/lib/socket";
 import type {
-  CreateLuckyParticipantPayload,
   CreateLuckyPrizePayload,
   ExecuteLuckyDrawPayload,
   ExecuteLuckyDrawResponse,
   LuckyEligibilityMode,
   LuckyEligibleResponse,
-  LuckyParticipantRecord,
   LuckyPrize,
   LuckySelectableUsersResponse,
   LuckyWinner,
-  UpdateLuckyParticipantPayload,
   UpdateLuckyPrizePayload,
 } from "@/types/admin";
 import { toastError, toastSuccess } from "@/utils/toast";
@@ -100,36 +97,6 @@ export const getLuckySelectableUsers = async (
           : {}),
       },
     },
-  );
-  return res.data;
-};
-
-export const createLuckyParticipant = async (
-  payload: CreateLuckyParticipantPayload,
-): Promise<{ data: LuckyParticipantRecord; message: string }> => {
-  const res = await api.post<{ data: LuckyParticipantRecord; message: string }>(
-    "/admin/lucky-draw/participants",
-    payload,
-  );
-  return res.data;
-};
-
-export const updateLuckyParticipant = async (params: {
-  id: number;
-  payload: UpdateLuckyParticipantPayload;
-}): Promise<{ data: LuckyParticipantRecord; message: string }> => {
-  const res = await api.patch<{
-    data: LuckyParticipantRecord;
-    message: string;
-  }>(`/admin/lucky-draw/participants/${params.id}`, params.payload);
-  return res.data;
-};
-
-export const deleteLuckyParticipant = async (
-  id: number,
-): Promise<{ data: { id: number }; message: string }> => {
-  const res = await api.delete<{ data: { id: number }; message: string }>(
-    `/admin/lucky-draw/participants/${id}`,
   );
   return res.data;
 };
@@ -405,59 +372,6 @@ export const useResetLuckyDraws = () => {
     },
     onError: (error) => {
       toastError(getApiErrorMessage(error, "ไม่สามารถรีเซ็ตประวัติการสุ่มได้"));
-    },
-  });
-};
-
-export const useCreateLuckyParticipant = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createLuckyParticipant,
-    onSuccess: (res) => {
-      toastSuccess(res.message || "เพิ่มรายชื่อผู้มีสิทธิ์สำเร็จ");
-      void queryClient.invalidateQueries({
-        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
-      });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
-    },
-    onError: (error) => {
-      toastError(getApiErrorMessage(error, "ไม่สามารถเพิ่มรายชื่อได้"));
-    },
-  });
-};
-
-export const useUpdateLuckyParticipant = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateLuckyParticipant,
-    onSuccess: (res) => {
-      toastSuccess(res.message || "อัปเดตข้อมูลรายชื่อสำเร็จ");
-      void queryClient.invalidateQueries({
-        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
-      });
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
-    },
-    onError: (error) => {
-      toastError(getApiErrorMessage(error, "ไม่สามารถอัปเดตข้อมูลรายชื่อได้"));
-    },
-  });
-};
-
-export const useDeleteLuckyParticipant = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteLuckyParticipant,
-    onSuccess: (res) => {
-      toastSuccess(res.message || "ลบรายชื่อสำเร็จ");
-      void queryClient.invalidateQueries({
-        queryKey: ADMIN_LUCKY_ELIGIBLE_KEY,
-      });
-      void queryClient.invalidateQueries({ queryKey: ADMIN_LUCKY_WINNERS_KEY });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "employees"] });
-    },
-    onError: (error) => {
-      toastError(getApiErrorMessage(error, "ไม่สามารถลบรายชื่อได้"));
     },
   });
 };

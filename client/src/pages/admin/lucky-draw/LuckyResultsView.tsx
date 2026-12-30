@@ -1,3 +1,4 @@
+import CancelWinnerModal from "@/components/admin/lucky-draw/CancelWinnerModal";
 import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 import {
   buildAuditLogsCsv,
@@ -37,6 +38,17 @@ export function LuckyResultsView() {
   } = useLuckyDrawStage();
 
   const [activeTab, setActiveTab] = useState<"winners" | "logs">("winners");
+  const [cancelTarget, setCancelTarget] = useState<LuckyWinner | null>(null);
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    try {
+      await cancelWinner(cancelTarget.drawId);
+      setCancelTarget(null);
+    } catch {
+      // แจ้งเตือนจาก mutation แล้ว เปิด popup ค้างไว้ให้ลองใหม่
+    }
+  };
 
   const winnersByDepartment = useMemo(() => {
     const counts = new Map<
@@ -363,7 +375,7 @@ export function LuckyResultsView() {
                             <button
                               type="button"
                               disabled={isCancelling}
-                              onClick={() => void cancelWinner(w.drawId)}
+                              onClick={() => setCancelTarget(w)}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-45"
                             >
                               <Ban aria-hidden="true" className="h-3 w-3" />
@@ -453,7 +465,7 @@ export function LuckyResultsView() {
                             <button
                               type="button"
                               disabled={isCancelling}
-                              onClick={() => void cancelWinner(entry.drawId)}
+                              onClick={() => setCancelTarget(entry)}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-45"
                             >
                               <Ban aria-hidden="true" className="h-3 w-3" />
@@ -469,6 +481,15 @@ export function LuckyResultsView() {
             </table>
           </div>
         </div>
+      )}
+
+      {cancelTarget && (
+        <CancelWinnerModal
+          winner={cancelTarget}
+          isSaving={isCancelling}
+          onConfirm={() => void handleConfirmCancel()}
+          onClose={() => setCancelTarget(null)}
+        />
       )}
     </div>
   );
