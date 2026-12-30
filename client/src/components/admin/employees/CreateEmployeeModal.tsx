@@ -3,6 +3,11 @@ import {
   useAdminDepartments,
   useCreateAdminEmployee,
 } from "@/services/admin/employees.service";
+import {
+  EMPLOYEE_ID_MAX_LENGTH,
+  EMPLOYEE_ID_RULE,
+  sanitizeEmployeeId,
+} from "@/utils/employeeId";
 import axios from "axios";
 import { Plus, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -41,6 +46,7 @@ const CreateEmployeeModal = ({ onClose }: CreateEmployeeModalProps) => {
     register,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<CreateEmployeeFormValues>({
     defaultValues: {
@@ -76,10 +82,6 @@ const CreateEmployeeModal = ({ onClose }: CreateEmployeeModalProps) => {
     }
     if (!trimmedFullName) {
       setError("fullName", { message: "กรุณากรอกชื่อ - นามสกุล" });
-      return;
-    }
-    if (!trimmedDepartment) {
-      setError("department", { message: "กรุณาเลือกแผนก" });
       return;
     }
 
@@ -161,26 +163,29 @@ const CreateEmployeeModal = ({ onClose }: CreateEmployeeModalProps) => {
               </label>
               <span
                 className={`text-[11px] font-semibold tabular-nums ${
-                  employeeIdLength >= 10 ? "text-red-600" : "text-[#667085]"
+                  employeeIdLength > EMPLOYEE_ID_MAX_LENGTH
+                    ? "text-red-600"
+                    : "text-[#667085]"
                 }`}
               >
-                {employeeIdLength}/10
+                {employeeIdLength}/{EMPLOYEE_ID_MAX_LENGTH}
               </span>
             </div>
             <input
               id="create-employee-id"
               type="text"
-              maxLength={10}
+              inputMode="numeric"
               disabled={isSaving}
-              placeholder="เช่น EMP001"
+              placeholder="เช่น 6730063"
               {...register("employeeId", {
                 required: "กรุณากรอกรหัสพนักงาน",
-                maxLength: {
-                  value: 10,
-                  message: "รหัสพนักงานต้องไม่เกิน 10 ตัวอักษร",
-                },
+                pattern: EMPLOYEE_ID_RULE,
                 onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-                  setEmployeeIdLength(event.target.value.length);
+                  const digits = sanitizeEmployeeId(event.target.value);
+                  if (digits !== event.target.value) {
+                    setValue("employeeId", digits);
+                  }
+                  setEmployeeIdLength(digits.length);
                   if (apiError) setApiError(null);
                 },
               })}
@@ -196,7 +201,7 @@ const CreateEmployeeModal = ({ onClose }: CreateEmployeeModalProps) => {
               </p>
             ) : (
               <p className="mt-1 text-xs font-medium text-[#667085]">
-                สูงสุด 10 ตัวอักษร และต้องไม่ซ้ำกับในระบบ
+                ตัวเลขไม่เกิน 7 ตัว และต้องไม่ซ้ำกับในระบบ
               </p>
             )}
           </div>
@@ -239,37 +244,25 @@ const CreateEmployeeModal = ({ onClose }: CreateEmployeeModalProps) => {
               htmlFor="create-employee-department"
               className="mb-1.5 block text-xs font-bold text-[#1f2433]"
             >
-              แผนก <span className="text-red-600">*</span>
+              แผนก
             </label>
             <select
               id="create-employee-department"
               disabled={isSaving}
               {...register("department", {
-                required: "กรุณาเลือกแผนก",
                 onChange: () => {
                   if (apiError) setApiError(null);
                 },
               })}
-              className={`h-11 w-full rounded-lg border-2 bg-white px-3.5 text-sm font-semibold text-[#1f2433] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f4f6fb] disabled:text-[#667085] ${
-                errors.department
-                  ? "border-red-500 focus:border-red-600"
-                  : "border-[#cbd2e1] focus:border-[#323b55]"
-              }`}
+              className="h-11 w-full rounded-lg border-2 border-[#cbd2e1] bg-white px-3.5 text-sm font-semibold text-[#1f2433] focus:border-[#323b55] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f4f6fb] disabled:text-[#667085]"
             >
-              <option value="" disabled>
-                -- กรุณาเลือกแผนก --
-              </option>
+              <option value="">ไม่ระบุแผนก</option>
               {departmentOptions.map((deptName) => (
                 <option key={deptName} value={deptName}>
                   {deptName}
                 </option>
               ))}
             </select>
-            {errors.department && (
-              <p className="mt-1 text-xs font-semibold text-red-600">
-                {errors.department.message}
-              </p>
-            )}
           </div>
 
           {/* Role */}

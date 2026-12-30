@@ -1,15 +1,17 @@
+import DisqualifiedUsersPanel from "@/components/admin/lucky-draw/DisqualifiedUsersPanel";
+import EligibilityConfirmModal from "@/components/admin/lucky-draw/EligibilityConfirmModal";
 import PrizeManagerModal from "@/components/admin/lucky-draw/PrizeManagerModal";
 import { useLuckyDrawStage } from "@/contexts/luckyDrawStageStore";
 import { soundManager } from "@/lib/lucky-draw/sound";
 import { toBallLabel } from "@/utils/luckyDrawHelpers";
 import type { PrizeTier } from "@/types/lucky-draw";
 import type { LuckyEligibleUser, LuckyPrize } from "@/types/admin";
+import { toastSuccess } from "@/utils/toast";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
   Building2,
-  Check,
   Edit3,
   Loader2,
   Moon,
@@ -21,9 +23,9 @@ import {
   Sun,
   Trash2,
   Trophy,
+  UserX,
   Users,
   Volume2,
-  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -35,13 +37,7 @@ interface QuickAddPrizeFormValues {
   tier: PrizeTier;
 }
 
-interface EditParticipantFormValues {
-  employeeId: string;
-  fullName: string;
-  department: string;
-}
-
-type SetupTab = "participants" | "prizes" | "rules";
+type SetupTab = "participants" | "disqualified" | "prizes" | "rules";
 
 const COUNTDOWN_PRESETS = [0, 10, 15, 20, 30, 45, 60] as const;
 
@@ -61,7 +57,7 @@ const SOURCE_OPTIONS = [
 
 export function LuckySetupView() {
   const {
-    eligibleUsers,
+    eligibleUsers: fetchedEligibleUsers,
     summary,
     prizes,
     confirmedWinners,
@@ -75,7 +71,7 @@ export function LuckySetupView() {
     getPrizeTier,
     setPrizeTier,
     disqualifiedUserIds,
-    clearDisqualifiedUsers,
+    disqualifyUsers,
     settings,
     updateSettings,
     createPrize,
@@ -84,31 +80,19 @@ export function LuckySetupView() {
     resetAllDraws,
     isMutatingPrize,
     isResettingDraws,
-    updateParticipant,
-    deleteParticipant,
-    isMutatingParticipant,
   } = useLuckyDrawStage();
 
   const [activeTab, setActiveTab] = useState<SetupTab>("participants");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [disqualifyTarget, setDisqualifyTarget] =
+    useState<LuckyEligibleUser | null>(null);
 
-  // Add / Edit / Delete participant state
-  const [editingUserId, setEditingUserId] = useState<number | null>(null);
-  const {
-    register: registerEditParticipant,
-    handleSubmit: handleEditParticipantSubmit,
-    reset: resetEditParticipant,
-  } = useForm<EditParticipantFormValues>({
-    defaultValues: {
-      employeeId: "",
-      fullName: "",
-      department: "",
-    },
-  });
-  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<number | null>(
-    null,
-  );
+  // เอาคนที่เพิ่งตัดสิทธิ์ออกทันที ไม่ต้องรอโหลดรายชื่อรอบใหม่
+  const eligibleUsers = useMemo(() => {
+    const disqualifiedIds = new Set(disqualifiedUserIds);
+    return fetchedEligibleUsers.filter((u) => !disqualifiedIds.has(u.id));
+  }, [fetchedEligibleUsers, disqualifiedUserIds]);
 
   // Add prize form (react-hook-form)
   const {
@@ -162,28 +146,11 @@ export function LuckySetupView() {
     safePage * PAGE_SIZE,
   );
 
-  const startEditParticipant = (user: LuckyEligibleUser) => {
-    setConfirmDeleteUserId(null);
-    setEditingUserId(user.id);
-    resetEditParticipant({
-      employeeId: user.employeeId === "-" ? "" : user.employeeId,
-      fullName: user.fullName,
-      department: user.department === "ไม่ระบุแผนก" ? "" : user.department,
-    });
-  };
-
-  const handleSaveEditParticipant = async (
-    values: EditParticipantFormValues,
-  ) => {
-    if (editingUserId === null || !values.fullName.trim()) return;
-    const ok = await updateParticipant(editingUserId, {
-      employeeId: values.employeeId.trim() || undefined,
-      fullName: values.fullName.trim(),
-      department: values.department.trim(),
-    });
-    if (ok) {
-      setEditingUserId(null);
-    }
+  const handleConfirmDisqualify = () => {
+    if (!disqualifyTarget) return;
+    disqualifyUsers([disqualifyTarget.id]);
+    toastSuccess(`ตัดสิทธิ์ ${disqualifyTarget.fullName} แล้ว`);
+    setDisqualifyTarget(null);
   };
 
   const handleAddPrize = async (values: QuickAddPrizeFormValues) => {
@@ -312,6 +279,24 @@ export function LuckySetupView() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "disqualified"}
+          onClick={() => setActiveTab("disqualified")}
+          className={tabClass("disqualified")}
+        >
+          ผู้ถูกตัดสิทธิ์{" "}
+          <span
+            className={`tabular-nums ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+              disqualifiedUserIds.length > 0
+                ? "bg-red-50 text-red-700"
+                : "bg-[#eaedf5] text-[#475375]"
+            }`}
+          >
+            {disqualifiedUserIds.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "prizes"}
           onClick={() => setActiveTab("prizes")}
           className={tabClass("prizes")}
@@ -360,32 +345,6 @@ export function LuckySetupView() {
               </div>
             ))}
           </div>
-
-          {/* Disqualified (Absent) Notice */}
-          {disqualifiedUserIds.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-[#fef2f2] px-5 py-3.5 text-xs">
-              <span className="font-medium text-red-800">
-                มีผู้ถูกตัดสิทธิ์ชั่วคราว (ไม่อยู่ในงาน / สุ่มใหม่) จำนวน{" "}
-                <strong className="tabular-nums font-bold">
-                  {disqualifiedUserIds.length}
-                </strong>{" "}
-                คน — ลูกบอลของบุคคลเหล่านี้จะถูกนำออกจากตู้จนกว่าจะกดคืนสิทธิ์
-              </span>
-              <button
-                type="button"
-                onClick={clearDisqualifiedUsers}
-                className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-red-300 bg-white px-3 text-xs font-bold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1"
-              >
-                คืนสิทธิ์ผู้ไม่อยู่ในงานทั้งหมด
-              </button>
-            </div>
-          )}
-
-          <datalist id="lucky-departments-datalist">
-            {summary.departments.map((dept) => (
-              <option key={dept} value={dept} />
-            ))}
-          </datalist>
 
           {/* Filter & Table Container */}
           <div className="overflow-hidden rounded-2xl border border-[#e2e6f0] bg-white shadow-[0_4px_18px_rgba(14,18,30,0.05)]">
@@ -485,202 +444,97 @@ export function LuckySetupView() {
                         <th className="px-4 py-3.5">แผนก</th>
                         <th className="px-4 py-3.5">สถานะสิทธิ์</th>
                         <th className="px-4 py-3.5">โต๊ะ / ที่นั่ง</th>
-                        <th className="w-32 px-5 py-3.5 text-right">จัดการ</th>
+                        <th className="w-52 px-5 py-3.5 text-right">
+                          สิทธิ์ขึ้นเวที
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#eaedf5]">
-                      {pageItems.map((u) => {
-                        const isEditing = editingUserId === u.id;
-                        return (
-                          <tr
-                            key={u.id}
-                            className="transition-colors hover:bg-[#f7f8fc]"
-                          >
-                            <td className="tabular-nums px-5 py-3 font-mono text-xs font-bold text-[#323b55]">
-                              #{toBallLabel(u.employeeId, u.id)}
-                            </td>
-                            <td className="tabular-nums px-4 py-3 font-mono text-xs text-[#525a6e]">
-                              {isEditing ? (
-                                <input
-                                  type="text"
-                                  maxLength={10}
-                                  aria-label="แก้ไขรหัสพนักงาน"
-                                  {...registerEditParticipant("employeeId")}
-                                  className="h-8 w-28 rounded-lg border border-[#cbd2e1] bg-white px-2 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none"
+                      {pageItems.map((u) => (
+                        <tr
+                          key={u.id}
+                          className="transition-colors hover:bg-[#f7f8fc]"
+                        >
+                          <td className="tabular-nums px-5 py-3 font-mono text-xs font-bold text-[#323b55]">
+                            #{toBallLabel(u.employeeId, u.id)}
+                          </td>
+                          <td className="tabular-nums px-4 py-3 font-mono text-xs text-[#525a6e]">
+                            {u.employeeId}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-[#1f2433]">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                  u.isOnline ? "bg-emerald-500" : "bg-[#cbd2e1]"
+                                }`}
+                              />
+                              <span>{u.fullName}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#525a6e]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Building2
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 text-[#8a94a6]"
+                              />
+                              {u.department}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            <div className="flex flex-wrap gap-1.5">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                <QrCode
+                                  aria-hidden="true"
+                                  className="h-2.5 w-2.5"
                                 />
-                              ) : (
-                                u.employeeId
-                              )}
-                            </td>
-                            <td className="px-4 py-3 font-semibold text-[#1f2433]">
-                              {isEditing ? (
-                                <input
-                                  type="text"
-                                  maxLength={255}
-                                  aria-label="แก้ไขชื่อ-นามสกุล"
-                                  {...registerEditParticipant("fullName", {
-                                    required: true,
-                                    validate: (v) => v.trim().length > 0,
-                                  })}
-                                  className="h-8 w-full min-w-40 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs font-medium text-[#1f2433] focus:border-[#323b55] focus:outline-none"
-                                />
-                              ) : (
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`h-2 w-2 shrink-0 rounded-full ${
-                                      u.isOnline
-                                        ? "bg-emerald-500"
-                                        : "bg-[#cbd2e1]"
-                                    }`}
-                                  />
-                                  <span>{u.fullName}</span>
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-xs text-[#525a6e]">
-                              {isEditing ? (
-                                <input
-                                  type="text"
-                                  list="lucky-departments-datalist"
-                                  maxLength={255}
-                                  aria-label="แก้ไขแผนก"
-                                  {...registerEditParticipant("department")}
-                                  className="h-8 w-full min-w-35 rounded-lg border border-[#cbd2e1] bg-white px-2.5 text-xs text-[#1f2433] focus:border-[#323b55] focus:outline-none"
-                                />
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Building2
-                                    aria-hidden="true"
-                                    className="h-3.5 w-3.5 text-[#8a94a6]"
-                                  />
-                                  {u.department}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-xs">
-                              <div className="flex flex-wrap gap-1.5">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                                  <QrCode
+                                เช็คอิน QR แล้ว
+                              </span>
+                              {u.isOnline && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
+                                  <Radio
                                     aria-hidden="true"
                                     className="h-2.5 w-2.5"
                                   />
-                                  เช็คอิน QR แล้ว
+                                  ออนไลน์
                                 </span>
-                                {u.isOnline && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200">
-                                    <Radio
-                                      aria-hidden="true"
-                                      className="h-2.5 w-2.5"
-                                    />
-                                    ออนไลน์
-                                  </span>
-                                )}
-                                {u.alreadyWon && (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-[#d9c79e] bg-[#fbf8f0] px-2 py-0.5 text-[11px] font-semibold text-[#7a673e]">
-                                    <Trophy
-                                      aria-hidden="true"
-                                      className="h-2.5 w-2.5"
-                                    />
-                                    ได้รางวัลแล้ว
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="tabular-nums px-4 py-3 text-xs text-[#525a6e]">
-                              {u.tableCode
-                                ? `${u.tableCode}${u.seatNo ? ` · ที่นั่ง ${u.seatNo}` : ""}`
-                                : "—"}
-                            </td>
-                            <td className="px-5 py-3 text-right">
-                              {isEditing ? (
-                                <div className="inline-flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={isMutatingParticipant}
-                                    onClick={() =>
-                                      void handleEditParticipantSubmit(
-                                        handleSaveEditParticipant,
-                                      )()
-                                    }
-                                    title="บันทึกการแก้ไข"
-                                    aria-label="บันทึกการแก้ไข"
-                                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-40"
-                                  >
-                                    <Check
-                                      aria-hidden="true"
-                                      className="h-4 w-4"
-                                    />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingUserId(null)}
-                                    title="ยกเลิก"
-                                    aria-label="ยกเลิกการแก้ไข"
-                                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#cbd2e1] bg-white text-[#525a6e] transition hover:bg-[#f0f3fa] hover:text-[#1f2433] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]"
-                                  >
-                                    <X
-                                      aria-hidden="true"
-                                      className="h-4 w-4"
-                                    />
-                                  </button>
-                                </div>
-                              ) : confirmDeleteUserId === u.id ? (
-                                <div className="inline-flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={isMutatingParticipant}
-                                    onClick={() => {
-                                      void deleteParticipant(u.id);
-                                      setConfirmDeleteUserId(null);
-                                    }}
-                                    className="cursor-pointer rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                                  >
-                                    ลบ
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteUserId(null)}
-                                    className="cursor-pointer rounded-lg border border-[#cbd2e1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#525a6e] transition hover:bg-[#f0f3fa]"
-                                  >
-                                    ยกเลิก
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="inline-flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => startEditParticipant(u)}
-                                    title="แก้ไขชื่อ/รหัส/แผนก"
-                                    aria-label={`แก้ไขข้อมูลของ ${u.fullName}`}
-                                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-[#525a6e] transition hover:border-[#d6dce8] hover:bg-[#f0f3fa] hover:text-[#1f2433] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#323b55]"
-                                  >
-                                    <Edit3
-                                      aria-hidden="true"
-                                      className="h-3.5 w-3.5"
-                                    />
-                                  </button>
-                                  {u.role !== "admin" && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setConfirmDeleteUserId(u.id)
-                                      }
-                                      title="ลบรายชื่อ"
-                                      aria-label={`ลบรายชื่อ ${u.fullName}`}
-                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-[#525a6e] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                                    >
-                                      <Trash2
-                                        aria-hidden="true"
-                                        className="h-3.5 w-3.5"
-                                      />
-                                    </button>
-                                  )}
-                                </div>
                               )}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                              {u.alreadyWon && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#d9c79e] bg-[#fbf8f0] px-2 py-0.5 text-[11px] font-semibold text-[#7a673e]">
+                                  <Trophy
+                                    aria-hidden="true"
+                                    className="h-2.5 w-2.5"
+                                  />
+                                  ได้รางวัลแล้ว
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="tabular-nums px-4 py-3 text-xs text-[#525a6e]">
+                            {u.tableCode
+                              ? `${u.tableCode}${u.seatNo ? ` · ที่นั่ง ${u.seatNo}` : ""}`
+                              : "—"}
+                          </td>
+                          <td className="px-5 py-3 text-right">
+                            <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                              <span className="text-xs font-bold text-emerald-700">
+                                มีสิทธิ์
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setDisqualifyTarget(u)}
+                                aria-label={`ตัดสิทธิ์ ${u.fullName}`}
+                                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-bold text-red-600 transition hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:outline-none"
+                              >
+                                <UserX
+                                  aria-hidden="true"
+                                  className="h-3.5 w-3.5"
+                                />
+                                <span>ตัดสิทธิ์</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -724,7 +578,10 @@ export function LuckySetupView() {
         </div>
       )}
 
-      {/* Tab 2: Prize Manager with Tier & Reorder */}
+      {/* Tab 2: Disqualified (Absent) Users */}
+      {activeTab === "disqualified" && <DisqualifiedUsersPanel />}
+
+      {/* Tab 3: Prize Manager with Tier & Reorder */}
       {activeTab === "prizes" && (
         <div className="space-y-5">
           {/* Quick Add Prize Form */}
@@ -983,7 +840,7 @@ export function LuckySetupView() {
         </div>
       )}
 
-      {/* Tab 3: Rules, Wind, Countdown, Theme, Audio & Reset */}
+      {/* Tab 4: Rules, Wind, Countdown, Theme, Audio & Reset */}
       {activeTab === "rules" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Column 1: Draw Rules & Timers */}
@@ -1255,6 +1112,21 @@ export function LuckySetupView() {
             </div>
           </div>
         </div>
+      )}
+
+      {disqualifyTarget && (
+        <EligibilityConfirmModal
+          action="disqualify"
+          title="ไม่ให้ขึ้นเวทีจับรางวัล?"
+          onConfirm={handleConfirmDisqualify}
+          onClose={() => setDisqualifyTarget(null)}
+        >
+          <strong className="font-bold text-[#1f2433]">
+            {disqualifyTarget.fullName}
+          </strong>{" "}
+          จะถูกนำออกจากตู้และไม่มีโอกาสถูกสุ่ม
+          คืนสิทธิ์ได้ภายหลังที่แท็บผู้ถูกตัดสิทธิ์
+        </EligibilityConfirmModal>
       )}
 
       {editingPrize && (

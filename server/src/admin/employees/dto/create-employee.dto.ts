@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -14,7 +15,9 @@ export class CreateEmployeeDto {
   @Transform(trimString)
   @IsString({ message: 'รหัสพนักงานต้องเป็นข้อความ' })
   @IsNotEmpty({ message: 'กรุณากรอกรหัสพนักงาน' })
-  @MaxLength(10, { message: 'รหัสพนักงานต้องไม่เกิน 10 ตัวอักษร' })
+  @Matches(/^[0-9]{1,7}$/, {
+    message: 'รหัสพนักงานต้องเป็นตัวเลขไม่เกิน 7 ตัว',
+  })
   employeeId: string;
 
   @Transform(trimString)

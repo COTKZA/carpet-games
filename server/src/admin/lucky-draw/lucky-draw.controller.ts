@@ -17,10 +17,8 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
 import type { jwtUser } from '../../auth/interfaces/jwt-user.interface.js';
 import { CancelWinnersDto } from './dto/cancel-winners.dto.js';
-import { CreateParticipantDto } from './dto/create-participant.dto.js';
 import { CreatePrizeDto } from './dto/create-prize.dto.js';
 import { ExecuteDrawDto } from './dto/execute-draw.dto.js';
-import { UpdateParticipantDto } from './dto/update-participant.dto.js';
 import { UpdatePrizeDto } from './dto/update-prize.dto.js';
 import {
   AdminLuckyDrawService,
@@ -87,24 +85,6 @@ export class AdminLuckyDrawController {
     @Query('department') department?: string,
   ) {
     return this.luckyDrawService.listSelectableUsers({ search, department });
-  }
-
-  @Post('participants')
-  createParticipant(@Body() dto: CreateParticipantDto) {
-    return this.luckyDrawService.createParticipant(dto);
-  }
-
-  @Patch('participants/:id')
-  updateParticipant(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateParticipantDto,
-  ) {
-    return this.luckyDrawService.updateParticipant(id, dto);
-  }
-
-  @Delete('participants/:id')
-  deleteParticipant(@Param('id', ParseIntPipe) id: number) {
-    return this.luckyDrawService.deleteParticipant(id);
   }
 
   @Get('prizes')
