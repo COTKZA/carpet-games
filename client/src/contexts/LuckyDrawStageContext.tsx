@@ -14,14 +14,12 @@ import {
   useCancelLuckyWinner,
   useCancelLuckyWinnersBatch,
   useCreateLuckyPrize,
-  useDeleteLuckyParticipant,
   useDeleteLuckyPrize,
   useExecuteLuckyDraw,
   useLuckyEligible,
   useLuckyPrizes,
   useLuckyWinners,
   useResetLuckyDraws,
-  useUpdateLuckyParticipant,
   useUpdateLuckyPrize,
 } from "@/services/admin/lucky-draw.service";
 import type {
@@ -31,7 +29,6 @@ import type {
   LuckyEligibleSummary,
   LuckyPrize,
   LuckyWinner,
-  UpdateLuckyParticipantPayload,
   UpdateLuckyPrizePayload,
 } from "@/types/admin";
 import {
@@ -155,8 +152,6 @@ export function LuckyDrawStageProvider({
   const cancelWinnerMutation = useCancelLuckyWinner();
   const cancelBatchMutation = useCancelLuckyWinnersBatch();
   const resetDrawsMutation = useResetLuckyDraws();
-  const updateParticipantMutation = useUpdateLuckyParticipant();
-  const deleteParticipantMutation = useDeleteLuckyParticipant();
 
   const eligibleUsers = useMemo(
     () => eligibleRes?.data ?? [],
@@ -390,34 +385,6 @@ export function LuckyDrawStageProvider({
     [resetDrawsMutation],
   );
 
-  const updateParticipant = useCallback(
-    async (
-      id: number,
-      payload: UpdateLuckyParticipantPayload,
-    ): Promise<boolean> => {
-      try {
-        await updateParticipantMutation.mutateAsync({ id, payload });
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [updateParticipantMutation],
-  );
-
-  const deleteParticipant = useCallback(
-    async (id: number): Promise<boolean> => {
-      try {
-        await deleteParticipantMutation.mutateAsync(id);
-        setDisqualifiedUserIds((prev) => prev.filter((item) => item !== id));
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [deleteParticipantMutation],
-  );
-
   const value = useMemo<LuckyDrawStageContextValue>(
     () => ({
       rooms,
@@ -470,11 +437,6 @@ export function LuckyDrawStageProvider({
         updatePrizeMutation.isPending ||
         deletePrizeMutation.isPending,
       isResettingDraws: resetDrawsMutation.isPending,
-      updateParticipant,
-      deleteParticipant,
-      isMutatingParticipant:
-        updateParticipantMutation.isPending ||
-        deleteParticipantMutation.isPending,
     }),
     [
       rooms,
@@ -521,10 +483,6 @@ export function LuckyDrawStageProvider({
       updatePrizeMutation.isPending,
       deletePrizeMutation.isPending,
       resetDrawsMutation.isPending,
-      updateParticipant,
-      deleteParticipant,
-      updateParticipantMutation.isPending,
-      deleteParticipantMutation.isPending,
     ],
   );
 

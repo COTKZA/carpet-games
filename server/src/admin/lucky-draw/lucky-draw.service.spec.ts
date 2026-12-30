@@ -306,47 +306,14 @@ describe('AdminLuckyDrawService', () => {
     expect(result.data.cancelledCount).toBe(2);
   });
 
-  it('includes manually added users even when offline and creates/updates participants', async () => {
-    const createUserMock = vi.fn().mockResolvedValue({
-      id: 42,
-      employee_id: 'EMP042',
-      name: 'Niran',
-      role: 'user',
-      departments: { name: 'ฝ่ายไอที' },
-    });
-    const updateUserMock = vi.fn().mockResolvedValue({
-      id: 42,
-      employee_id: 'EMP042',
-      name: 'Niran Updated',
-      role: 'user',
-      departments: { name: 'การตลาด' },
-    });
+  it('includes manually added users even when offline', async () => {
     const prisma = {
-      departments: {
-        findFirst: vi
-          .fn()
-          .mockResolvedValueOnce({ id: 9 })
-          .mockResolvedValueOnce(null),
-        create: vi.fn().mockResolvedValue({ id: 12 }),
-      },
       users: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValueOnce(null)
-          .mockResolvedValueOnce({
-            id: 42,
-            employee_id: 'EMP042',
-            name: 'Niran',
-            role: 'user',
-            departments: { name: 'ฝ่ายไอที' },
-          }),
-        create: createUserMock,
-        update: updateUserMock,
         findMany: vi.fn().mockResolvedValue([
           {
             id: 42,
             employee_id: 'EMP042',
-            name: 'Niran Updated',
+            name: 'Niran',
             role: 'user',
             departments: { name: 'การตลาด' },
           },
@@ -360,21 +327,6 @@ describe('AdminLuckyDrawService', () => {
     } as unknown as GameGateway;
 
     const service = new AdminLuckyDrawService(prisma, gateway);
-    const created = await service.createParticipant({
-      employeeId: 'EMP042',
-      fullName: 'Niran',
-      department: 'ฝ่ายไอที',
-    });
-    expect(created.data.id).toBe(42);
-    expect(created.data.department).toBe('ฝ่ายไอที');
-
-    const updated = await service.updateParticipant(42, {
-      fullName: 'Niran Updated',
-      department: 'การตลาด',
-    });
-    expect(updated.data.fullName).toBe('Niran Updated');
-    expect(updated.data.department).toBe('การตลาด');
-
     const pool = await service.getEligibleUsers({
       mode: 'checked_in',
       includedUserIds: [42],
